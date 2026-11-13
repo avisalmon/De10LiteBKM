@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snake: user guide</title>
+<meta name="description" content="How to build, load, play and test Snake on the DE10-Lite with the shield: the controls, the switches, the USB letters, the autopilot and the ten test presets, keeping it in the flash, changing it, and what to do when something looks wrong.">
+<link rel="stylesheet" href="../project.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../../index.html"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">DE10-Lite FPGA BKM</span></a><nav class="nav" aria-label="Site"><a href="../../examples/index.html">Examples</a><a href="../index.html">Projects</a><a href="https://github.com/avisalmon/De10LiteBKM/tree/main/projects/snake">GitHub</a></nav></div></header>
+<main>
+<header class="cover compact"><div class="cover-text">
+<nav class="crumbs"><a href="../../index.html">DE10-Lite BKM</a> / <a href="../index.html">Projects</a> / <a href="index.html">Snake</a> / User guide</nav>
+<h1>Snake: user guide</h1>
+<p class="lead">From the repo to the game on your board, and everything you can do with it afterwards. Every command runs from the
+repo's root folder in the <code>env</code> virtualenv; the chat does them for you if you ask.</p>
+</div><img class="cover-thumb" src="media/screen_play.png" alt="" width="640" height="480"></header>
+<nav class="pages"><a href="index.html">Overview</a><a href="spec.html">Architecture spec</a><a aria-current="page" class="here" href="guide.html">User guide</a></nav>
+
+<h2>Contents</h2>
+<ol class="toc">
+  <li><a href="#need">What you need</a></li>
+  <li><a href="#build">Build and load it</a></li>
+  <li><a href="#play">Play</a></li>
+  <li><a href="#usb">Play and test over USB</a></li>
+  <li><a href="#presets">The ten test presets</a></li>
+  <li><a href="#flash">Keep it after power-off</a></li>
+  <li><a href="#sim">Run the simulation</a></li>
+  <li><a href="#change">Change it</a></li>
+  <li><a href="#trouble">When something looks wrong</a></li>
+</ol>
+
+<h2 id="need">What you need</h2>
+<ul>
+  <li>A DE10-Lite with the LCD / game-pad shield on its Arduino header (the game needs the screen and the game pad).
+  A VGA monitor on the board's VGA port shows the same picture.</li>
+  <li>Quartus Prime Lite 17.1 installed as in stage 1 of the BKM (<code>python scripts/doctor.py</code> shows no FAIL).</li>
+  <li>The repo cloned, <code>env</code> created (<code>setup-my-computer</code> does this), the board on the USB cable.</li>
+</ul>
+
+<h2 id="build">Build and load it</h2>
+<p>The sources are in the repo; one build makes the bitstream (the repo keeps none, they are 3 MB each):</p>
+<pre><code>python scripts/de10.py build   projects/snake    # about 3 minutes; prints resources and timing
+python scripts/de10.py program projects/snake    # over the USB-Blaster; lasts until power-off</code></pre>
+<p>From the archive instead (for example in the Quartus GUI): <i>Project &rarr; Restore Archived Project</i> &rarr;
+<code>snake.qar</code>, then <i>Processing &rarr; Start Compilation</i>, then <i>Tools &rarr; Programmer</i> with
+<code>output_files/snake.sof</code>. The archive holds the sources, the library files they use, the settings and the
+sprite generator.</p>
+<p>What you should see right after loading: the title. SNAKE in big rainbow letters that wave, PRESS START blinking
+under it, and a short snake that plays by itself in the garden, silently. The sky bar shows SCORE 0, LEVEL 1, BEST 0
+and three red hearts; the 7-segment digits show 0, and LEDR0..2 are lit, one per heart.</p>
+
+<h2 id="play">Play</h2>
+<div class="tablewrap"><table>
+<tr><th>Control</th><th>Does</th></tr>
+<tr><td>Start, A or B (shield), or KEY0</td><td>starts a game at the title, or at GAME OVER once its first second has passed;
+ends a pause</td></tr>
+<tr><td>Select (shield) or KEY1</td><td>pauses and resumes, during READY? and the game</td></tr>
+<tr><td>Joystick</td><td>steers. During READY? it turns the head where it stands (not back into its own neck, not into the
+hedge). In the game two turns can wait in a queue, so a quick up-then-left works; a U-turn is refused.</td></tr>
+<tr><td>SW0</td><td>up: no walls. The hedge becomes a flowerbed and the snake leaves at one edge and comes back at the
+other.</td></tr>
+<tr><td>SW1</td><td>up: slow, 2.8 cells a second at every level</td></tr>
+<tr><td>7-segment</td><td>the score, HEX5..HEX0, without leading zeros</td></tr>
+<tr><td>LEDR0..2</td><td>one LED per heart</td></tr>
+<tr><td>LEDR7, 8, 9</td><td>a preset is running, paused, the autopilot is playing (the last two set over USB)</td></tr>
+<tr><td>Shield status LED</td><td>lit while a star is out</td></tr>
+<tr><td>Buzzer</td><td>a beep at GO!, a chirp for a fruit, an arpeggio for the star, a fanfare for a new level, a falling
+slide for OOPS, a sad little tune for game over</td></tr>
+</table></div>
+<p>The switches act at once, even in the middle of a game. After a test preset they are ignored until the next new
+game.</p>
+<p>The rules, briefly. The snake moves by itself; you steer it to the fruit. Each fruit makes it one bead longer and
+is worth its points, the rarer the more: apple and banana 10, cherries and orange 20, strawberry and grapes 30, pear 40,
+watermelon 50. Every fourth fruit a star appears for 6 seconds, worth 100; it blinks before it goes. Every fifth fruit
+is a new level, up to 9, each faster: from 4.2 cells a second at level 1 to 10.2 at level 9. Turn before the head
+reaches the hedge or the body: the snake stops in front of it, OOPS!, a heart is lost, and a new snake starts where the
+first one did, with the score and the level kept. After the third heart comes GAME OVER, with NEW BEST! if you beat the
+best score; after 10 seconds, the title again. The best score stays until the board loses power.</p>
+
+<h2 id="usb">Play and test over USB</h2>
+<p>The game listens on the JTAG UART, the same link the BKM uses for logs. Each letter is one command:</p>
+<pre><code>python scripts/de10.py send s        # Start: starts a game, or ends a pause
+python scripts/de10.py send l        # turn left (held for 4 frames); r, u, d: right, up, down
+python scripts/de10.py send p        # pause / resume
+python scripts/de10.py send a        # the autopilot on / off: the game plays itself
+python scripts/de10.py send m        # mute / unmute
+python scripts/de10.py send 5        # test preset 5 (next section)
+python scripts/de10.py send "?"      # the status line (buttons, switches, frame counter)
+python scripts/de10.py screen x.png  # the screen as the board shows it, saved at 640 x 480</code></pre>
+<p>The autopilot is the title's demo player, playing a real game for you: it scores, loses hearts and levels up like
+you would, and the joystick waits while it plays. Once a move it looks at straight on and the two turns, keeps the
+cells that are free, prefers one that is not a dead end, and of those takes the one nearest the star (else the fruit).
+It looks only one cell ahead, so a long snake can still wall itself in. This is how the AI tested the game without
+hands, and how you can script a test of your own: send letters, capture, look.</p>
+
+<h2 id="presets">The ten test presets</h2>
+<p>A preset is a known moment of a game. Sending a digit resets the game as at power-up (the best score goes back to
+zero), then runs game steps back to back, as fast as the logic can, until the preset's scene, and pauses there. Preset
+0 stays at the title. Presets 1 to 9 start a game at once, from the same random seed every time, with the walls (none
+in preset 8) and the normal speed, whatever the switches say. The autopilot plays presets 2, 3, 4, 5 and 9, and preset
+7 until its third fruit, which then goes straight on into the hedge with its only heart; presets 1, 6 and 8 just go
+straight on. While a preset runs, LEDR7 is lit, the controls are ignored and the buzzer is quiet; at the end LEDR8
+lights (paused). The simulation runs the same steps, so the board and <code>sim/preset_N.ppm</code> show the same
+picture, pixel for pixel.</p>
+<div class="tablewrap"><table>
+<tr><th>Send</th><th>Stops at</th><th>What you see</th><th>Score</th></tr>
+<tr><td><code>0</code></td><td>150 frames of the title</td><td>the title: SNAKE, PRESS START, the demo snake and a banana</td><td>0</td></tr>
+<tr><td><code>1</code></td><td>READY?, 30 frames in</td><td>READY? over the new snake of four beads; a watermelon ahead</td><td>0</td></tr>
+<tr><td><code>2</code></td><td>the second fruit, its points 10 frames up</td><td>+50 rising over the head, an apple at the left</td><td>100</td></tr>
+<tr><td><code>3</code></td><td>a star, 40 frames after it came</td><td>the star at the top, a strawberry, the snake turning up</td><td>140</td></tr>
+<tr><td><code>4</code></td><td>LEVEL 2!, 30 frames in</td><td>LEVEL 2! on its dimmed ribbon, +30 rising beside it, a strawberry</td><td>270</td></tr>
+<tr><td><code>5</code></td><td>the snake 20 beads long</td><td>a long snake at level 4, a star, +50 rising, a banana</td><td>730</td></tr>
+<tr><td><code>6</code></td><td>OOPS!, 20 frames in</td><td>OOPS!: the head against the right-hand hedge, a heart lost (it blinks)</td><td>100</td></tr>
+<tr><td><code>7</code></td><td>GAME OVER, 70 frames in</td><td>GAME OVER and NEW BEST!, the snake grey, no hearts left, BEST 110</td><td>110</td></tr>
+<tr><td><code>8</code></td><td>no walls: the head through the edge</td><td>the flowerbed instead of the hedge; the snake across the edge, its head out at the left, its tail at the right</td><td>100</td></tr>
+<tr><td><code>9</code></td><td>200 frames</td><td>PAUSED over the dimmed garden</td><td>50</td></tr>
+</table></div>
+<p>Each preset also has a limit (6,000 game steps; 12,000 for preset 5) in case its scene never comes; with the fixed
+seed it always does, and the simulation checks that. On the board a preset takes well under a second. Then press
+Start (or send <code>s</code>) to play on from the frozen moment yourself; at the title a second Start begins a game.
+The switches count again from the next new game.</p>
+<figure><img src="media/presets.png" alt="The ten presets read back from the board, five in a row, each labelled: 0 the title, 1 READY?, 2 +50 and score 100, 3 the star, 4 LEVEL 2!, 5 a long snake, 6 OOPS!, 7 GAME OVER and NEW BEST!, 8 no walls: the flowerbed, 9 PAUSED"><figcaption>The ten presets as the board shows them, read back over USB.</figcaption></figure>
+
+<h2 id="flash">Keep it after power-off</h2>
+<p>Loading with <code>program</code> lasts until the power goes; to make Snake the design the board starts with:</p>
+<pre><code>python scripts/de10.py flash projects/snake      # writes and verifies output_files/snake.pof</code></pre>
+<p>It replaces whatever was in the flash before (the chat asks first). Loading other designs with <code>program</code>
+afterwards does not touch it; Snake returns at the next power-up. The library's <code>flash-design</code> skill and
+example 13 explain the <code>.pof</code>.</p>
+
+<h2 id="sim">Run the simulation</h2>
+<pre><code>python scripts/sim.py projects/snake/sim/tb_snake.sv -D QUICK   # presets 0..2 only; about 25 seconds; PASS
+python scripts/sim.py projects/snake/sim/tb_snake.sv            # all ten presets; about 75 seconds</code></pre>
+<p>It plays one long session through the game, the screen and the sound modules together (<code>snake_logic</code>,
+<code>snake_draw</code>, <code>snake_sound</code>; everything but the board's I/O). Each game step starts with a tick,
+as in the vertical blank; a frame is drawn by walking the screen's pixel counters across every second pixel and line,
+the way the board's capture reads the screen. It writes the presets' frames next to the testbench,
+<code>preset_0.ppm</code> to <code>preset_9.ppm</code> (the QUICK run stops at <code>preset_2.ppm</code>). Open them
+with any image viewer, or convert with Pillow (<code>Image.open("x.ppm").save("x.png")</code>). There is no waveform
+file: a session is hundreds of millions of clocks, so the testbench checks the rules after every step and draws
+pictures instead. The checks it makes are listed on the <a href="index.html#tests">overview</a>.</p>
+<p>To compare the board with the simulation, run the same preset on both and let the script count the differences:</p>
+<pre><code>python scripts/de10.py send 5
+python scripts/de10.py screen x.png
+python scripts/screen_check.py x.png projects/snake/sim/preset_5.ppm --diff d.png</code></pre>
+<p>It prints <code>0 of 76800 pixels differ</code> and <code>OK: the screen matches</code>; any pixel that differs is
+drawn in red in <code>d.png</code>.</p>
+
+<h2 id="change">Change it</h2>
+<div class="tablewrap"><table>
+<tr><th>You want</th><th>Where</th></tr>
+<tr><td>other pictures (the fruits, the star, the sun, the hearts, the head)</td><td>every picture is text art in
+<code>assets/make_sprites.py</code>, one character a pixel, naming its colour in the palette at the top. Edit it, run
+<code>python projects/snake/assets/make_sprites.py</code>, check <code>assets/sprites_preview.png</code>, rebuild. Keep
+them 16 &times; 16 and in the same order (the order is the slot number <code>snake_draw.sv</code> asks for).</td></tr>
+<tr><td>the snake's colours</td><td><code>rainbow()</code> in <code>snake_draw.sv</code>: the 8 colours a bead takes, one
+after another</td></tr>
+<tr><td>the grass, the hedge, the sky</td><td><code>snake_draw.sv</code>: the lawn's two greens (<code>12'h7C4</code>,
+<code>12'h8D5</code>), the daisies, the bushes, the four bands of the sky</td></tr>
+<tr><td>faster or slower</td><td><code>lvl_speed()</code> in <code>snake_logic.sv</code>: how far the snake goes a frame,
+256 being one cell; <code>SPD_SLOW</code> (SW1) and <code>SPD_DEMO</code> (the title)</td></tr>
+<tr><td>which fruit comes, and its points</td><td><code>fruit_pick()</code> (16 equally likely numbers shared out among the
+8 fruits) and <code>fruit_pts()</code> (points / 10) in <code>snake_logic.sv</code></td></tr>
+<tr><td>a level every 5 fruits, a star every 4</td><td><code>lvl_cnt</code> and <code>star_cnt</code> in
+<code>U_MV_H</code>, <code>snake_logic.sv</code></td></tr>
+<tr><td>how long things last</td><td>in frames, 60 a second: <code>STAR_T</code> (the star), <code>POP_T</code> (the points
+rising), <code>LVL_T</code> (LEVEL n!), <code>READY_T</code>, <code>GO_T</code>, <code>OOPS_T</code>, <code>OVER_T</code>
+in <code>snake_logic.sv</code></td></tr>
+<tr><td>the words on the screen</td><td><code>snake_text.sv</code>: where each line sits, its size and its colour</td></tr>
+<tr><td>other sounds</td><td><code>snake_sound.sv</code>: one square wave whose half period changes once a frame;
+<code>half = 25,000,000 / (2 &times; Hz)</code></td></tr>
+<tr><td>two players, walls inside the garden, a bigger field</td><td>not built; the <a href="spec.html#decisions">spec</a>
+says what each would touch. The chat can add them.</td></tr>
+</table></div>
+<p>After any change: simulation (<code>PASS</code>), build (timing OK), program, play. The testbench renders the
+frames, so most mistakes show up as a picture before the board is involved.</p>
+
+<h2 id="trouble">When something looks wrong</h2>
+<div class="tablewrap"><table>
+<tr><th>You see</th><th>Likely</th><th>Do</th></tr>
+<tr><td>White bars at the left and right of the LCD</td><td>normal: the panel is 800 wide, the picture 640</td><td>nothing</td></tr>
+<tr><td>Nothing on the screen, LEDs dark</td><td>the board is not programmed, or the PLL did not lock</td><td><code>python scripts/de10.py jtag</code> to see the board, then <code>program</code> again</td></tr>
+<tr><td>Everything stands still, LEDR8 lit</td><td>paused: a preset ends paused, and Select or <code>p</code> pauses</td><td>press Start, or send <code>s</code></td></tr>
+<tr><td>Start does nothing at GAME OVER</td><td>it waits a second, so a press meant for the game does not skip it</td><td>press again</td></tr>
+<tr><td>The joystick does nothing, LEDR9 lit</td><td>the autopilot is playing</td><td>send <code>a</code></td></tr>
+<tr><td>The joystick does nothing but USB letters work</td><td>the shield is not seated, or the ADC pins are not the shield's</td><td>power off, reseat the shield; run example 04 to see the raw readings</td></tr>
+<tr><td>The snake will not turn back</td><td>normal: a U-turn would bite the neck, so it is refused</td><td>turn twice, quickly: up then left</td></tr>
+<tr><td>OOPS! although the head has not touched the hedge</td><td>normal: the snake stops in front of what it would hit</td><td>turn a little earlier</td></tr>
+<tr><td>No sound</td><td>muted (<code>m</code>), paused, a preset, or the title (its demo is silent)</td><td>send <code>m</code>, or press Start</td></tr>
+<tr><td>The snake goes through the edges; flowers instead of the hedge</td><td>SW0 is up: no walls</td><td>SW0 down</td></tr>
+<tr><td>The snake is slow at every level</td><td>SW1 is up</td><td>SW1 down</td></tr>
+<tr><td>The switches do nothing</td><td>after a preset they wait for the next new game</td><td>start a new game</td></tr>
+<tr><td>Another design starts at power-up</td><td>the flash holds that one</td><td><code>python scripts/de10.py flash projects/snake</code> (it replaces it)</td></tr>
+<tr><td><code>screen_check.py</code> finds differences</td><td>another design or an older build on the board</td><td><code>program</code> again, send the preset, capture again</td></tr>
+<tr><td>Build fails</td><td>a changed source</td><td>run the simulation first: Icarus points at the line; then the project's <code>logs/build.log</code></td></tr>
+<tr><td>Timing not met after a change</td><td>a long path in the picture: there is no register between the scan counters and the colour</td><td><code>python scripts/de10.py report projects/snake</code>; register the new signal once per pixel, or simplify it</td></tr>
+</table></div>
+
+<footer>Part of the <a href="../../index.html">DE10-Lite FPGA BKM</a>. Companion pages: <a href="index.html">overview</a>, <a href="spec.html">architecture spec</a>.</footer>
+</main>
+</body>
+</html>

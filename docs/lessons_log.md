@@ -3,6 +3,28 @@
 The short version of every lesson added to this guide, newest first. Each line points to where the full rule lives.
 They come from real sessions; most of them came from something going wrong.
 
+## 2026-11-13
+
+- **Snake for children, designed from scratch in pure Verilog.** A rainbow snake that glides over a 24 × 16 lawn,
+  eight kinds of fruit, a star, levels, hearts, a title with a silent self-playing demo, an autopilot, no walls and
+  slow; no CPU and no frame buffer, 7,101 LEs (14 %). The body lives in the grid memory as a doubly linked list, so
+  a move is three writes and one read however long the snake. 100 checks, the rules checked after each of 15,190
+  game steps, ten board presets equal to the simulation (0 of 76,800 pixels differ), written into the flash.
+  [projects/snake](../projects/snake/index.html), [build-arcade-game](../.claude/skills/build-arcade-game/SKILL.md)
+- **The board matching the simulation is not the end.** Both run the same RTL, so their comparison cannot see the
+  design's own mistakes: a last review, after all ten presets matched, found six, and three of them now have a check
+  that fails with the old line put back. [make-project](../.claude/skills/make-project/SKILL.md)
+- **A queued turn outlived the autopilot; a distance ignored the wrap; a sprite wrapped the wrong way.** When control
+  changes hands, clear what the old owner left; in a field that wraps, every distance counts the wrap; a sprite
+  bigger than its cell wraps only along its way. [gotchas 59, 60, 63](gotchas.md)
+- **A monitor rule that never fires proves nothing.** No star ran out in the whole simulation, so the rule that
+  would have caught a star staying 361 frames was never tried; count every rule and print the totals.
+  [gotcha 61](gotchas.md)
+- **Choose how a thing is drawn by what it is, not where it is.** A shadow chosen by the line gave the rising points
+  the big words' shadow; the board comparison saw the 47-pixel change. [gotcha 62](gotchas.md)
+- **The start page's project strip holds six tiles** (3 + 3, and 2 + 2 + 2 on a phone), and `Path.read_text` takes
+  `newline` only from Python 3.13. [make-project](../.claude/skills/make-project/SKILL.md), [gotcha 58](gotchas.md)
+
 ## 2026-10-29
 
 - **Space Invaders, remade from the arcade's own program, in pure Verilog.** 55 invaders marching one per frame,

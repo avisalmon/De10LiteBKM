@@ -20,9 +20,11 @@ scratch work stays in `my_designs/`; a project is meant to be read, rebuilt and 
 Proven: `projects/pacman` (build, review, three pages, portal card, skill, test) in one session,
 `projects/fft_lab` (Resources first, standing on its own, evaluation IP, 17 board settings checked pixel by pixel, and
 the tutorial: 10 experiments on 15 pictures from the board),
-`projects/accel_cube` (a bit-exact Python model written before the RTL, 3D math, 8 board settings 0 pixels different)
-and `projects/invaders` (an arcade original remade from its own program, a testbench that plays a whole game with
-a predictive bot, a mutation test, 10 board presets 0 pixels different).
+`projects/accel_cube` (a bit-exact Python model written before the RTL, 3D math, 8 board settings 0 pixels different),
+`projects/invaders` (an arcade original remade from its own program, a testbench that plays a whole game with
+a predictive bot, a mutation test, 10 board presets 0 pixels different)
+and `projects/snake` (a game designed from scratch for children; a last review after 10 board presets matched still
+found six bugs; written into the flash).
 
 ## The standard folder
 
@@ -83,7 +85,11 @@ and a fix in an example never silently changes a published project. The test che
 3. **Review** before documenting. Read every source once, whole, and fix: width truncations (sized constants, sums
    through wires), double non-blocking writes to one register in a path, dead or unconnected signals (name them `_nc`),
    reserved words as names, every warning that comes from your files (`grep Warning logs/build.log | grep <file>`;
-   the library's and "pin stuck at" ones are known). Re-simulate and rebuild after the review; keep the numbers.
+   the library's and "pin stuck at" ones are known; pin warnings, and the Critical Warnings 16248 for VGA_HS and
+   VGA_VS, cite the top file's port lines, so name them on the page as expected, never "none from our files").
+   Re-simulate and rebuild after the review; keep the numbers. Review once more at the end, even after the board
+   matches the simulation pixel for pixel: both run the same RTL, so their comparison cannot see the design's own
+   mistakes. Snake's last review, after all ten presets matched, found six (its review log; gotchas 59-62).
 4. **Pictures**: `media/screen_*.png` from `de10.py screen`, `media/board.jpg` from `de10.py cam` (crop if it helps),
    a preview or waveform if it explains something. Under 600 kB each. Choose one of them as the project's picture: the
    overview's cover, the small picture on the other pages, the portal card and the start page's strip all use it. A tutorial's pictures come from a script that
@@ -95,8 +101,8 @@ and a fix in an example never silently changes a published project. The test che
    keeps only what is not a resource (speed, latency, build time, warnings). The review log from step 3; the status table
    says what was verified by the machine, what only a person can check, and what was left out on purpose.
 6. **Pack and link**: `de10.py pack projects/<name>` (the `.qar`), a card on `projects/index.html` (it takes over the
-   wide card), a tile in the start page's project strip (`#stage3`, `div.projects`; its grid is laid out for five tiles, so a sixth
-   means rebalancing it or choosing five), `README.md` if it changes the
+   wide card), a tile in the start page's project strip (`#stage3`, `div.projects`; its grid is laid out for six tiles,
+   3 + 3 and 2 + 2 + 2 on a phone, so a seventh means rebalancing it or choosing six), `README.md` if it changes the
    pitch. Quartus archives every file the last build read, so `pack` refuses when that includes files from outside
    the project and `lib/` (`build` warns): after moving sources, delete `db/` and `incremental_db/` in the build
    folder (the local copy, for a OneDrive project) and build again (gotcha 29). Prove the archive once: copy it to a path without spaces,

@@ -226,4 +226,36 @@ Skills point at these numbers: add new ones at the end, never renumber. Only tra
 58. **An edit script found no CRLF in a CRLF file.** With `* text=auto` and `core.autocrlf=true`, the working tree's
     text files end their lines with CRLF, but Python's `Path.read_text()` and text-mode `open()` turn them into LF, so
     a script's assert on `"\r\n"` failed. Open with `newline=""` to see and keep the real line ends, and write back
-    the same way.
+    the same way. `Path.read_text(newline="")` exists only from Python 3.13: on the env's 3.12 it is a TypeError, so
+    use `open(p, encoding="utf-8", newline="")`.
+59. **A turn the player queued came back after the autopilot.** Snake keeps up to two turns waiting (`q0`, `q1`,
+    `qn`), so quick presses are not lost. The branch where the autopilot (or the title's demo) steers never emptied
+    that queue, so a turn queued just before it took over was still there when it handed back, and could point into
+    the neck: OOPS. When control of an actor changes hands, clear every request the old owner left: `qn <= 0`
+    whenever the autopilot or the demo steers. Section 8 of the testbench checks it; with the old line, 1 check
+    fails (`build-arcade-game`).
+60. **With no walls, a new fruit could appear next to the head, across the edge.** The field wraps (SW0), but the
+    rule that a new fruit or star keeps 2 steps from the head (`near_head`) measured the distance as if it did not:
+    with the head at (23, 8), the cells (0, 7), (0, 8), (0, 9) and (1, 8) are 1 or 2 steps away through the open
+    edge, and were allowed. In a field that wraps, every distance counts the wrap: `mdist(..., wrap)`. Section 11
+    tries the rule on every cell with the head at the right edge; with the old line, 1 check fails
+    (`build-arcade-game`).
+61. **A star nobody ate stayed 361 frames, and no test noticed.** It went off when its countdown reached 0, a frame
+    after its 360th; now it goes off when `s_t == 1`. The testbench's monitor had a rule for a star running out, but
+    no star ran out in the whole simulation, so the rule was never tried. Count how often each monitor rule fires
+    and print the totals (`51 fruits, 6 stars eaten, 1 ran out`): a rule that never fired proves nothing, so add a
+    section that makes it happen (section 13; with the old line, 2 checks fail). Test a countdown by its exact
+    frame count (`build-arcade-game`).
+62. **The rising points got the big words' shadow.** Text has a 1-pixel shadow, and the big words outside play (art
+    lines 58..105) a 2-pixel one. The offset (`sh_k`) was chosen by the line alone, so points rising through those
+    lines got the 2-pixel shadow, and points crossing either end of the band had theirs split. Choose how a thing is
+    drawn by what it is, not by where it is: `sh_k` is 2 only outside play. The fix changed 47 pixels of preset 4
+    and 8 of preset 5, and the earlier build's board capture of preset 4 differs from the new frame in 47: the
+    comparison sees a change that small (`build-arcade-game`).
+63. **With no walls, a sliver of the head showed at the far edge.** The head is a 16 x 16 picture on a 12-pixel
+    cell, so it overhangs its cell by 2 pixels on every side. The first build wrapped the overhang across the field
+    as well, so while the snake ran along an edge a 2-pixel dash of its head showed at the opposite one. A sprite
+    bigger than its cell wraps only along its way, across the edge it is moving through (`wr_x`, `wr_y` in
+    `snake_draw`). The board and the simulation run the same design, so comparing them could not find it; a game
+    steered along the edges on the board, its screen read back and looked at, did. Section 11 now checks it; with
+    the old code, 2 checks fail (`build-arcade-game`).

@@ -4,8 +4,8 @@ description: >
   Build a playable arcade game in Verilog on the DE10-Lite with the LCD / game-pad shield (Pac-Man, Snake, Breakout,
   Space Invaders, Tetris, a maze game...): screen layout, a per-frame game-logic state machine, tile movement,
   enemy AI, sprites drawn from math and bitmaps, score text, buzzer sound, joystick input, and testing it without
-  hands (a self-playing testbench that renders frames; USB letters to play the real board). Proven with Pac-Man and
-  Space Invaders.
+  hands (a self-playing testbench that renders frames; USB letters to play the real board). Proven with Pac-Man,
+  Space Invaders and Snake.
   TRIGGER: "make a game", "build a game", "arcade game", "pacman", "pac-man", "snake", "breakout", "tetris",
   "space invaders", "pong", "maze game", "ghosts", "game on the screen", "play on the board".
 ---
@@ -23,6 +23,12 @@ frame, shields bitten pixel by pixel, three kinds of bomb, the saucer, the attra
 switches. 7,170 LEs (14 %), no multipliers, no frame buffer; 89 checks over 89,600 game steps in simulation, and ten
 board presets pixel-exact against the simulation (0 of 76,800 pixels differ). `projects/invaders/`; how to remake an
 arcade original is below.
+
+Proven a third time (2026-11-13): **Snake**, a garden Snake for children designed from scratch: a rainbow snake that
+glides over a 24 x 16 lawn of 12-pixel cells, eight kinds of fruit, a star, levels, hearts, a title with a silent
+self-playing demo, an autopilot, no walls (SW0) and slow (SW1). No CPU, no frame buffer, 7,101 LEs (14 %); 100 checks,
+the rules checked after each of 15,190 game steps, ten board presets pixel-exact, written into the flash.
+`projects/snake/`; what a grid game with a body adds is below.
 
 ## The plan (same for every game)
 
@@ -131,6 +137,8 @@ D#5 E5 F5 F5 F#5 G5 G5 G#5 A5 B5, 8 frames per 16th, 256 frames in all.
 ## Input
 
 * Game pad at 50 MHz (`gamepad`, `debounce`), two flip-flops into the 25 MHz game domain (slow levels: enough).
+* Every switch through two flip-flops as well, even those that only feed `debug_link`'s status line: Snake's review
+  found its switches going there straight from the pins. The testbench cannot see that (the top is outside it).
 * Start = the pad's Start or KEY0; directions: one at a time, a fixed priority.
 * **USB letters** for testing (read `rx_valid` / `rx_data` in the top; debug_link already uses ? F f B b):
   u l d r steer, s start (hold the request until the next tick), p pause, i invincible, m mute.
@@ -164,6 +172,28 @@ D#5 E5 F5 F5 F#5 G5 G5 G#5 A5 B5, 8 frames per 16th, 256 frames in all.
   presets, so `de10.py screen` must equal the simulation's picture pixel for pixel: the whole game checked on the
   board with no hands.
 
+## A grid game with a body (Snake)
+
+* **The body lives in the grid, as a doubly linked list.** One word per cell in a true dual-port M9K (`ram_tdp`,
+  512 x 8, address {y, x}, 0 is grass): a body cell holds `out` (the way to the next bead toward the head), `in`
+  (toward the tail) and its colour (`seq`, written once when the bead is born). Only the head and the tail are
+  registers. A move clears the tail's cell, reads the new tail's word to learn where it goes next and writes the
+  new head: three writes and one read however long the snake. "Is this cell the snake?" is one read, for the crash
+  test and for every pixel; a ring of positions would need a search of up to 384. The screen draws each bead with
+  a bar toward `out` and one toward `in`, so neighbours join.
+* **Smooth motion from one number**: `phase += spd` every frame, 256 to a cell; the head is drawn `off` pixels past
+  its cell, and the levels are just speeds (18 to 44 a frame).
+* **Decide on arrival**: the next way and the crash are worked out as the head enters a cell, so it only ever slides
+  toward a cell it knows is free, and a crash stops it in front of what it hit, where a child can see it.
+* **Two turns kept**, each at right angles to the one before; a third press and a U-turn are dropped. Empty the
+  queue whenever someone else steers (gotcha 59).
+* **An autopilot in the hardware** for the title's demo, the presets and the testbench's long games: of the free
+  cells in front, the one that is not a dead end and is nearest the star or the fruit, in at most 46 clocks.
+* **No walls**: every distance counts the wrap (gotcha 60), and a sprite bigger than its cell wraps only along its
+  way (gotcha 63).
+* **Random places, then a scan**: up to 64 random cells, each read from the grid and kept 2 steps from the head; if
+  none will do, a scan from cell 0 finds the first free one, so there is always a fruit while there is room.
+
 ## Testing without hands
 
 * **Testbench** (`sim/tb_<game>.sv`): instantiate logic + draw, drive `tick` every ~600 clocks, render the screen
@@ -177,16 +207,22 @@ D#5 E5 F5 F5 F#5 G5 G5 G#5 A5 B5, 8 frames per 16th, 256 frames in all.
   the state, the counts agree, every live invader is on the screen (rule A), and a lit pixel picked from the
   testbench's own model of the rack is lit, by that invader, in the RTL's pixel logic (rule B). The test reads the
   monitor's counts after a `#1` (gotcha 50).
+* **Count what the monitor checks.** A rule that never fires proves nothing: Snake's monitor had a rule for a star
+  running out, and none ran out until a section made one (gotcha 61). Count each rule's cases and print the totals.
 * **A bot that plays well.** Shooting the nearest invader lets Space Invaders' rack land. The bot that clears the
   wave plays the rack forward step by step, aims each shot where its invader will be, takes the edge columns first,
   and the test checks that every hit was the one it predicted, in the step it predicted (gotcha 51).
 * **A mutation test** after every bug fix: put the old logic back once and run the new test; it must fail (the
-  low-rack section: 1,631 of its checks fail). A test that passes on the bug proves nothing.
+  low-rack section: 1,631 of its checks fail; each of Snake's fixes in the testbench's reach: 1 or 2). A test that
+  passes on the bug proves nothing.
 * **Two lengths**: `-D QUICK` (82 checks, about 3 minutes) for `pytest` and CI; the full run (89 checks, 89,600
-  steps, all ten presets) takes about 26 minutes.
+  steps, all ten presets) takes about 26 minutes. Snake's: 73 checks in about 25 seconds, all 100 in about 75.
+* **The board matching the simulation is not the end.** Both run the same RTL, so their comparison cannot see the
+  design's own mistakes: Snake's last review, after all ten presets matched, found six (four are gotchas 59-62).
+  Read every source once more at the end (`make-project`).
 * Then ask the user to play: joystick feel, sound, fun. Those only a human can judge.
 
-## Traps met building Pac-Man and Space Invaders
+## Traps met building Pac-Man, Space Invaders and Snake
 
 * `inside` is a SystemVerilog keyword (set membership): a signal named `inside` is a syntax error.
 * A comparison is as wide as its widest operand: `(a * b) > (c * d)` with 6-bit operands overflows. Assign the
@@ -195,7 +231,14 @@ D#5 E5 F5 F5 F#5 G5 G5 G#5 A5 B5, 8 frames per 16th, 256 frames in all.
 * In a clocked block, two non-blocking writes to the state register in one clock: the last wins. A "chose a way,
   go to MOVE" followed by "else try the next way" overwrote the choice; give every path exactly one assignment.
 * Frightened ghosts move every other frame: a "did it move this frame" test reports them stuck; test over 8 frames.
-* Quartus warns 16248 "VGA_HS/VGA_VS too close to ADC pins": the board's fixed layout; harmless here.
+* Quartus warns 16248 "VGA_HS/VGA_VS too close to ADC pins": the board's fixed layout; harmless here. The two
+  Critical Warnings cite your top file's port lines, so a search for your own files finds them: name them as
+  expected rather than writing that none comes from your files.
 * `dist` (weighted random) is a SystemVerilog keyword too: three kinds of syntax error, none naming it (gotcha 49).
 * An overlay band guessed instead of read from the emulator's layout file was 2 lines too tall (gotcha 52).
 * 8-bit coordinates must wrap in y as well as x, or a low rack vanishes (gotcha 53).
+* A turn the player queued outlived the autopilot: empty the queue whenever someone else steers (gotcha 59).
+* In a field that wraps, every distance counts the wrap (gotcha 60), and a sprite bigger than its cell wraps only
+  along its way (gotcha 63).
+* A star stayed 361 frames, and the monitor rule that should have caught it never fired (gotcha 61).
+* A shadow chosen by the line, not by what is drawn (gotcha 62).

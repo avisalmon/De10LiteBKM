@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snake: architecture spec</title>
+<meta name="description" content="Architecture specification of the Snake project for the DE10-Lite: modules, interfaces, clock domains, memories, the grid as a linked list, the game step, the picture, the budgets and the design decisions.">
+<link rel="stylesheet" href="../project.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../../index.html"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">DE10-Lite FPGA BKM</span></a><nav class="nav" aria-label="Site"><a href="../../examples/index.html">Examples</a><a href="../index.html">Projects</a><a href="https://github.com/avisalmon/De10LiteBKM/tree/main/projects/snake">GitHub</a></nav></div></header>
+<main>
+<header class="cover compact"><div class="cover-text">
+<nav class="crumbs"><a href="../../index.html">DE10-Lite BKM</a> / <a href="../index.html">Projects</a> / <a href="index.html">Snake</a> / Architecture spec</nav>
+<h1>Snake: architecture spec</h1>
+<p class="lead">What each module is, what crosses between them, where every bit of state lives, and the budgets (clocks per
+frame, memory, logic). Written for someone who will change the design or build the next game on it.</p>
+</div><img class="cover-thumb" src="media/screen_play.png" alt="" width="640" height="480"></header>
+<nav class="pages"><a href="index.html">Overview</a><a aria-current="page" class="here" href="spec.html">Architecture spec</a><a href="guide.html">User guide</a></nav>
+
+<h2>Contents</h2>
+<ol class="toc">
+  <li><a href="#req">Requirements</a></li>
+  <li><a href="#modules">Modules and hierarchy</a></li>
+  <li><a href="#clocks">Clock domains and crossings</a></li>
+  <li><a href="#coords">Coordinates and screen geometry</a></li>
+  <li><a href="#mem">Memories and tables</a></li>
+  <li><a href="#logic">snake_logic: modes, sequencer, encodings</a></li>
+  <li><a href="#draw">snake_draw: the picture, one pixel at a time</a></li>
+  <li><a href="#text">snake_text: words and numbers</a></li>
+  <li><a href="#sound">snake_sound: the buzzer</a></li>
+  <li><a href="#io">Board I/O and the USB protocol</a></li>
+  <li><a href="#budget">Budgets</a></li>
+  <li><a href="#decisions">Design decisions</a></li>
+</ol>
+
+<h2 id="req">Requirements</h2>
+<ul>
+  <li>A Snake for children, for one player: a rainbow snake of beads glides smoothly over a 24 × 16 lawn, turns with the
+  joystick and grows by one bead for every fruit it eats. Eight fruits worth 10 to 50 points; every fourth fruit brings a
+  star worth 100 for six seconds; every fifth fruit a new level, up to 9, each a little faster. Three hearts: a crash into
+  the hedge or into the snake's own body costs one. A title on which a snake plays by itself, READY? and GO!, a pause,
+  GAME OVER and a best score.</li>
+  <li>Kind to small players: level 1 is slow (4.2 cells a second); a queue of two turns, so a quick double turn is not
+  lost; turning back is ignored, not a crash; before GO! the head turns on the spot; after GAME OVER, Start is ignored for
+  60 frames (one second), so a held button does not skip the screen. SW0 takes the walls away (the snake comes out on the
+  other side), SW1 makes it slower.</li>
+  <li>Runs on the DE10-Lite with the LCD / game-pad shield, from the library's display chain (VGA pins and LCD together).</li>
+  <li>Our own pixel art and sounds. No picture, sound or code of another game is used.</li>
+  <li>Playable by a person with the joystick, A, B, Select and Start (or KEY0 and KEY1), and by the AI over USB (letters),
+  so it can be tested without hands. The screen can be read back over USB (<code>debug_link</code>).</li>
+  <li>Ten presets: a reset and a fast run to a known moment of a game. The board and the simulation must show the same
+  picture there, pixel for pixel.</li>
+  <li>Every game step finishes inside the vertical blank, so a frame is always drawn from one state.</li>
+  <li>Fits the MAX 10 10M50 with the debug capture buffer: under 20 % of the logic, under 70 % of the memory.</li>
+  <li>Fully testable in simulation: a testbench plays scripted games through the whole design and renders frames.</li>
+</ul>
+
+<h2 id="modules">Modules and hierarchy</h2>
+<pre><code>snake_top                        board level, 25/50/100 MHz; USB letters, LEDs, 7-segment
+├─ pll25 (lib)                   50 MHz in → 25, 50, 100 MHz, locked
+├─ Screens_dispaly (lib)         VGA timing (pxl_x, pxl_y, sync) + LCD copy (lcd_ctrl, 100 MHz)
+├─ gamepad (lib)                 the shield's joystick and buttons (MAX 10 ADC), 50 MHz
+├─ debounce (lib)                8 buttons, 5 ms steady
+├─ snake_logic                   the game: one step per frame; the autopilot
+│  └─ ram_tdp (lib), grid        the field, 512 × 8: one word per cell (M9K)
+├─ snake_draw                    the picture, one pixel at a time
+│  ├─ snake_text txt, shd        the words and numbers, then their shadow
+│  │  └─ font8x8 (lib) ×2        font_m: messages and HUD; font_p: the points popup
+│  ├─ snake_sprite_rom ×3        rom_h the head; rom_f the fruit; rom_i the star and the HUD
+│  └─ snake_palette ×3           the 16 colours
+├─ snake_sound                   the buzzer
+├─ seven_segment ×6 (lib)        the score
+├─ debug_link (lib)              '?' status, 'F' frame dump; its rx bytes also feed the letters
+└─ jtag_uart (lib)               the USB link (alt_jtag_atlantic)</code></pre>
+<p>The pictures in <code>src/snake_sprites.sv</code> are combinational tables written by <code>assets/make_sprites.py</code>
+from text art. <code>snake_sprite_rom</code> holds 15 pictures of 16 × 16 pixels, 4 bits per pixel (an index into 16
+colours, 0 transparent): 0..7 the fruits (apple, banana, cherries, orange, strawberry, grapes, pear, watermelon), 8 the
+star, 9 and 10 a full and an empty heart, 11 the sun, 12 the head, 13 the head blinking and 14 the head after a crash.
+<code>snake_palette</code> turns an index into a 12-bit colour; all the pictures share its 16 colours. The screen has
+three copies of each: one for the head, one for the fruit, one for the star and the HUD.</p>
+
+<h3>snake_logic ports</h3>
+<div class="tablewrap"><table>
+<tr><th>Port</th><th>Dir</th><th>Width</th><th>Meaning</th></tr>
+<tr><td>clk, rst_n</td><td>in</td><td>1</td><td>25 MHz; reset while the PLL is not locked (two flip-flops on the 25 MHz clock release it). A reset clears everything, the best score too, and starts the title.</td></tr>
+<tr><td>tick</td><td>in</td><td>1</td><td>one clock per frame, at the start of vertical sync: a game step starts here</td></tr>
+<tr><td>in_r, in_d, in_l, in_u</td><td>in</td><td>1</td><td>levels, active high: the debounced joystick and the USB letters, ORed in the top. A rising edge is a press.</td></tr>
+<tr><td>in_start, in_pause</td><td>in</td><td>1</td><td>levels: Start, A, B, KEY0 or <code>s</code>; Select or KEY1. A rising edge is a press.</td></tr>
+<tr><td>pause_tgl, ap_tgl</td><td>in</td><td>1</td><td>pulses (<code>p</code>, <code>a</code>): pause or resume; the autopilot on or off</td></tr>
+<tr><td>sw_wrap, sw_slow</td><td>in</td><td>1</td><td>SW0: no walls; SW1: slow. They count at once, except after a preset (see <a href="#io">presets</a>).</td></tr>
+<tr><td>preset_go, preset_num</td><td>in</td><td>1, 4</td><td>pulse (<code>0</code>..<code>9</code>): a full reset, the preset's steps at full speed, then a pause</td></tr>
+<tr><td>seed</td><td>in</td><td>16</td><td>a free-running count; mixed into the random numbers when a player starts a game</td></tr>
+<tr><td>draw_addr, draw_q</td><td>in, out</td><td>9, 8</td><td>the grid's read port for the screen: {y, x} → the cell's word (below); one clock late</td></tr>
+<tr><td>mode, st_t</td><td>out</td><td>3, 10</td><td>the mode (encodings below) and the frames since it began (stops at 1,023)</td></tr>
+<tr><td>paused, pause_show, anim</td><td>out</td><td>1, 1, 8</td><td>paused; show the PAUSED screen (a player's pause, or preset 9); a frame counter for the animations, which stops while paused</td></tr>
+<tr><td>hx, hy, dir</td><td>out</td><td>5, 4, 2</td><td>the head's cell and its direction</td></tr>
+<tr><td>tx, ty, t_out, t_seq, tail_mv</td><td>out</td><td>5, 4, 2, 3, 1</td><td>the tail's cell, its way toward the head, its colour, and whether it moves in this step (not just after a fruit)</td></tr>
+<tr><td>off</td><td>out</td><td>4</td><td>how far the snake has slid toward the next cell: 0..11 art pixels (phase × 12 / 256)</td></tr>
+<tr><td>f_on, f_x, f_y, f_kind</td><td>out</td><td>1, 5, 4, 3</td><td>the fruit: shown, its cell, which of the eight</td></tr>
+<tr><td>s_on, s_x, s_y, s_t</td><td>out</td><td>1, 5, 4, 9</td><td>the star: shown, its cell, the frames it has left</td></tr>
+<tr><td>pop_t, pop_x, pop_y, pop_v</td><td>out</td><td>6, 5, 4, 4</td><td>the points popup: frames left, the cell where the snake ate, the points / 10</td></tr>
+<tr><td>level, lvl_t, lives</td><td>out</td><td>4, 7, 2</td><td>the level 1..9; frames left of LEVEL n!; the hearts</td></tr>
+<tr><td>score, best, new_best</td><td>out</td><td>24, 24, 1</td><td>six BCD digits each; the last game set a new best</td></tr>
+<tr><td>wrap, slow</td><td>out</td><td>1</td><td>the rules in force: no walls; slow</td></tr>
+<tr><td>ffwd, ap, busy</td><td>out</td><td>1</td><td>a preset is running; the autopilot steers; a step is running</td></tr>
+<tr><td>len, n_fruit</td><td>out</td><td>9, 8</td><td>the snake's length in beads; the fruits eaten in this game (stops at 255)</td></tr>
+<tr><td>snd_eat, snd_star, snd_level, snd_go, snd_oops, snd_over</td><td>out</td><td>1</td><td>one-clock sound triggers</td></tr>
+</table></div>
+<p><code>t_out</code>, <code>t_seq</code>, <code>slow</code>, <code>busy</code>, <code>len</code> and <code>n_fruit</code> are left
+open in <code>snake_top</code>: only the testbench reads them. The screen takes the tail's colour and direction from the
+grid word.</p>
+
+<h2 id="clocks">Clock domains and crossings</h2>
+<div class="tablewrap"><table>
+<tr><th>Domain</th><th>What runs there</th><th>Crossing</th></tr>
+<tr><td>50 MHz (pll c1)</td><td>ADC IP, <code>gamepad</code>, <code>debounce</code></td><td>→ 25 MHz: two flip-flops per button in <code>snake_top</code> (KEY0, KEY1 and the switches too). Buttons are slow levels, so no handshake is needed.</td></tr>
+<tr><td>25 MHz (pll c0)</td><td>VGA timing, <code>snake_logic</code>, <code>snake_draw</code>, <code>snake_sound</code>, <code>debug_link</code>, <code>jtag_uart</code>, 7-segment, LEDs</td><td>none inside: the screen reads the game's registers and the grid directly. A game step starts at <code>tick</code> and ends long before the first visible line, so a frame is drawn from one consistent state. The exception is a player's input, which acts at once (<a href="#logic">below</a>).</td></tr>
+<tr><td>100 MHz (pll c2)</td><td><code>lcd_ctrl</code> inside <code>Screens_dispaly</code></td><td>the library's own; it samples the 25 MHz picture and syncs.</td></tr>
+</table></div>
+<p>The JTAG UART's <code>rx_valid</code> is a 25 MHz pulse. The letters are decoded in <code>snake_top</code>. <code>r</code>,
+<code>d</code>, <code>l</code> and <code>u</code> are held as a level for 4 to 5 frames (a new letter replaces the held one) and
+<code>s</code> for 1 to 2, so that the game sees a rising edge, as from a button. <code>p</code>, <code>a</code> and the presets
+are one-clock pulses the game takes at any clock; <code>m</code> mutes the buzzer in the top.</p>
+
+<h2 id="coords">Coordinates and screen geometry</h2>
+<div class="tablewrap"><table class="kv">
+<tr><td>Scan</td><td>640 × 480 at 25 MHz from <code>vga_controller</code>: <code>pxl_x</code>, <code>pxl_y</code></td></tr>
+<tr><td>Art grid</td><td>320 × 240: <code>lx = pxl_x[9:1]</code>, <code>ly = pxl_y[8:1]</code>; every art pixel is 2 × 2 scan pixels. The USB capture (<code>STEP 2</code>) is exactly this grid.</td></tr>
+<tr><td>HUD</td><td>ly 0..31, over the sky: the labels SCORE, LEVEL and BEST, the numbers, the sun at the left, three hearts at lx 252, 270 and 288</td></tr>
+<tr><td>Field</td><td>24 × 16 cells of 12 × 12 art pixels at lx 16..303, ly 40..231. Cell (x, y) has its top-left corner at (16 + 12x, 40 + 12y). x counts 0..23 from the left, y 0..15 from the top.</td></tr>
+<tr><td>Border</td><td>lx 0..15 and 304..319, ly 32..39 and 232..239: the hedge, or with SW0 a flowerbed (no walls)</td></tr>
+<tr><td>Pixel → cell</td><td>n = (lx − 16) &gt;&gt; 2, then the cell = (n × 43) &gt;&gt; 7 = n / 3, exact for n &lt; 128: (lx − 16) / 12 without a divider. The pixel in the cell is the rest. The same for ly − 40.</td></tr>
+<tr><td>Grid address</td><td>{y[3:0], x[4:0]}, 9 bits: 512 words for 384 cells; x 24..31 are never used</td></tr>
+<tr><td>Start</td><td>a new snake has 4 beads on row 8, the tail at x 4 and the head at x 7, going right</td></tr>
+</table></div>
+
+<h2 id="mem">Memories and tables</h2>
+<div class="tablewrap"><table>
+<tr><th>Memory</th><th>Size</th><th>Where</th><th>Ports</th><th>Content</th></tr>
+<tr><td><code>grid</code></td><td>512 × 8</td><td>snake_logic (<code>ram_tdp</code>, M9K, true dual port)</td><td>A: the sequencer reads and writes; B: the screen reads</td><td>one word per cell, address {y, x}: the snake (below); 0 is grass</td></tr>
+<tr><td>registers</td><td>382 bits</td><td>snake_logic, flip-flops</td><td>-</td><td>everything else: the head, the tail, the fruit, the star, the turn queue, the score, the timers</td></tr>
+<tr><td>sprite tables</td><td>15 × 16 × 16 × 4 = 15,360 bits</td><td>snake_sprites.sv, logic</td><td>combinational, three copies</td><td>the 15 pictures listed above; pixel c of a row is bits [4c+3:4c]</td></tr>
+<tr><td><code>snake_palette</code></td><td>16 × 12 bits</td><td>snake_sprites.sv, logic</td><td>combinational, three copies</td><td>the 16 colours of the pictures</td></tr>
+<tr><td><code>font8x8</code></td><td>64 glyphs × 8 bytes</td><td>snake_text (lib), logic</td><td>combinational, two in each <code>snake_text</code>, four in all</td><td>ASCII 0x20..0x5F</td></tr>
+<tr><td>debug capture</td><td>320 × 240 × 12</td><td>debug_link (M9K)</td><td>library</td><td>the last frame, dumped on <code>F</code>. Not part of the game: 921,600 bits.</td></tr>
+</table></div>
+<p>The snake is not a list of positions: it lives in the grid, as a <b>doubly linked list</b>. Each body cell's word holds
+<code>out</code>, the way to the next bead toward the head, and <code>in</code>, the way to the next bead toward the tail
+(<a href="#logic">encodings</a>). The game only keeps the head and the tail in registers. A move clears the tail's cell, reads
+the new tail's word to learn where the tail goes next, and writes the new head; the beads in between are never touched, so
+each keeps its colour (<code>seq</code>, written once when the bead is born) all the way to the tail. The screen draws a bead
+with a bar toward <code>out</code> and one toward <code>in</code>, so neighbours join. The new tail's <code>in</code> still points
+at the cell just cleared; the screen therefore draws the tail without it. The fruit and the star are registers, not cells.</p>
+<p>The grid answers one clock after the address. The screen therefore asks with the <b>next</b> scan pixel
+(<code>pxl_x + 1</code>) and uses the answer for the current one, as in Pac-Man. The sequencer sets an address, waits a clock
+(<code>U_W</code>) and then reads.</p>
+
+<h2 id="logic">snake_logic: modes, sequencer, encodings</h2>
+<p>All game state lives in one <code>always</code> block, run by a micro-sequencer, <code>ms</code> (23 states). It waits in
+<code>U_IDLE</code>. At <code>tick</code> (unless paused) it runs one <b>game step</b>: a walk through the states below, most
+of them one clock, then back to <code>U_IDLE</code>. A step takes at most 2,784 clocks in a game and 3,299 on the title
+(every state's longest path added up; the longest of the full simulation's 15,190 steps was 520); the blank has 28,000
+(<a href="#budget">budgets</a>). <code>busy</code> is high while a step runs; the testbench measures every step and checks that
+the longest is under 28,000 clocks.</p>
+<p>Between steps <code>U_IDLE</code> takes the player's inputs, one per clock: a pending preset first, then Start, then Pause,
+then one direction. Their rising edges wait in flags (<code>st_pend</code>, <code>pa_pend</code>, and <code>dpend</code> with a bit
+per direction) until the sequencer is idle, so an input acts at once, not at the next tick. A pause dims the picture from the
+current line; Start clears the field (up to 1,878 clocks); a preset resets everything; a turn before GO! rewrites the head's
+word. That frame may change part way down; the next one is whole. A turn in play only joins the queue, which the next move
+reads.</p>
+
+<h3>One step, in order</h3>
+<div class="tablewrap"><table>
+<tr><th>States</th><th>What happens</th><th>Clocks</th></tr>
+<tr><td><code>U_FRAME</code></td><td>the frame counters: <code>anim</code>, <code>st_t</code>, the popup's, LEVEL n!'s and the star's timers; the random numbers step. The mode's work (table below). On the title and in play <code>phase += spd</code>; when it passes 255 the snake moves one cell: the rest of this table. Otherwise the step ends here.</td><td>1</td></tr>
+<tr><td><code>U_MV</code>, <code>U_MV_T</code>, <code>U_W</code>, <code>U_MV_TQ</code></td><td>the tail: clear its cell, step along its <code>out</code>, read the new tail's word (its <code>out</code> and colour). Skipped right after a fruit: the tail waits one move and the snake is a bead longer.</td><td>4</td></tr>
+<tr><td><code>U_MV_H</code></td><td>the head enters the cell chosen in the last step and writes {1, dir, dir ^ 2, seq + 1}. A fruit there: the points, the popup, the eat sound; every fifth fruit the next level; every fourth a star is due. The star there: +100.</td><td>1</td></tr>
+<tr><td><code>U_MV_SP</code>, <code>U_SPN</code>, <code>U_SPC</code>, <code>U_SCN</code>, <code>U_SCC</code></td><td>a new fruit if it was eaten, then the star if due. Up to 64 random cells, each read from the grid; then, if all failed, a scan from cell 0 for the first free one (<a href="#rules">placing</a>). A full field gets no fruit.</td><td>3 + up to 2 × 1,362</td></tr>
+<tr><td><code>U_DIR</code></td><td>the next direction: the first queued turn, or straight on. With the autopilot (the title, the presets, <code>a</code>): <code>U_AP</code> instead, and the queue is emptied.</td><td>1</td></tr>
+<tr><td><code>U_AP</code>, <code>U_AP_C</code>, <code>U_AP_N</code>, <code>U_AP_M</code>, <code>U_AP_SEL</code></td><td>the autopilot (below)</td><td>46</td></tr>
+<tr><td><code>U_CK</code>, <code>U_W</code>, <code>U_CK_Q</code></td><td>the cell in front: outside the field (with walls), or a body cell other than the tail's while the tail moves away, is a crash</td><td>3</td></tr>
+<tr><td><code>U_HW</code></td><td>the head's word gets <code>out</code> = the new direction. A crash: a heart is lost, OOPS. The head stays in its cell, in front of the obstacle. On the title the demo starts again on a new field.</td><td>1</td></tr>
+</table></div>
+<p>A new field (<code>U_CLR</code>, <code>U_SNK</code>) clears the 512 words, writes the 4 beads of a new snake and places a fruit:
+up to 1,878 clocks. It runs when a game starts, after OOPS with hearts left, when GAME OVER returns to the title, and when
+the title's snake crashes.</p>
+<p>The <b>autopilot</b> tries three cells: straight on, then the two turns in a random order. A cell is safe if it is inside
+the field (or the walls are off) and free, or it is the tail's cell and the tail moves away. For a safe cell it counts the free
+neighbours (four more reads). It takes the safe cell with the smallest key {no free neighbour, the distance to the star if one
+is out, else to the fruit}, the distance counted across plus down (and across the edges when the walls are off). On a tie the
+first one tried wins, so straight on wins. With no safe cell it goes straight on. 15 clocks per cell, 46 in all. It looks only
+two cells ahead, so it can box itself in.</p>
+
+<h3>Modes (<code>mode</code>)</h3>
+<div class="tablewrap"><table>
+<tr><th>mode</th><th>Mode</th><th>A step does</th><th>Leaves to</th></tr>
+<tr><td>0</td><td>TITLE</td><td>the demo snake plays by the autopilot at speed 30, with no points, stars or levels; SNAKE and PRESS START</td><td>READY on Start (a new game)</td></tr>
+<tr><td>1</td><td>READY</td><td>READY?, then at frame 80 GO! with a beep; the head can turn on the spot</td><td>PLAY at frame 120</td></tr>
+<tr><td>2</td><td>PLAY</td><td>the moves</td><td>OOPS on a crash</td></tr>
+<tr><td>3</td><td>OOPS</td><td>OOPS!; the snake blinks grey and the lost heart blinks</td><td>after 100 frames: READY with a new snake (the score kept), or OVER with no hearts left</td></tr>
+<tr><td>4</td><td>OVER</td><td>GAME OVER, the snake grey, NEW BEST! if it is; PRESS START after 60 frames</td><td>READY on Start after 60 frames; TITLE after 600</td></tr>
+</table></div>
+
+<h3>Encodings</h3>
+<div class="tablewrap"><table>
+<tr><th>Register</th><th>Bits</th><th>Values</th></tr>
+<tr><td><code>ms</code></td><td>5</td><td>0 <code>U_IDLE</code> .. 22 <code>U_HW</code>, in the order listed in the source</td></tr>
+<tr><td><code>mode</code></td><td>3</td><td>0 TITLE, 1 READY, 2 PLAY, 3 OOPS, 4 OVER</td></tr>
+<tr><td>directions (<code>dir</code>, <code>out</code>, <code>in</code>, the queue)</td><td>2</td><td>0 right, 1 down, 2 left, 3 up: <code>d ^ 2</code> is the opposite; bit 0 is 1 for up and down</td></tr>
+<tr><td>grid word</td><td>8</td><td>{body[7], out[6:5], in[4:3], seq[2:0]}: a body cell; the way toward the head (the head's: where it goes); the way toward the tail; the colour, 0..7 along the rainbow</td></tr>
+<tr><td><code>phase</code>, <code>spd</code></td><td>8</td><td>the slide toward the next cell, in 256ths of a cell; <code>spd</code> is added every frame</td></tr>
+<tr><td>the queue (<code>q0</code>, <code>q1</code>, <code>qn</code>)</td><td>2, 2, 2</td><td>up to two turns. A press joins only at right angles to the last queued direction (or to <code>dir</code>), so a U-turn or a repeat is ignored; a third is ignored.</td></tr>
+<tr><td><code>f_kind</code></td><td>3</td><td>0 apple, 1 banana, 2 cherries, 3 orange, 4 strawberry, 5 grapes, 6 pear, 7 watermelon</td></tr>
+<tr><td><code>rng</code></td><td>16</td><td>a xorshift (7, 9, 8): every non-zero value once in 65,535 steps; 0xACE1 after a reset</td></tr>
+<tr><td>numbers</td><td>-</td><td>score and best in BCD (<code>bcd_add</code>, six digits, stops at 999,999); positions, timers and counts in binary</td></tr>
+</table></div>
+
+<h3 id="rules">The rules in numbers</h3>
+<div class="tablewrap"><table class="kv">
+<tr><td>Frame</td><td>800 × 525 = 420,000 clocks at 25 MHz: 59.52 frames a second</td></tr>
+<tr><td>Speed</td><td><code>spd</code> per frame: levels 1..9 18, 21, 24, 27, 30, 33, 36, 40, 44; slow (SW1) 12; the title's snake 30. That is 4.19 to 10.23 cells a second; slow 2.79; the title 6.98.</td></tr>
+<tr><td>READY</td><td>120 frames; GO! and its beep at frame 80</td></tr>
+<tr><td>OOPS</td><td>100 frames</td></tr>
+<tr><td>GAME OVER</td><td>600 frames, then the title; Start counts after 60</td></tr>
+<tr><td>Fruits</td><td>picked by <code>rng[15:12]</code>: apple 3/16, banana 3/16, cherries 2/16, orange 2/16, strawberry 2/16, grapes 2/16, pear 1/16, watermelon 1/16; worth 10, 10, 20, 20, 30, 30, 40, 50</td></tr>
+<tr><td>Star</td><td>after every fourth fruit, if none is out; 360 frames (6.05 s), blinking in the last 90; +100, and no bead</td></tr>
+<tr><td>Level</td><td>every fifth fruit, up to 9; LEVEL n! for 90 frames</td></tr>
+<tr><td>Popup</td><td>40 frames, rising one art pixel every two</td></tr>
+<tr><td>Placing</td><td>a fruit or the star never lands on the body, two steps or fewer from the head (across the edges too when the walls are off), or within one cell of the other item</td></tr>
+<tr><td>Score</td><td>six BCD digits; the best is kept until a reset or a preset</td></tr>
+</table></div>
+
+<h2 id="draw">snake_draw: the picture, one pixel at a time</h2>
+<p>The picture has no frame buffer (the 114-M9K copy inside <code>debug_link</code> only serves the USB capture). For every
+scan pixel, <code>snake_draw</code> works out its colour from the game's registers and the grid word of the cell under it.
+It has no registers of its own (0 in the <a href="#budget">area table</a>): it is logic from the scan counters, the game's
+registers and the grid's answer to <code>rgb</code>, and <code>Screens_dispaly</code> sends that to the VGA pins and copies it
+to the LCD. A scan pixel lasts 40 ns. The longest path of the 25 MHz clock starts at <code>mode</code>, runs through
+<code>snake_draw</code> and ends at the capture RAM in <code>debug_link</code>; it still has 9.7 ns to spare
+(<a href="#budget">timing</a>).</p>
+<div class="tablewrap"><table>
+<tr><th>In order</th><th>What</th><th>Signals</th></tr>
+<tr><td>Where</td><td>every art pixel is 2 × 2 scan pixels. The score bar is lines 0..31; the field is lx 16..303, ly 40..231; the hedge (or the flowerbed) fills the rest</td><td><code>lx = pxl_x[9:1]</code>, <code>ly = pxl_y[8:1]</code>, <code>in_hud</code>, <code>in_field</code></td></tr>
+<tr><td>The cell</td><td>a cell is 12 × 12 art pixels. Dividing by 12 is a shift by 2 and a division by 3, done as (n × 43) &gt;&gt; 7, exact for n &lt; 128; then the pixel inside the cell, 0..11</td><td><code>fx</code>, <code>fy</code>, <code>qx</code>, <code>qy</code>, <code>cx</code>, <code>cy</code>, <code>px</code>, <code>py</code></td></tr>
+<tr><td>Ask the grid a pixel early</td><td>the grid answers a clock late, so it gets the cell of the next scan pixel, and the answer arrives with the pixel it belongs to</td><td><code>nxs = pxl_x + 1</code>, <code>nqx</code>, <code>draw_addr = {cy, nqx[11:7]}</code></td></tr>
+<tr><td>A bead</td><td>for a body cell: a round bead, (2px − 11)² + (2py − 11)² ≤ 121 with its outline, ≤ 81 inside, plus a bar to each neighbour (toward <code>out</code> and <code>in</code>; 8 wide, 6 inside), so the beads join. The colour by <code>seq</code> along the rainbow F44, F93, FD3, 6EB, 4CF, 69F, B7F, F8D; grey (AAA) in GAME OVER and blinking in OOPS; the outline INK (212). A three-pixel shine (half way to white) at the top left, a shade (three quarters) at the bottom right</td><td><code>b_on</code>, <code>b_out</code>, <code>b_in</code>, <code>b_seq</code>, <code>d2</code>, <code>b_o</code>, <code>b_i</code>, <code>shine</code>, <code>shade</code>, <code>fill</code></td></tr>
+<tr><td>The tail</td><td>a smaller bead (≤ 81, ≤ 49) with one bar, toward <code>out</code>; while the tail moves it slides along its way by <code>off</code>, so the end of the snake glides too. Its stale <code>in</code> is not drawn</td><td><code>is_tail</code>, <code>toff</code>, <code>tl_o</code>, <code>tl_i</code></td></tr>
+<tr><td>The grass</td><td>a checkerboard of two greens (7C4, 8D5) by cell. A hash of the cell, 5 cx + 11 cy + cx[2:0] × cy[2:0], puts a daisy (FC2, white petals) in some cells and a tuft (5A3) in others, and moves the daisy within its cell</td><td><code>grass</code>, <code>gh</code>, <code>daisy</code>, <code>tuft</code></td></tr>
+<tr><td>Around</td><td>the hedge: round 8 × 8 bushes in four greens (162, 283, 4A4, 7C5), every other row shifted by half a bush. With the walls off (SW0) a flowerbed instead: soil (863) with a flower in every 8 × 8 square, its petals F44, F8D, B7F or FFF by the square's place. Behind the score bar a sky in four bands, lighter toward the bottom (5AF, 6BF, 7CF, 9DF)</td><td><code>hedge</code>, <code>bed</code>, <code>fb_k</code>, <code>sky</code></td></tr>
+<tr><td>The head</td><td>a 16 × 16 picture, 2 art pixels bigger than its cell all round, moved <code>off</code> pixels along <code>dir</code>: the slide toward the next cell. Turned by <code>dir</code> (down and up swap rows and columns, left mirrors). With the walls off it comes in at the far edge along its way only. Picture 14 in OOPS and GAME OVER, 13 (a blink) for 8 frames in 128, else 12; the tongue (colour 2) flicks out for 8 frames in 32</td><td><code>h_bx</code>, <code>h_by</code>, <code>h_u</code>, <code>h_v</code>, <code>h_box</code>, <code>h_slot</code>, <code>h_px</code></td></tr>
+<tr><td>The fruit, the star</td><td>16 × 16 pictures 2 pixels bigger than the cell, as the head: the fruit (picture <code>f_kind</code>) bobbing one line up and down, the star (8) still, hidden every other 8 frames in its last 90</td><td><code>f_box</code>, <code>f_px</code>, <code>s_box</code></td></tr>
+<tr><td>The score bar's pictures</td><td>the sun (11) at the left, twice the size; three hearts at lx 252, 270 and 288: full (9) for each one left, empty (10) for the others; the one just lost blinks in OOPS. They share the star's ROM, which is never on the same line</td><td><code>sun_u</code>, <code>ht_u0..2</code>, <code>i_slot</code>, <code>i_px</code></td></tr>
+<tr><td>The letters</td><td><a href="#text"><code>snake_text</code></a> twice: <code>txt</code> at the pixel, <code>shd</code> at the pixel up-left (by 2 for line A's big letters, else by 1). The colour by class: white FFF, yellow FE3, rainbow (by the letter's place and the time), red F44, green 6E4, orange F93</td><td><code>txt_on</code>, <code>shd_on</code>, <code>sh_k</code>, <code>txt_rgb</code></td></tr>
+<tr><td>Front to back</td><td>the head, the star, the fruit, the field, then the score bar (its pictures, or the sky), else the hedge or the flowerbed. Below the score bar the picture is dimmed to half while PAUSED shows, in GAME OVER and on the LEVEL n! ribbon (lx 92..227, ly 108..131), and to three quarters on the title. Then the letters over everything, then their shadows (INK); the letters and the shadows are never dimmed. Black outside the 640 × 480</td><td><code>c</code>, <code>lvl_rib</code>, <code>half</code>, <code>three_q</code>, <code>rgb</code></td></tr>
+</table></div>
+<p>The game changes the grid and its registers only during a step, and a step starts at <code>tick</code> (the start of
+vertical sync) and ends long before the first visible line (<a href="#budget">budget</a>). So a frame is drawn from one state,
+with two exceptions: an input taken between steps (a pause, Start, a preset, a turn before GO!) acts at once and may change
+the picture part way down (<a href="#logic">logic</a>), and while a preset fast-forwards, steps run back to back and the
+picture may tear. The USB capture (<code>debug_link</code>, <code>STEP 2</code>) takes every second pixel of every second line:
+exactly the 320 × 240 art grid. The testbench writes the same <code>rgb</code>, from the same RTL, into <code>.ppm</code>
+files, so a board capture and a simulated frame can be compared pixel for pixel: for all ten presets, 0 of 76,800 pixels
+differ.</p>
+
+<h2 id="text">snake_text: words and numbers</h2>
+<p>Every piece of text sits in a box at a fixed place. For an art pixel (x, y), <code>snake_text</code> finds the box under
+it, the character there and the pixel in its 8 × 8 glyph (<code>font8x8</code>, from the library). Big letters are the same
+glyphs, every glyph pixel drawn 2 × 2 or 4 × 4. The module has no registers and no memory: the strings are constants and the
+numbers come straight from the game's registers. Its <code>font_m</code> draws the boxes below; a second one,
+<code>font_p</code>, draws the points popup, which moves over the field on its own. <code>snake_draw</code> uses the module twice, at the pixel and up-left of it, and draws
+the second one's letters dark under the first one's: every letter casts a shadow down-right and reads over any part of the
+picture.</p>
+<div class="tablewrap"><table>
+<tr><th>Box</th><th>Size</th><th>Art lines</th><th>What</th><th>Colour</th></tr>
+<tr><td>labels</td><td>1×</td><td>3..10</td><td>SCORE from x 40, LEVEL from x 144, BEST from x 192</td><td>white</td></tr>
+<tr><td>score</td><td>2×</td><td>14..29</td><td>six digits from x 40, left-aligned: leading zeros blank, the last digit always shown</td><td>yellow</td></tr>
+<tr><td>level</td><td>2×</td><td>14..29</td><td>one digit at x 156, under LEVEL</td><td>yellow</td></tr>
+<tr><td>best</td><td>1×</td><td>18..25</td><td>six digits from x 192, as the score</td><td>yellow</td></tr>
+<tr><td>line A</td><td>4×</td><td>56..103</td><td>the title: SNAKE, every letter bobbing up and down a little after the one before it, a wave. OOPS: OOPS!. GAME OVER: GAME OVER</td><td>SNAKE rainbow; OOPS! and GAME OVER red</td></tr>
+<tr><td>line B</td><td>2×</td><td>112..127</td><td>the title: PRESS START, blinking. READY: READY?, from frame 80 GO!. Play: LEVEL n! while it lasts. READY and play: PAUSED while paused. GAME OVER: NEW BEST! when it is one</td><td>READY? yellow, GO! green, LEVEL n! orange, NEW BEST! rainbow, the others white</td></tr>
+<tr><td>line C</td><td>2×</td><td>136..151</td><td>GAME OVER: PRESS START, blinking, from frame 60</td><td>white</td></tr>
+<tr><td>popup</td><td>1×</td><td>moving</td><td>+10 .. +50 over the fruit just eaten, +100 for the star: centred over its cell, starting 4 lines above it and rising one line every two frames, for 40 frames. Only in play, not while paused, never in the score bar, never touching LEVEL n!</td><td>white; +100 rainbow</td></tr>
+</table></div>
+<p>Lines A, B and C are centred: each starts at x = 160 − half its width. A rainbow letter takes its colour from its place in
+the line plus <code>anim[6:4]</code>, so the colours run along the word.</p>
+
+<h2 id="sound">snake_sound: the buzzer</h2>
+<p>One square wave on the shield's buzzer (<code>ARDUINO_IO[12]</code>). Every sound has its own timer, set by a one-clock
+pulse from <code>snake_logic</code> and counted down once a frame. At <code>tick</code> the highest-priority sound whose timer
+runs sets the half-period for the coming frame, in 25 MHz clocks: <code>half = 25,000,000 / (2 × f)</code>; 0 is silence.
+A counter flips the output every <code>half</code> clocks. Short, bright jingles for a children's game:</p>
+<div class="tablewrap"><table>
+<tr><th>Priority</th><th>Sound</th><th>Trigger</th><th>Frames</th><th>Half-period (clocks)</th><th>Heard as</th></tr>
+<tr><td>1</td><td>game over</td><td><code>snd_over</code></td><td>120</td><td>31,888 (G4), 33,784 (F♯4), 35,817 (F4): 22 frames each, every one followed by 2 silent; then 37,879 (E4) and 38,879 in turn, 4 frames each, for 48</td><td>"wah wah wah waaah": 392, 370, 349 Hz, then 330 Hz wobbling</td></tr>
+<tr><td>2</td><td>the crash</td><td><code>snd_oops</code></td><td>45</td><td>6,000 + 600 a frame: 6,000 → 32,400</td><td>a falling slide, 2.1 kHz → 386 Hz</td></tr>
+<tr><td>3</td><td>the next level</td><td><code>snd_level</code></td><td>36</td><td>23,889 (C5), 18,961 (E5), 15,944 (G5): 5 frames each; 11,945 (C6): 4; silent: 2; C6 again: 15</td><td>C E G C, a breath, C: 523 Hz up to 1,047 Hz</td></tr>
+<tr><td>4</td><td>the star</td><td><code>snd_star</code></td><td>24</td><td>11,945 (C6), 9,480 (E6), 7,972 (G6), 5,972 (C7): 6 frames each</td><td>the same notes an octave up, to 2,093 Hz</td></tr>
+<tr><td>5</td><td>a fruit</td><td><code>snd_eat</code></td><td>8</td><td>15,944 (G5): 4 frames; 11,945 (C6): 4</td><td>a quick "bip-bop" up</td></tr>
+<tr><td>6</td><td>GO!</td><td><code>snd_go</code></td><td>20</td><td>11,945 (C6)</td><td>one beep, 1,047 Hz</td></tr>
+</table></div>
+<p>The buzzer is silent while muted (<code>m</code>), while a preset runs and while paused
+(<code>mute = muted | ffwd | paused</code>, in the top): <code>mute</code> holds the counter and the output at 0. The timers keep
+counting, so unmuting picks a sound up where it would have been. The title's snake makes no sound: it scores nothing and
+its crashes are not OOPS, so it sends no pulses.</p>
+
+<h2 id="io">Board I/O and the USB protocol</h2>
+<div class="tablewrap"><table>
+<tr><th>Pin</th><th>Dir</th><th>Use</th></tr>
+<tr><td><code>MAX10_CLK1_50</code></td><td>in</td><td>the PLL's reference</td></tr>
+<tr><td><code>KEY[0]</code>, <code>KEY[1]</code></td><td>in</td><td>Start, pause (active low; two flip-flops into the 25 MHz domain)</td></tr>
+<tr><td><code>SW[0]</code>, <code>SW[1]</code></td><td>in</td><td>no walls, slow. Two flip-flops; the game follows them at once, except after a preset (below). All ten switches go to the <code>?</code> status line</td></tr>
+<tr><td><code>LEDR[2:0]</code></td><td>out</td><td>one LED per heart left</td></tr>
+<tr><td><code>LEDR[7]</code>, <code>[8]</code>, <code>[9]</code></td><td>out</td><td>a preset is running (<code>ffwd</code>), paused, the autopilot steers (<code>ap</code>). <code>LEDR[6:3]</code> stay off</td></tr>
+<tr><td><code>HEX5..HEX0</code></td><td>out</td><td>the score, six BCD digits, the leading zeros blank (the library's <code>seven_segment</code>)</td></tr>
+<tr><td><code>VGA_R/G/B</code>, <code>VGA_HS</code>, <code>VGA_VS</code></td><td>out</td><td>640 × 480 at 59.52 Hz, 4 bits per colour</td></tr>
+<tr><td><code>ARDUINO_IO[7:0]</code>, <code>[8]</code> .. <code>[11]</code></td><td>out</td><td>the shield's LCD: data, then reset, write, data/command, read (<code>Screens_dispaly</code>)</td></tr>
+<tr><td><code>ARDUINO_IO[12]</code></td><td>out</td><td>the buzzer</td></tr>
+<tr><td><code>ARDUINO_IO[13]</code></td><td>out</td><td>the shield's status LED: lit while the star is out</td></tr>
+<tr><td><code>ARDUINO_IO[15:14]</code></td><td>out</td><td>0</td></tr>
+</table></div>
+<p>That is 101 pins. The game pad has none in this list: its joystick and buttons are voltages on the Arduino header's
+analog pins, which are the MAX 10 ADC's own inputs. The library's <code>gamepad</code> reads them through the ADC IP inside
+it, on the 50 MHz clock; <code>debounce</code> (8 buttons, 250,000 clocks = 5 ms steady) cleans them, and two flip-flops per
+button bring them into the 25 MHz domain. The board's keys and switches get only the two flip-flops. The reset is two more
+flip-flops on the 25 MHz clock, cleared while the PLL is not locked: the game starts, and clears its grid, once the clocks are
+steady.</p>
+<div class="tablewrap"><table>
+<tr><th>Game input</th><th>Game pad</th><th>Board</th><th>USB letter (held for)</th></tr>
+<tr><td><code>in_r</code>, <code>in_d</code>, <code>in_l</code>, <code>in_u</code></td><td>the joystick</td><td>-</td><td><code>r</code>, <code>d</code>, <code>l</code>, <code>u</code> (4 to 5 frames; a new letter replaces the held one)</td></tr>
+<tr><td><code>in_start</code></td><td>Start, A or B</td><td>KEY0</td><td><code>s</code> (1 to 2 frames)</td></tr>
+<tr><td><code>in_pause</code></td><td>Select</td><td>KEY1</td><td>-</td></tr>
+<tr><td><code>pause_tgl</code>, <code>ap_tgl</code></td><td>-</td><td>-</td><td><code>p</code>, <code>a</code> (one clock)</td></tr>
+<tr><td><code>sw_wrap</code>, <code>sw_slow</code></td><td>-</td><td>SW0, SW1</td><td>-</td></tr>
+</table></div>
+<p>The USB link is the USB-Blaster's JTAG UART (<code>alt_jtag_atlantic</code> inside the library's <code>jtag_uart</code>): one
+byte stream each way. <code>debug_link</code> answers <code>?</code> and <code>F</code>; <code>snake_top</code> reads the same
+received bytes for its own letters, so both work at once. <code>snake_top</code> ignores any other byte. How to send them from
+the PC is in the user guide (<a href="guide.html#usb">Play and test over USB</a>).</p>
+<div class="tablewrap"><table>
+<tr><th>Byte</th><th>Effect</th></tr>
+<tr><td><code>r d l u s</code></td><td>the controls above, as if pressed for a few frames</td></tr>
+<tr><td><code>p</code></td><td>pause or resume, like Select (in READY and PLAY; ignored while a preset runs)</td></tr>
+<tr><td><code>a</code></td><td>the autopilot on or off: it steers the player's game (LEDR9; ignored while a preset runs)</td></tr>
+<tr><td><code>m</code></td><td>mute on or off</td></tr>
+<tr><td><code>0</code> .. <code>9</code></td><td>a preset (below)</td></tr>
+<tr><td><code>?</code></td><td>one status line: buttons, keys, switches, wheel, frame number (<code>debug_link</code>)</td></tr>
+<tr><td><code>F</code></td><td>the screen, 320 × 240 pixels of 12 bits: every second pixel of every second line (<code>debug_link</code>, <code>STEP 2</code>)</td></tr>
+</table></div>
+<p><b>Presets.</b> A digit makes the game reset as at power-up (<code>full_reset</code>: the best score is cleared too) and
+clear its grid. Then it runs game steps back to back, without waiting for frames (<code>ffwd</code>, LEDR7), until the
+preset's scene or its limit; meanwhile the joystick, Start, pause and <code>a</code> are ignored and the buzzer is quiet. For
+n ≥ 1 a game starts at once, from the same seed every time, with the walls (none for preset 8) and the normal speed,
+whatever the switches say; the switches count again from the next game a player starts. At the end the game pauses (LEDR8)
+and the autopilot lets go, so Start (or <code>s</code>) plays on from the frozen moment by hand; only preset 9 shows PAUSED.
+What each scene looks like is in the user guide (<a href="guide.html#presets">the ten test presets</a>).</p>
+<div class="tablewrap"><table>
+<tr><th>n</th><th>Who plays</th><th>Freezes when</th><th>Limit (frames)</th></tr>
+<tr><td>0</td><td>the title's demo snake</td><td>the limit</td><td>150</td></tr>
+<tr><td>1</td><td>nobody: straight on</td><td>READY, <code>st_t</code> = 30</td><td>6,000</td></tr>
+<tr><td>2</td><td>the autopilot</td><td>PLAY, the second fruit eaten, <code>pop_t</code> = 30</td><td>6,000</td></tr>
+<tr><td>3</td><td>the autopilot</td><td>the star out, <code>s_t</code> = 320</td><td>6,000</td></tr>
+<tr><td>4</td><td>the autopilot</td><td>level 2, <code>lvl_t</code> = 60</td><td>6,000</td></tr>
+<tr><td>5</td><td>the autopilot</td><td>PLAY, the snake 20 beads long</td><td>12,000</td></tr>
+<tr><td>6</td><td>nobody: straight on</td><td>OOPS, <code>st_t</code> = 20</td><td>6,000</td></tr>
+<tr><td>7</td><td>the autopilot until the third fruit, then straight on, with one heart</td><td>OVER, <code>st_t</code> = 70</td><td>6,000</td></tr>
+<tr><td>8</td><td>nobody: straight on, no walls</td><td>PLAY, the head in column 1 and past half its move (<code>phase[7]</code>)</td><td>6,000</td></tr>
+<tr><td>9</td><td>the autopilot</td><td>the limit, PAUSED shown</td><td>200</td></tr>
+</table></div>
+
+<h2 id="budget">Budgets</h2>
+<h3>Time: a game step inside the blank</h3>
+<p>A frame is 800 × 525 scan pixels at 25 MHz: 420,000 clocks, 59.52 frames per second. A step starts at
+<code>tick</code>, the start of vertical sync. The first visible line comes 35 lines later (2 of sync, 33 of back porch):
+28,000 clocks, 1.12 ms. Everything a step changes must be done by then.</p>
+<div class="tablewrap"><table>
+<tr><th>Step</th><th>Clocks</th><th>Of the 28,000</th></tr>
+<tr><td>A frame without a move</td><td>1</td><td>-</td></tr>
+<tr><td>The upper bound in a game: every state's longest path in the <a href="#logic">step table</a> added up
+(1 + 4 + 1 + 2,727 + 1 + 46 + 3 + 1), the fruit and the star both placed by the slowest route</td><td>2,784</td><td>9.9 %</td></tr>
+<tr><td>The upper bound on the title: the demo snake eats, its new fruit is placed (1,421 with the move), it crashes, and a
+new field follows in the same step (512 words cleared, 4 beads, a fruit placed: 1,878)</td><td>3,299</td><td>11.8 %</td></tr>
+<tr><td>OOPS → READY, GAME OVER → the title: the frame and a new field</td><td>up to 1,879</td><td>6.7 %</td></tr>
+<tr><td>The longest the testbench measured (the full run, 15,190 steps): a new snake after OOPS, its fruit placed at the first
+try (1 + 512 + 4 + 3)</td><td>520</td><td>1.9 %</td></tr>
+<tr><td>Start, taken between steps: a new field</td><td>up to 1,878</td><td>outside the blank</td></tr>
+</table></div>
+<p>A step uses at most an eighth of the blank, and the testbench fails if one ever reaches the picture (section 16 of
+<code>tb_snake.sv</code>). Two things run outside the blank, on purpose: an input taken between steps (Start's new field, a
+pause, a preset, a turn before GO!) acts at once, so that frame may change part way down; and a preset's steps run back to
+back without waiting for <code>tick</code>, so the picture may tear until it pauses.</p>
+
+<h3>Area: logic and memory</h3>
+<p>From the last build: MAX 10 10M50DAF484C7G, Quartus Prime 17.1 Lite (the same numbers as the overview's
+<a href="index.html#resources">Resources</a>).</p>
+<div class="tablewrap"><table>
+<tr><th>Block</th><th>LEs</th><th>Registers</th><th>Memory bits (M9K)</th><th>What it is for</th></tr>
+<tr><td><code>snake_draw</code></td><td>3,409: 1,919 the two <code>snake_text</code> (877 and 1,042), 255 the three sprite tables, 77 small multiplications, 33 the palettes, 1,125 its own</td><td>0</td><td>-</td><td>the picture</td></tr>
+<tr><td><code>snake_logic</code></td><td>1,612</td><td>382</td><td>4,096 (1)</td><td>the game: the sequencer, the autopilot and all their state; the grid</td></tr>
+<tr><td><code>debug_link</code></td><td>512</td><td>149</td><td>921,600 (114)</td><td>the USB screen capture: for testing only</td></tr>
+<tr><td><code>gamepad</code> + ADC IP</td><td>391</td><td>324</td><td>768 (1)</td><td>the joystick and the buttons</td></tr>
+<tr><td><code>Screens_dispaly</code></td><td>250</td><td>112</td><td>16,384 (2)</td><td>VGA timing and the LCD copy</td></tr>
+<tr><td><code>debounce</code></td><td>244</td><td>168</td><td>-</td><td>8 buttons</td></tr>
+<tr><td><code>snake_sound</code></td><td>241</td><td>67</td><td>-</td><td>the buzzer</td></tr>
+<tr><td><code>sld_hub</code></td><td>138</td><td>76</td><td>-</td><td>the JTAG hub Quartus adds for the USB link</td></tr>
+<tr><td><code>jtag_uart</code></td><td>129</td><td>109</td><td>4,096 (1)</td><td>the USB byte stream</td></tr>
+<tr><td><code>seven_segment</code> × 6</td><td>77</td><td>0</td><td>-</td><td>the score</td></tr>
+<tr><td><code>snake_top</code> itself</td><td>123</td><td>92</td><td>-</td><td>the USB letters, the synchronizers and the reset, the frame and seed counters, the LEDs, the blank leading zeros</td></tr>
+<tr><td><b>Total</b></td><td>7,101 of 49,760 (14 %)</td><td>1,479</td><td>946,944 of 1,677,312 (56 %); 119 of 182 M9K (65 %)</td><td>no embedded multipliers; 2 of 4 PLLs</td></tr>
+</table></div>
+<p>The rows add up to 25 LEs more than the total. A logic element holds one look-up table and one register, and the fitter
+may fill them from two different blocks; such an element is then listed under both (our reading: the report does not
+say). The game itself, <code>snake_logic</code> and <code>snake_draw</code>, is 5,021 LEs. The biggest single part is the
+text: two copies of <code>snake_text</code>, one for the letters and one for their shadow (<a href="#text">snake_text</a>).
+The small multiplications are built from logic, not from the embedded multipliers. The sprite tables are logic too, not M9K:
+each of the three copies is only ever asked for its own pictures, so Quartus keeps only those, 255 LEs for all three.
+Without the debug capture the design needs 25,344 memory bits in 5 M9K blocks.</p>
+
+<h3>Timing</h3>
+<div class="tablewrap"><table>
+<tr><th>Clock</th><th>Runs</th><th>Fmax (slow, 85 °C)</th><th>Setup slack</th><th>Hold slack</th><th>Slowest path</th></tr>
+<tr><td>25 MHz (pll c0)</td><td>the game, the picture, the sound, the USB link</td><td>33.0 MHz</td><td>9.697 ns</td><td>0.106 ns</td><td><code>mode</code> through <code>snake_draw</code> into the capture RAM: 30.3 ns of the 40</td></tr>
+<tr><td>50 MHz (pll c1)</td><td>the game pad, <code>debounce</code></td><td>128.73 MHz</td><td>12.232 ns</td><td>0.148 ns</td><td>-</td></tr>
+<tr><td>100 MHz (pll c2)</td><td><code>lcd_ctrl</code></td><td>402.58 MHz</td><td>4.932 ns</td><td>0.151 ns</td><td>the 25 MHz scan counter into <code>lcd_ctrl</code></td></tr>
+<tr><td>JTAG (<code>altera_reserved_tck</code>, constrained at 10 MHz)</td><td><code>sld_hub</code>, the cable side of <code>jtag_uart</code></td><td>134.55 MHz</td><td>46.284 ns</td><td>0.146 ns</td><td>-</td></tr>
+</table></div>
+<p>The slacks are the worst of the three corners Quartus checks (slow 85 °C, slow 0 °C, fast 0 °C): setup is worst at the
+slow 85 °C corner, hold at the fast one. Recovery and removal (the reset paths: 17.356 and 0.405 ns at worst) and minimum
+pulse width (4.710 ns) pass too, and the total negative slack is 0. The design's worst slack is the 25 MHz hold check,
++0.106 ns. The longest path is the one the AI reads: from the game's <code>mode</code> register through all of
+<code>snake_draw</code>'s colour logic into <code>debug_link</code>'s capture RAM, 30.3 ns of the 40 ns pixel, so a frame
+on the screen and a frame read over USB come from the same logic. The 100 MHz setup slack is set by a path between the
+PLL's clocks: they come from one PLL, so the analyzer gives such a path only the time between their nearest edges, 10 ns;
+the 100 MHz logic alone would run at 402 MHz. The JTAG side of the USB link crosses to 25 MHz inside
+<code>alt_jtag_atlantic</code>.</p>
+
+<h3>Against the requirements</h3>
+<div class="tablewrap"><table>
+<tr><th>Requirement</th><th>Limit</th><th>Used</th><th>Room left</th></tr>
+<tr><td>Every step inside the blank</td><td>28,000 clocks</td><td>at most 3,299 (measured: 520)</td><td>24,701 clocks: 8 times</td></tr>
+<tr><td>Logic</td><td>under 20 % (9,952 LEs)</td><td>7,101 (14 %)</td><td>about 2,850 LEs</td></tr>
+<tr><td>Memory</td><td>under 70 % (127 M9K blocks)</td><td>119 M9K (65 %); 56 % of the bits</td><td>8 blocks; 122 without the debug capture</td></tr>
+<tr><td>Timing</td><td>no negative slack</td><td>worst +0.106 ns (hold); setup +9.697 ns (24 % of the 40 ns pixel)</td><td>met at all three corners</td></tr>
+</table></div>
+
+<h2 id="decisions">Design decisions</h2>
+<div class="tablewrap"><table>
+<tr><th>Decision</th><th>Why</th><th>What it costs, or the other way</th></tr>
+<tr><td><b>The snake as a doubly linked list in the grid</b>: each body cell's word points to both its neighbours</td><td>One
+read of the grid tells the screen what is in a cell, for every pixel, and tells the game whether the cell in front is
+taken. The links let a move touch only the ends: it clears the old tail, reads the new tail's word, writes the new head
+and, once the next way is known, writes the head's word again. Three writes and one read, however long the snake; the
+beads in between keep the colour they were born with, and the screen joins neighbours along the links.</td><td>One M9K
+(512 × 8). The new tail's <code>in</code> still points at the cell just cleared, so the screen draws the tail without it.
+A ring of positions would move as cheaply, but then "is this cell part of the snake?" is a search of up to 384 positions,
+for every pixel and for every crash test.</td></tr>
+<tr><td><b>One game step per frame, in the blank</b>, and no frame buffer</td><td>The snake moves only between two
+pictures, so a frame never shows half a move; with no picture memory there is nothing to erase and nothing to keep in
+step.</td><td>The step has to fit in the blank's 28,000 clocks: at most 2,784 in a game, 3,299 on the title
+(<a href="#budget">budgets</a>). A sequencer of one-clock states does it (the <a href="#logic">step table</a>).</td></tr>
+<tr><td><b>Smooth motion</b>: a phase that grows by <code>spd</code> each frame, 256 to a cell</td><td>The snake glides
+instead of jumping a cell (12 art pixels) at a time, and the levels are just numbers: 18 to 44 a frame, 4.19 to 10.23
+cells a second.</td><td>The head is drawn away from its cell, slid <code>off</code> pixels along its way, so the screen
+works out the head's box for each pixel. Its 16 × 16 picture reaches 2 art pixels into the cells around, and with the
+walls off it must come in at the far edge too (<a href="#draw">snake_draw</a>). The tail glides the same way.</td></tr>
+<tr><td><b>Two turns kept</b>, each at right angles to the one before</td><td>Quick fingers press up and then left before
+the snake reaches the next cell. Both are kept and taken one a cell. A press on the same line as the last turn waiting (or
+as the snake's way, when none waits), the same way or back the way it came, is dropped, so the snake can never turn back
+into its own neck.</td><td>A third press while two wait is dropped. When the autopilot steers, it drops the turns waiting.</td></tr>
+<tr><td><b>Inputs act when they come</b>, not at the next step</td><td>A press waits as a flag only until the sequencer is
+free, often in the middle of a frame: Start and pause answer at once, and in READY a direction turns the head on the spot,
+so the child sees the snake look the new way before it sets off.</td><td>One frame may change part way down: a new field
+appears from some line on, or the head turns half way through its picture. The next frame is whole again.</td></tr>
+<tr><td><b>Decide on arrival</b>: the next way and the crash are worked out as the head enters a cell</td><td>The snake
+only ever slides toward a cell it knows is free, so it never has to back out of a wall or its body: a crash stops the head
+in front of what it hit, where the child can see it. The tail's cell counts as free when the tail leaves it in the same
+move.</td><td>A press waits for the next cell: up to one cell of travel, about 14 frames (a quarter of a second) at
+level 1.</td></tr>
+<tr><td><b>An autopilot in the hardware</b></td><td>The title's snake, most presets and the testbench's long games play
+with it, so a picture or a test needs no hands. Of the free cells in front (straight on, the two turns) it takes the one
+that is not a dead end and is nearest to the star or the fruit, in at most 46 clocks.</td><td>It looks two cells ahead
+only, so a long snake can box itself in; on the title the snake then starts again.</td></tr>
+<tr><td><b>Random places, then a scan</b></td><td>Up to 64 random cells, each read from the grid, so a fruit turns up
+somewhere new each time, away from the head and the other item. If all 64 are taken, a scan from cell 0 finds the first
+free cell, so there is always a fruit while there is room.</td><td>Up to 1,362 clocks for one item. The scan's fruit is
+not random, and it only avoids the body, the head and the other item. A full field gets no fruit.</td></tr>
+<tr><td><b>Presets that always reach the same frame</b></td><td>A digit over USB resets the game to a fixed random number
+and runs it fast to a fixed moment, so the board and the simulation show the same picture and a board check is a
+pixel-by-pixel comparison. A player's Start mixes in a count that never stops (<code>rng ^ seed</code>), so real games
+differ.</td><td>A preset clears the best score, and sets its own walls and speed (<code>pre_mode</code>) until a player
+starts a new game or the board is reset; the rest of the time the switches count at once. While a preset runs, its steps
+come back to back, so the picture may tear.</td></tr>
+<tr><td><b>The picture from formulas and small pictures</b></td><td>The lawn, the hedge, the flowerbed, the sky and the
+beads are a few comparisons on the pixel's place. Only the head, the fruits, the star, the sun and the hearts are
+16 × 16 pictures, in tables made from text art by <code>assets/make_sprites.py</code>.</td><td>Every pixel is worked out
+in one 40 ns clock: <code>snake_draw</code>'s 3,409 LEs, its sprite tables in logic. Without the USB capture's copy of the
+screen (114 M9K, kept for testing) the design needs 5 M9K.</td></tr>
+<tr><td><b>Letters with a shadow, over a dimmed picture</b></td><td>The words sit over grass, flowers and a rainbow snake.
+A dark copy of each letter just down-right of it, and the picture dimmed behind PAUSED, GAME OVER, LEVEL n! and the
+title, make them easy to read anywhere on the screen.</td><td>A second <code>snake_text</code> for the shadows: the text
+is 1,919 LEs, more than half of the picture's 3,409 (<a href="#budget">budgets</a>).</td></tr>
+<tr><td><b>The tail always follows across the edge</b></td><td>SW0 counts at once, even in a game. Turned off (the walls
+back) while the body lies across the edge, the head obeys the walls at once, but the tail still has to follow the body it
+has; so the tail's step always wraps.</td><td>Nothing: the tail only ever steps onto the next bead of its own body.</td></tr>
+</table></div>
+
+<h3 id="notbuilt">Not built, and what each would touch</h3>
+<ul>
+  <li><b>Two players.</b> A second head, tail, phase and turn queue in <code>snake_logic</code>, and a second move in each
+  step (twice the clocks, still well inside the blank). The grid's word needs one more bit to say whose bead it is
+  (512 × 9 still fits one M9K). The shield has one game pad, so the second player needs other controls, the USB letters for
+  a start; and two scores, in the score bar and on the 7-segment.</li>
+  <li><b>Walls inside the field.</b> The crash test, the autopilot and the placing already read the grid, so a wall is a
+  taken cell the snake cannot enter. It needs a word that means wall (a used cell whose <code>out</code> equals its
+  <code>in</code>, which no bead has), a picture for it in <code>snake_draw</code>, and the walls written in after
+  <code>U_CLR</code>, a set for each level.</li>
+  <li><b>A bigger field</b>: 36 × 24 cells of 8 × 8 art pixels, in the same 288 × 192. x needs 6 bits and y 5, so the grid
+  grows to 2,048 words (2 M9K), and the clear and the scan grow with it, still well inside the blank. Every place that
+  knows the size changes: <code>step()</code> and <code>mdist()</code> in <code>snake_logic</code>, the cell arithmetic in
+  <code>snake_draw</code>. Every picture shrinks: the beads' formulas, and the head, the fruits and the star, drawn
+  16 × 16 for 12-pixel cells.</li>
+</ul>
+
+<footer>Part of the <a href="../../index.html">DE10-Lite FPGA BKM</a>. Companion pages: <a href="index.html">overview</a>, <a href="guide.html">user guide</a>.</footer>
+</main>
+</body>
+</html>
