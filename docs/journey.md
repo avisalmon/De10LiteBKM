@@ -23,6 +23,9 @@ The start page and [get_started.md](get_started.md). No terminal experience need
 - [ ] Quartus Prime Lite 17.1 + ModelSim + MAX 10 support installed (you: MyAltera sign-in and code; the chat: the rest)
 - [ ] `scripts/doctor.py`: the USB-Blaster sees the MAX 10
 - [ ] Lesson 0's ready design runs on the board and the chat reads it back (lessons/00_setup)
+- [ ] (recommended) The local Altera knowledge base: the official MAX 10 / Quartus manuals and Quartus's own Tcl
+      reference on your PC, so the chat looks things up instead of guessing (`search-altera-docs`; the chat runs it
+      in the background, about 30 minutes)
 
 ## Phase 3 - Learn (the course, `lesson-coach`)
 

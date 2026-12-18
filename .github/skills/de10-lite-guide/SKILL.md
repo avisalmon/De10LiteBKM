@@ -33,7 +33,10 @@ The phases are in [docs/journey.md](../../../docs/journey.md). Re-read it at the
 1. **Install** (stage 1, lesson 0): VS Code, Git, the chat (human); then `setup-my-computer` installs Python, env, Quartus
    Prime Lite 17.1 + ModelSim (the user signs in to MyAltera and types the one-time code). Done = `scripts/doctor.py` no FAIL.
 2. **The board answers**: plug in the board (human); doctor sees the MAX 10; lesson 0's ready design runs and you read it
-   back (`scripts/de10.py log` / `screen`).
+   back (`scripts/de10.py log` / `screen`). Once Quartus works, **offer the local Altera knowledge base** in one
+   sentence (`search-altera-docs`: the official manuals + Quartus's Tcl reference, built in the background in about
+   30 minutes). On yes, start it in the background and go on with the next step; record the answer in PROGRESS.md
+   and don't ask again.
 3. **Learn** (stage 2): `lesson-coach`, one lesson at a time; hints only.
 4. **Build anything** (stage 3): the user's idea from the examples' pieces (table below), proven on the board; `mentor`
    as you go; `flash-design` if they want to keep it.
@@ -47,6 +50,8 @@ After each phase: update `my_designs/PROGRESS.md` (phases done, what they made a
   back, then wait.
 * **Prove it on the real thing.** Ask what they see. A passing check is not the result.
 * **Never rush a stuck user.** If something fails twice, slow down, run `scripts/doctor.py`, say what you check and why.
+* **Look it up, don't guess.** For an Altera detail no skill covers (an IP parameter, an SDC or Tcl option, a MAX 10
+  limit), search the local manuals (`search-altera-docs`) and cite them. If they are not built yet, offer to build them.
 
 ## The course (stage 2)
 
@@ -55,7 +60,8 @@ to `lesson-coach`, which runs one lesson at a time from `lessons/`. Lesson 0 is 
 
 ## Other skills you will hand over to
 
-`setup-my-computer` · `mentor` · `improve-this-guide` · `lesson-coach` · `build-lesson` (maintainer: new lessons)
+`setup-my-computer` · `mentor` · `improve-this-guide` · `lesson-coach` · `build-lesson` (maintainer: new lessons) ·
+`search-altera-docs` (the official manuals and Quartus's Tcl reference, local and searchable)
 
 ## Make anything (stage 3)
 

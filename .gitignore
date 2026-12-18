@@ -66,6 +66,10 @@ projects/*/sim/*_dump.txt
 
 # Program images built by a project's own toolchain (projects/<name>/tools): rebuilt in a second
 projects/*/build/
+# The local Altera knowledge base (scripts/altera_docs.py): Altera's copyrighted manuals, a private copy per user
+knowledge/*
+!knowledge/README.md
+!knowledge/catalog.csv
 # The LLM challenge's model and tokenizer (58 MB, MIT): downloaded by ref/tinystories_ref.py, never committed
 examples/16_llm_challenge/ref/models/
 # ModelSim wave window temporaries (scripts/sim.py --gui), Quartus window leftovers
