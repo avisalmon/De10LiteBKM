@@ -3,6 +3,17 @@
 The short version of every lesson added to this guide, newest first. Each line points to where the full rule lives.
 They come from real sessions; most of them came from something going wrong.
 
+## 2026-12-18
+
+- **A local Altera knowledge base: look it up, don't guess.** Altera's QuartusIQ (Oct 2026) adds an AI with
+  "20,000 internal documents", but only to Quartus Prime Pro, which has no MAX 10. Everything it does with the tools
+  this BKM already does through Tcl and scripts. Its public knowledge we now download: `scripts/altera_docs.py`
+  fetches 29 MAX 10 / Quartus Standard / IP manuals as Markdown, each section keeping its source address, and dumps
+  Quartus 17.1's own help for its ~800 Tcl commands. The copy is private (git-ignored): the text is Altera's.
+  docs.altera.com shows browsers a JavaScript app with no text; an honest crawler User-Agent gets plain HTML,
+  inside what robots.txt allows. In a `quartus_sh -t` script, `help` returns its text instead of printing it.
+  [search-altera-docs](../.claude/skills/search-altera-docs/SKILL.md)
+
 ## 2026-10-29
 
 - **Space Invaders, remade from the arcade's own program, in pure Verilog.** 55 invaders marching one per frame,

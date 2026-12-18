@@ -17,6 +17,8 @@
   [Accelerometer Cube](../projects/accel_cube/index.html), [Space Invaders](../projects/invaders/index.html).
 * [stage2_lessons.md](stage2_lessons.md): the course outline (nand2tetris on the DE10-Lite).
 * `../lib/board/de10_lite_pins.csv`: every pin of the board; `../lib/rtl/`: the shared Verilog.
+* [../knowledge/README.md](../knowledge/README.md): your private, searchable copy of the official Altera manuals and
+  Quartus's Tcl reference (built by the chat with `scripts/altera_docs.py`; skill `search-altera-docs`).
 
 ## For the AI (and anyone curious)
 

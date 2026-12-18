@@ -40,6 +40,11 @@ board (stage 3). You install, build, simulate, program, read the board back (scr
   `make-project` (`projects/`, standard folder; Pac-Man is the model).
 * A game: Pac-Man, Space Invaders, Snake, Breakout, a maze, sprites, enemies, score, sound -> `build-arcade-game`
   (`projects/pacman`, `projects/invaders`).
+* What does the manual / datasheet say, a Tcl or SDC command, an IP's parameters, "QuartusIQ", "build the knowledge
+  base" -> `search-altera-docs`: the official Altera manuals and Quartus 17.1's own Tcl reference, downloaded into
+  `knowledge/` (git-ignored) and searched with `scripts/altera_docs.py find`. **Look up, don't guess:** when an
+  Altera detail isn't in a skill, search there and cite the source. If it isn't built yet, offer to build it (once
+  Quartus works; it runs in the background).
 * A CPU, a processor, RISC-V, running C or assembly on the FPGA, a text screen, memory-mapped I/O, an assembler or
   compiler -> `build-soft-cpu` (`projects/riscv_tetris`).
 
@@ -88,5 +93,6 @@ Domain toolkit: `examples/NN_name/` (one verified example per capability: page, 
 `scripts/new_project.py` (Quartus project from a top module) · `scripts/de10.py` (build, program, flash, pack, log,
 send, screen, cam) · `scripts/sim.py` (Icarus or ModelSim) · `scripts/make_stp.py` + `stp_capture.tcl` +
 `vcd_dump.py` (Signal Tap without the GUI) · `scripts/mem_edit.tcl` (memory contents over JTAG) ·
+`scripts/altera_docs.py` + `knowledge/` (the official manuals and Quartus's Tcl reference, local, searchable) ·
 `scripts/sdram_load.py` + `usb_blaster.py` (files into the SDRAM over the USB-Blaster at the cable's limit).
 Tools: Quartus Prime Lite 17.1 in `C:\intelFPGA_lite\17.1` (ModelSim Starter included), OSS CAD Suite for Icarus.

@@ -1,0 +1,32 @@
+id,version,group,title,why
+683658,current,max10,MAX 10 FPGA Device Overview,the chip family at a glance: sizes and features of every MAX 10
+683105,current,max10,MAX 10 FPGA Device Architecture,"LABs, LEs, M9K, multipliers, clocks, I/O: how the chip is built"
+683794,current,max10,MAX 10 FPGA Device Datasheet,"electrical and timing limits: I/O standards, PLL ranges, ADC specs"
+683196,current,max10,MAX 10 FPGA Design Guidelines,Altera's checklist for MAX 10 designs
+683614,current,max10,MAX 10 Device Errata,known silicon problems
+683431,current,max10,MAX 10 Embedded Memory User Guide,"M9K blocks: RAM, ROM, FIFO modes and latencies (build-rom, build-ram)"
+683467,current,max10,MAX 10 Embedded Multipliers User Guide,the 18x18 / 9x9 DSP blocks (use-dsp-multipliers)
+683047,current,max10,MAX 10 Clocking and PLL User Guide,"clock networks, PLL counters, phase shift, ALTPLL (set-pll-clocks)"
+683751,current,max10,MAX 10 General Purpose I/O User Guide,"I/O standards, drive strength, pull-ups, DDR I/O"
+683596,current,max10,MAX 10 Analog to Digital Converter User Guide,the on-chip ADC the game pad uses (read-gamepad)
+683865,current,max10,MAX 10 FPGA Configuration User Guide,"JTAG, internal flash, .sof vs .pof, dual image (flash-design)"
+683180,current,max10,MAX 10 User Flash Memory User Guide,the UFM: user data kept in the on-chip flash
+683400,current,max10,MAX 10 Power Management User Guide,power-on reset and power modes
+683087,current,max10,MAX 10 External Memory Interface User Guide,DDR memory interfaces of the MAX 10 (background for use-sdram)
+683232,current,max10,MAX 10 FPGA Device Family Pin Connection Guidelines,what each special pin is for
+683475,current,quartus,Quartus Prime Standard Edition User Guide: Getting Started,"projects, settings, the flow (Standard 19.4, closest to our Lite 17.1)"
+683283,current,quartus,Quartus Prime Standard Edition User Guide: Design Compilation,"synthesis, fitter, messages, settings (18.1)"
+683068,current,quartus,Quartus Prime Standard Edition User Guide: Timing Analyzer,"SDC constraints, timing reports, slack, Fmax (18.1)"
+683081,current,quartus,Quartus Prime Timing Analyzer Cookbook,ready SDC recipes for common clocking cases
+683552,current,quartus,Quartus Prime Standard Edition User Guide: Debug Tools,"Signal Tap, In-System Memory Content Editor, Sources and Probes, System Console (18.1)"
+683325,current,quartus,Quartus Prime Standard Edition User Guide: Scripting,"Tcl and command-line flow, the way this BKM drives Quartus (18.1)"
+683323,current,quartus,Quartus Prime Standard Edition User Guide: Design Recommendations,"HDL coding styles that infer RAM, ROM, multipliers, state machines (18.1)"
+683080,current,quartus,Quartus Prime Standard Edition User Guide: Third-party Simulation,ModelSim / Questa flows and the simulation libraries
+683248,current,quartus,ModelSim FPGA Edition Simulation Quick-Start (Standard Edition),a ModelSim walk-through
+683490,current,ip,Integer Arithmetic IP Cores User Guide,"LPM_MULT, LPM_DIVIDE, ALTSQRT, counters, adders (use-ip-library)"
+683522,current,ip,FIFO IP User Guide,SCFIFO / DCFIFO: ports and parameters (stream-from-sdram)
+683732,current,ip,ALTPLL (Phase-Locked Loop) IP Core User Guide,the PLL megafunction MAX 10 uses
+683750,current,ip,Floating-Point IP User Guide,floating-point add / multiply / divide cores
+683091,current,ip,Avalon Interface Specifications,"Avalon-MM and Avalon-ST, the bus Altera's IP speaks"
+683130,current,extra,Embedded Peripherals IP User Guide,"JTAG UART, PIO, timers, DMA... (very large: 1185 topics, fetch with --all)"
+683364,current,extra,Quartus Prime Standard Edition User Guide: Platform Designer,"Platform Designer (Qsys) systems (very large: 760 topics, fetch with --all)"
