@@ -349,8 +349,9 @@ def resources_html(r, project_dir=None):
         '<div class="tablewrap"><table class="res">',
         "<tr><th>Clock</th><th>Runs at</th><th>Fmax (slow model, 85 &deg;C)</th><th>Setup slack</th></tr>", *clocks,
         "</table></div>",
-        f'<p class="note">Timing: {"met, worst slack " + f"{worst:+.3f} ns" if worst is not None and worst >= 0 else "NOT MET, worst slack " + str(worst) + " ns"}'
-        " (all corners, setup, hold, recovery, removal).</p>"])
+        ('<p class="note">Timing: no clocked paths (the design has no clock).</p>' if worst is None else
+         f'<p class="note">Timing: {"met, worst slack " + f"{worst:+.3f} ns" if worst >= 0 else "NOT MET, worst slack " + f"{worst:+.3f} ns"}'
+         " (all corners, setup, hold, recovery, removal).</p>")])
 
 
 def report(project_dir, html=False):
@@ -371,7 +372,10 @@ def report(project_dir, html=False):
     for b in r["blocks"]:
         print(f"  {(b['path'] + ' (' + b['entity'] + ')')[:34]:34s} {b['lcs']:>7,} {b['regs']:>6,} {b['bits']:>9,} {b['m9k']:>4} {b['dsp']:>4}")
     w = r["worst_slack"]
-    print("  timing:", "OK (no negative slack, worst %+.3f ns)" % w if w is not None and w >= 0 else f"FAIL: worst slack {w}")
+    if w is None:   # a design with no clock (lessons 1-2: only gates) has no timing paths to report
+        print("  timing: no clocked paths (a design without a clock): nothing to check")
+    else:
+        print("  timing:", "OK (no negative slack, worst %+.3f ns)" % w if w >= 0 else f"FAIL: worst slack {w:+.3f} ns")
     if html:
         path = os.path.join(project_dir, "logs", "resources.html")
         os.makedirs(os.path.dirname(path), exist_ok=True)

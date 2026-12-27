@@ -1,10 +1,44 @@
 {
   "id": 1,
   "slug": "01_what_is_fpga",
-  "title": "What an FPGA is, and a tour of your board",
-  "work": ["hunt/src"],
+  "title": "What is an FPGA? And your first circuit, in Quartus",
+  "page": "web",
+  "tool": "quartus",
+  "chapters": [
+    "welcome",
+    "idea",
+    "inside",
+    "lut",
+    "board-tour",
+    "open",
+    "flow",
+    "burn",
+    "rtl",
+    "gates",
+    "bonus",
+    "quiz",
+    "done"
+  ],
+  "work": [
+    "first",
+    "hunt/src"
+  ],
+  "concepts": {
+    "cpu-vs-fpga": "a CPU runs instructions one after another; an FPGA becomes the circuit, all parts at once",
+    "lut": "a LUT is a tiny memory holding a truth table, so it can be any small gate",
+    "assign-is-wire": "assign is a permanent connection (a wire or a gate), not a command run once",
+    "parallel": "every assign works at the same time, all the time; there is no 'first'",
+    "pins": "SW and LEDR are the board's names; the .qsf ties each to a pin of the chip",
+    "compile-flow": "Compile = synthesis (code to gates), fitter (place and wire), assembler (.sof), timing",
+    "programming": "the Programmer sends the .sof over USB; the design is gone at power-off",
+    "rtl-viewer": "the RTL Viewer draws the circuit Quartus made of the code (wires, gates, mux)",
+    "gates": "& AND, | OR, ^ XOR, ~ NOT, and what each one's truth table is",
+    "mux": "s ? b : a, a mux: one signal chooses which of two goes through"
+  },
   "checks": {
-    "hunt": "all 13 board-hunt steps done; the board printed HUNT COMPLETE over USB",
-    "quiz": "three questions answered in the student's own words (CPU vs FPGA, what a LUT is, why the design is gone at power-off)"
+    "burn": "the student opened first.qpf in Quartus, compiled it and programmed the board with the Programmer, by hand; every LED follows its switch and the student said so",
+    "gates": "the student changed LEDR[5..9] in Quartus's editor (AND, OR, XOR, NOT, a mux), compiled and programmed by hand; check_first.py --gates ALL OK on the saved file; the student tried it on the board",
+    "rtl": "the student opened the RTL Viewer and described in their own words what it shows (their gates and the mux, the wires going straight through)",
+    "quiz": "three questions answered in the student's own words (CPU vs FPGA, what a LUT is, why all the LEDs work at the same time)"
   }
 }

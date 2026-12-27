@@ -1,0 +1,302 @@
+<!-- ============================================================ welcome -->
+<section class="hero" id="welcome" data-en="Welcome" data-he="ברוכים הבאים">
+  <div class="wrap">
+    <div class="eyebrow"><span lang="en">Lesson 3 · in Quartus</span><span lang="he">שיעור 3 · ב-Quartus</span></div>
+    <h1><span lang="en">A clock, a counter and a one-second tick</span><span lang="he">שעון, מונה ותקתוק של שנייה</span></h1>
+    <p class="lead" lang="en">Until now your circuits only reacted: flip a switch, a light changes. Today they get a sense of
+      <b>time</b>. You meet the clock that beats 50 million times a second, the <b>register</b> that remembers, and the
+      <b>counter</b> built from them. And you build a design the way engineers do: from blocks, each in its own file.</p>
+    <p class="lead" lang="he">עד עכשיו המעגלים שלכם רק הגיבו: מזיזים מתג, נורה משתנה. היום הם מקבלים תחושה של <b>זמן</b>.
+      תכירו את השעון שמתקתק 50 מיליון פעמים בשנייה, את ה<b>רגיסטר</b> שזוכר, ואת ה<b>מונה</b> שבנוי מהם. ותבנו תכנון כמו
+      שמהנדסים בונים: מבלוקים, כל אחד בקובץ משלו.</p>
+    <div class="chips">
+      <span class="chip"><span lang="en">⏱ about 60 minutes</span><span lang="he">⏱ כ-60 דקות</span></span>
+      <span class="chip"><span lang="en">🧱 three blocks, two tasks</span><span lang="he">🧱 שלושה בלוקים, שתי משימות</span></span>
+      <span class="chip"><span lang="en">🛠️ in Quartus</span><span lang="he">🛠️ ב-Quartus</span></span>
+    </div>
+    <div class="note" lang="en"><b>How this works:</b> read and play here; the work happens in Quartus. Finished a step, or stuck?
+      Switch to the chat and say <b>what now?</b></div>
+    <div class="note" lang="he"><b>איך זה עובד:</b> קוראים ומשחקים כאן; העבודה קורית ב-Quartus. סיימתם צעד, או נתקעתם? עברו
+      לצ'אט ואמרו <b>מה עכשיו?</b></div>
+  </div>
+</section>
+
+<!-- ============================================================ 1 clock -->
+<section class="ch" id="clock" data-en="The clock" data-he="השעון">
+  <div class="wrap">
+    <h2><span class="ch-num">1</span><span lang="en">The heartbeat: a clock</span><span lang="he">פעימת הלב: שעון</span></h2>
+    <p lang="en">Next to the FPGA sits a small crystal oscillator. It sends a signal that goes 0, 1, 0, 1 ... <b>50 million times a
+      second</b> (50 MHz) into the pin <code>MAX10_CLK1_50</code>. One beat lasts 20 nanoseconds. The moment it goes from 0 to 1 is
+      the <b>rising edge</b>: that is when things happen.</p>
+    <p lang="he">ליד ה-FPGA יושב מתנד גביש קטן. הוא שולח אות שהולך 0, 1, 0, 1 ... <b>50 מיליון פעמים בשנייה</b> (50 MHz) לרגל
+      <code>MAX10_CLK1_50</code>. פעימה אחת נמשכת 20 ננו-שניות. הרגע שבו הוא עולה מ-0 ל-1 הוא <b>העלייה</b> (rising edge): אז
+      דברים קורים.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">The clock, in slow motion</span><span lang="he">השעון, בהילוך איטי</span></div>
+      <svg class="clock-wave" viewBox="0 0 640 90" id="clk-svg"></svg>
+      <p style="text-align:center"><span lang="en">Rising edges so far:</span><span lang="he">עליות עד עכשיו:</span>
+        <b id="clk-n" style="font:700 22px Consolas,monospace">0</b></p>
+      <p class="muted" style="text-align:center" id="clk-txt"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 2 register -->
+<section class="ch" id="register" data-en="A register" data-he="רגיסטר">
+  <div class="wrap">
+    <h2><span class="ch-num">2</span><span lang="en">A register remembers</span><span lang="he">רגיסטר זוכר</span></h2>
+    <p lang="en">A gate changes its output the moment its input changes. A <b>register</b> (a flip-flop, for one bit) is different:
+      it looks at its input <b>only at the rising edge</b> of the clock, copies it, and then holds it until the next edge,
+      whatever the input does in between. That is memory.</p>
+    <p lang="he">שער משנה את המוצא שלו ברגע שהכניסה משתנה. <b>רגיסטר</b> (flip-flop, לביט אחד) שונה: הוא מסתכל על הכניסה שלו
+      <b>רק בעליית השעון</b>, מעתיק אותה, ואז מחזיק אותה עד העלייה הבאה, לא משנה מה הכניסה עושה בינתיים. זה זיכרון.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">Try it: change D, then give a clock edge</span><span lang="he">נסו: שנו את D, ואז תנו עליית שעון</span></div>
+      <div style="display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;direction:ltr">
+        <button type="button" class="btn ghost" id="ff-d"></button>
+        <svg viewBox="0 0 220 120" style="width:240px">
+          <rect x="60" y="15" width="100" height="90" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
+          <text x="70" y="45" style="font:700 16px Consolas">D</text><text x="138" y="45" style="font:700 16px Consolas">Q</text>
+          <path d="M60 80l12 8-12 8" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="78" y="93" style="font:13px Consolas">clk</text>
+          <line x1="10" y1="40" x2="60" y2="40" stroke="var(--ink)" stroke-width="2.5"/><line x1="160" y1="40" x2="210" y2="40" stroke="var(--ink)" stroke-width="2.5"/>
+          <line x1="10" y1="88" x2="60" y2="88" stroke="var(--ink)" stroke-width="2.5"/>
+          <text x="18" y="32" id="ff-dv" style="font:700 15px Consolas;fill:var(--warm)">0</text>
+          <text x="186" y="32" id="ff-qv" style="font:700 15px Consolas;fill:var(--good)">0</text>
+        </svg>
+        <button type="button" class="btn" id="ff-clk"><span lang="en">⬆ clock edge</span><span lang="he">⬆ עליית שעון</span></button>
+      </div>
+      <p class="muted" style="text-align:center" id="ff-txt"></p>
+    </div>
+    <p lang="en">In SystemVerilog a register is written with <code>always_ff @(posedge clk)</code>: "at every rising edge of clk".
+      The arrow <code>&lt;=</code> means "at the edge, this becomes":</p>
+    <p lang="he">ב-SystemVerilog כותבים רגיסטר עם <code>always_ff @(posedge clk)</code>: "בכל עלייה של clk". החץ <code>&lt;=</code>
+      פירושו "בעלייה, זה נהיה":</p>
+<pre class="code"><span class="k">always_ff</span> @(<span class="k">posedge</span> clk)
+  q &lt;= d;          <span class="c">// at every rising edge, q copies d; in between, q holds</span></pre>
+  </div>
+</section>
+
+<!-- ============================================================ 3 counting -->
+<section class="ch" id="counting" data-en="Counting" data-he="ספירה">
+  <div class="wrap">
+    <h2><span class="ch-num">3</span><span lang="en">A register plus an adder: a counter</span><span lang="he">רגיסטר ועוד מחבר: מונה</span></h2>
+    <p lang="en">Feed a register its own value plus one, and at every edge it steps up: 0, 1, 2, 3 ... That is a <b>counter</b>,
+      the most useful circuit in digital design.</p>
+    <p lang="he">תנו לרגיסטר את הערך של עצמו ועוד אחד, ובכל עלייה הוא עולה בצעד: 0, 1, 2, 3 ... זה <b>מונה</b>, המעגל השימושי
+      ביותר בתכנון דיגיטלי.</p>
+<pre class="code"><span class="k">always_ff</span> @(<span class="k">posedge</span> clk)
+  count &lt;= count + 1;    <span class="c">// the new value is computed from the old one, and taken at the edge</span></pre>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">How long to count to one second?</span><span lang="he">כמה זמן לספור עד שנייה?</span></div>
+      <p lang="en">At 50 MHz, one second is 50,000,000 edges. How many bits does the counter need? Move the slider:</p>
+      <p lang="he">ב-50 MHz, שנייה היא 50,000,000 עליות. כמה ביטים המונה צריך? הזיזו את המחוון:</p>
+      <input type="range" id="bits-r" min="4" max="32" value="8" style="width:100%">
+      <p style="text-align:center;font:600 18px Consolas,monospace;direction:ltr" id="bits-o"></p>
+      <p style="text-align:center" id="bits-txt"></p>
+    </div>
+    <p lang="en">So a 26-bit counter counts to one second. When it reaches 49,999,999 it starts again and, for one clock, says
+      "now!". That pulse is the <b>tick</b>, and the block that makes it is <code>tick_gen</code>.</p>
+    <p lang="he">אז מונה של 26 ביט סופר עד שנייה. כשהוא מגיע ל-49,999,999 הוא מתחיל מחדש ולמשך שעון אחד אומר "עכשיו!". הפולס הזה
+      הוא ה<b>תקתוק</b> (tick), והבלוק שמייצר אותו הוא <code>tick_gen</code>.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 4 blocks -->
+<section class="ch" id="blocks" data-en="Three blocks" data-he="שלושה בלוקים">
+  <div class="wrap">
+    <h2><span class="ch-num">4</span><span lang="en">Built from blocks: a hierarchy</span><span lang="he">בנוי מבלוקים: היררכיה</span></h2>
+    <p lang="en">The seconds counter is three blocks, each a module in its own file. The top module, <code>count_top</code>, only
+      wires them together. Click a block:</p>
+    <p lang="he">מונה השניות הוא שלושה בלוקים, כל אחד מודול בקובץ משלו. המודול העליון, <code>count_top</code>, רק מחבר ביניהם.
+      לחצו על בלוק:</p>
+    <div class="widget">
+      <svg class="blocks" viewBox="0 0 760 170" id="blk-svg">
+        <text x="6" y="88">50 MHz</text>
+        <path class="wire" id="w0" d="M66 84H110"/>
+        <rect class="blk" data-b="tick" x="110" y="50" width="150" height="70" rx="10"/><text x="140" y="82">tick_gen</text><text class="small" x="128" y="102">TICKS=50,000,000</text>
+        <path class="wire" id="w1" d="M260 84H330"/><text class="small" x="276" y="76">tick</text>
+        <rect class="blk" data-b="counter" x="330" y="50" width="150" height="70" rx="10"/><text x="365" y="82">counter</text><text class="small" x="370" y="102">MAX=9</text>
+        <path class="wire" id="w2" d="M480 84H550"/><text class="small" x="490" y="76">value</text>
+        <rect class="blk" data-b="hex" x="550" y="50" width="130" height="70" rx="10"/><text x="575" y="90">hex7seg</text>
+        <path class="wire" id="w3" d="M680 84H720"/><text x="722" y="88">HEX0</text>
+        <text class="small" x="300" y="150">count_top: KEY0 = reset, to all blocks</text>
+      </svg>
+      <div id="blk-info" class="note" style="margin-top:12px"></div>
+    </div>
+    <h3><span lang="en">Parameters: one block, many sizes</span><span lang="he">פרמטרים: בלוק אחד, הרבה גדלים</span></h3>
+    <p lang="en">A <code>parameter</code> is a number the block is built with. <code>counter #(.MAX(9))</code> builds a counter that
+      goes to 9; <code>counter #(.MAX(5))</code> a different one that goes to 5. Same file, two different circuits. You will use
+      exactly this in task 2.</p>
+    <p lang="he"><code>parameter</code> הוא מספר שהבלוק נבנה איתו. <code>counter #(.MAX(9))</code> בונה מונה שהולך עד 9;
+      <code>counter #(.MAX(5))</code> מונה אחר שהולך עד 5. אותו קובץ, שני מעגלים שונים. בדיוק בזה תשתמשו במשימה 2.</p>
+<pre class="code">tick_gen #(.TICKS(TICKS)) second (.clk(clk), .reset(reset), .tick(tick));
+counter  #(.MAX(9))  ones_counter (.clk(clk), .reset(reset), .en(tick), .value(ones), .carry(ones_carry));
+hex7seg  digit0 (.value(ones), .seg(HEX0));</pre>
+  </div>
+</section>
+
+<!-- ============================================================ 5 burn -->
+<section class="ch" id="burn" data-en="Burn it" data-he="צורבים">
+  <div class="wrap">
+    <h2><span class="ch-num">5</span><span lang="en">Open, compile, program</span><span lang="he">פותחים, מקמפלים, צורבים</span></h2>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">Back to the chat</span><span lang="he">חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p><span lang="en">Say</span><span lang="he">אמרו</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span>
+        <span lang="en">The chat copies the project (<code>count</code>) into your folder and opens it. Double-click <code>count.qpf</code>.</span>
+        <span lang="he">הצ'אט מעתיק את הפרויקט (<code>count</code>) לתיקייה שלכם ופותח אותה. לחיצה כפולה על <code>count.qpf</code>.</span></p></div>
+    </div>
+    <figure class="tour" data-tour="burn"></figure>
+    <p lang="en">Now watch the board: <b>LEDR0 blinks</b> once a second (the tick works), and HEX0 counts... 7, 8, 9, then
+      <b>A, b, C, d, E, F</b>, and only then 0. The counter is only half done. KEY0 starts again from 0.</p>
+    <p lang="he">עכשיו הסתכלו על הלוח: <b>LEDR0 מהבהב</b> פעם בשנייה (התקתוק עובד), ו-HEX0 סופר... 7, 8, 9, ואז <b>A, b, C, d,
+      E, F</b>, ורק אז 0. המונה גמור רק בחצי. KEY0 מתחיל מחדש מ-0.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">What your board does now</span><span lang="he">מה הלוח שלכם עושה עכשיו</span></div>
+      <div id="vb1"></div>
+      <p style="text-align:center"><button type="button" class="btn ghost" id="vb1-fast"></button></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 6 wrap -->
+<section class="ch" id="wrap" data-en="Task 1: 0 to 9" data-he="משימה 1: 0 עד 9">
+  <div class="wrap">
+    <h2><span class="ch-num">6</span><span lang="en">Task 1: count 0 to 9, then 0</span><span lang="he">משימה 1: לספור 0 עד 9, ואז 0</span></h2>
+    <p lang="en">Open <code>counter.sv</code> and find <b>TODO 1</b>. Right now, at every tick, the value always becomes
+      <code>value + 1</code>. Make it become <b>0</b> when the value is already <code>MAX</code>, and <code>value + 1</code>
+      otherwise. Use <code>MAX</code>, not 9: the same counter must work for any MAX.</p>
+    <p lang="he">פתחו את <code>counter.sv</code> ומצאו את <b>TODO 1</b>. כרגע, בכל תקתוק, הערך תמיד נהיה <code>value + 1</code>.
+      גרמו לו להיות <b>0</b> כשהערך כבר <code>MAX</code>, ו-<code>value + 1</code> אחרת. השתמשו ב-<code>MAX</code>, לא ב-9: אותו
+      מונה צריך לעבוד לכל MAX.</p>
+    <figure class="tour" data-tour="task1"></figure>
+    <details><summary><span lang="en">A hint: "if ... else" inside a register</span><span lang="he">רמז: "if ... else" בתוך רגיסטר</span></summary>
+<pre class="code"><span class="k">if</span> (something == other)
+  x &lt;= one value;
+<span class="k">else</span>
+  x &lt;= another value;</pre>
+      <p lang="en">Or in one line, the mux from lesson 1: <code>x &lt;= (condition) ? a : b;</code></p>
+      <p lang="he">או בשורה אחת, ה-mux משיעור 1: <code>x &lt;= (condition) ? a : b;</code></p>
+    </details>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">It counts 0 to 9? Back to the chat</span><span lang="he">סופר 0 עד 9? חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p><span lang="en">Say</span><span lang="he">אמרו</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span>
+        <span lang="en">The chat checks your saved counter with MAX = 9 and MAX = 5.</span><span lang="he">הצ'אט בודק את המונה השמור שלכם עם MAX = 9 ועם MAX = 5.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 7 rtl -->
+<section class="ch" id="rtl" data-en="What it became" data-he="למה זה הפך">
+  <div class="wrap">
+    <h2><span class="ch-num">7</span><span lang="en">The hierarchy in the RTL Viewer</span><span lang="he">ההיררכיה ב-RTL Viewer</span></h2>
+    <p lang="en"><b dir="ltr">Tools → Netlist Viewers → RTL Viewer</b>. The top is your block diagram, drawn by Quartus: the green
+      boxes are the three copies, <b>tick_gen:second</b>, <b>counter:ones_counter</b> and <b>hex7seg:digit0</b>. Next to them,
+      the blink: a register (<b>blink</b>) and two muxes.</p>
+    <p lang="he"><b dir="ltr">Tools → Netlist Viewers → RTL Viewer</b>. הרמה העליונה היא דיאגרמת הבלוקים שלכם, ש-Quartus צייר:
+      הקופסאות הירוקות הן שלושת העותקים, <b>tick_gen:second</b>, <b>counter:ones_counter</b> ו-<b>hex7seg:digit0</b>. לידם,
+      ההבהוב: רגיסטר (<b>blink</b>) ושני muxes.</p>
+    <img class="shot" src="media/rtl_top.png" alt="RTL Viewer: tick_gen:second, counter:ones_counter and hex7seg:digit0 wired in a row, plus the blink register">
+    <p lang="en">Click the <b>+</b> on the counter box to go inside. The half-done counter: the register (<b>value~reg</b>), the
+      adder (<b>+ 1</b>) feeding it back, a mux for <code>en</code> and one for <code>reset</code>. And <code>carry</code> is
+      tied to a constant 0.</p>
+    <p lang="he">לחצו על ה-<b>+</b> בקופסת המונה כדי להיכנס פנימה. המונה הגמור-למחצה: הרגיסטר (<b>value~reg</b>), המחבר
+      (<b>+ 1</b>) שמזין אותו בחזרה, mux אחד ל-<code>en</code> ואחד ל-<code>reset</code>. ו-<code>carry</code> קשור לקבוע 0.</p>
+    <img class="shot" src="media/rtl_counter.png" alt="Inside the starter counter: an adder, two muxes and a 4-bit register in a loop; carry is 1'h0">
+    <details><summary><span lang="en">After both tasks: what the finished counter looks like</span><span lang="he">אחרי שתי המשימות: איך נראה המונה הגמור</span></summary>
+      <p lang="en">A comparator (<b>Equal0</b>, "is it 9?") now drives one more mux (back to 0) and an AND gate makes the carry.</p>
+      <p lang="he">משווה (<b>Equal0</b>, "האם זה 9?") מזין עכשיו עוד mux (חזרה ל-0) ושער AND מייצר את ה-carry.</p>
+      <img class="shot" src="media/rtl_counter_done.png" alt="The finished counter: a comparator to 9, a third mux, and an AND gate for carry">
+    </details>
+  </div>
+</section>
+
+<!-- ============================================================ 8 tens -->
+<section class="ch" id="tens" data-en="Task 2: 00 to 59" data-he="משימה 2: 00 עד 59">
+  <div class="wrap">
+    <h2><span class="ch-num">8</span><span lang="en">Task 2: a seconds display, 00 to 59</span><span lang="he">משימה 2: תצוגת שניות, 00 עד 59</span></h2>
+    <p lang="en">Add a <b>tens</b> digit on HEX1 that steps once every ten seconds and goes 0 to 5. Like a car's odometer: when the
+      ones go from 9 back to 0, the tens step up. The ones counter tells this with its <code>carry</code> output.</p>
+    <p lang="he">הוסיפו ספרת <b>עשרות</b> על HEX1 שעולה פעם בעשר שניות והולכת 0 עד 5. כמו מד-קילומטר באוטו: כשהאחדות חוזרות מ-9
+      ל-0, העשרות עולות. מונה האחדות מודיע על זה ביציאת ה-<code>carry</code> שלו.</p>
+    <div class="vscode qq">
+      <div class="vscode-head">🛠️ <span lang="en">Now in Quartus</span><span lang="he">עכשיו ב-Quartus</span></div>
+      <div class="vscode-body">
+        <ol lang="en">
+          <li><b>counter.sv, TODO 2:</b> make <code>carry</code> 1 exactly when the counter is about to step from MAX to 0. Careful:
+            "the value is MAX" alone is true for a whole second (50 million clocks). It must also be a tick.</li>
+          <li><b>count_top.sv:</b> a second <code>counter</code>, with <code>MAX</code> 5, counting when <code>ones_carry</code> is 1
+            (that is its <code>en</code>), and a second <code>hex7seg</code> to show it on HEX1.</li>
+          <li>Remove the line that keeps HEX1 dark (one wire, one driver: lesson 2).</li>
+          <li>Save, compile, program. Wait for 10 seconds.</li>
+        </ol>
+        <ol lang="he">
+          <li><b>counter.sv, TODO 2:</b> גרמו ל-<code>carry</code> להיות 1 בדיוק כשהמונה עומד לעבור מ-MAX ל-0. זהירות: "הערך הוא
+            MAX" לבד נכון במשך שנייה שלמה (50 מיליון שעונים). זה צריך להיות גם תקתוק.</li>
+          <li><b>count_top.sv:</b> <code>counter</code> שני, עם <code>MAX</code> 5, שסופר כש-<code>ones_carry</code> הוא 1 (זה ה-<code>en</code>
+            שלו), ו-<code>hex7seg</code> שני שמראה אותו על HEX1.</li>
+          <li>מחקו את השורה שמשאירה את HEX1 כבוי (חוט אחד, מקור אחד: שיעור 2).</li>
+          <li>שמרו, קמפלו, צרבו. חכו 10 שניות.</li>
+        </ol>
+        <p><span lang="en">Works? Back to the chat:</span><span lang="he">עובד? חוזרים לצ'אט:</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span></p>
+      </div>
+    </div>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">This is what you are aiming for</span><span lang="he">לזה אתם מכוונים</span></div>
+      <div id="vb2"></div>
+      <p style="text-align:center"><button type="button" class="btn ghost" id="vb2-fast"></button>
+        <span class="muted" lang="en">KEY0 = start again</span><span class="muted" lang="he">KEY0 = מתחילים מחדש</span></p>
+    </div>
+    <details><summary><span lang="en">Why not just "carry = (value == MAX)"?</span><span lang="he">למה לא פשוט "carry = (value == MAX)"?</span></summary>
+      <p lang="en">Then carry stays 1 for the whole second the ones show 9: 50 million clocks. The tens counter, enabled by it,
+        would count at every one of them, far too fast to see. Counting <i>events</i> means one clock per event: that is why the
+        tick lasts one clock, and why the carry needs <code>en</code> too.</p>
+      <p lang="he">אז ה-carry נשאר 1 במשך כל השנייה שבה האחדות מראות 9: 50 מיליון שעונים. מונה העשרות, שמופעל על ידו, היה סופר
+        בכל אחד מהם, מהר מדי לראות. לספור <i>אירועים</i> פירושו שעון אחד לכל אירוע: לכן התקתוק נמשך שעון אחד, ולכן ה-carry צריך
+        גם את <code>en</code>.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============================================================ 9 quiz -->
+<section class="ch" id="quiz" data-en="Three questions" data-he="שלוש שאלות">
+  <div class="wrap">
+    <h2><span class="ch-num">9</span><span lang="en">Three questions, in the chat</span><span lang="he">שלוש שאלות, בצ'אט</span></h2>
+    <p lang="en">Back to the chat: <b>what now?</b> Answer in your own words; a hint is always OK.</p>
+    <p lang="he">חוזרים לצ'אט: <b>מה עכשיו?</b> ענו במילים שלכם; רמז זה תמיד בסדר.</p>
+    <ol class="quiz" lang="en">
+      <li>What does a register do that a gate cannot?</li>
+      <li>Why is the tick 1 for only one clock, and not for a whole second?</li>
+      <li>You used <code>counter</code> twice. What made the two copies different?</li>
+    </ol>
+    <ol class="quiz" lang="he">
+      <li>מה רגיסטר עושה ששער לא יכול?</li>
+      <li>למה התקתוק הוא 1 רק לשעון אחד, ולא לשנייה שלמה?</li>
+      <li>השתמשתם ב-<code>counter</code> פעמיים. מה עשה את שני העותקים שונים?</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ done -->
+<section class="ch" id="done" data-en="Done" data-he="סיום">
+  <div class="wrap">
+    <h2><span lang="en">🎉 The end of lesson 3</span><span lang="he">🎉 סוף שיעור 3</span></h2>
+    <ul class="learned" lang="en">
+      <li>The board's clock beats 50 million times a second; things happen at its rising edge.</li>
+      <li>A register (<code>always_ff @(posedge clk)</code>, <code>&lt;=</code>) takes its input at the edge and holds it: memory.</li>
+      <li>A register fed with itself plus one is a counter; counting 50 million clocks makes a one-second tick.</li>
+      <li>A design is built from blocks (modules), wired in a top module: a hierarchy you can see in the RTL Viewer.</li>
+      <li>A parameter builds different circuits from one file: <code>MAX</code> 9 and <code>MAX</code> 5.</li>
+      <li>Count events with one-clock pulses (the tick, the carry), never with levels that last.</li>
+    </ul>
+    <ul class="learned" lang="he">
+      <li>השעון של הלוח מתקתק 50 מיליון פעמים בשנייה; דברים קורים בעלייה שלו.</li>
+      <li>רגיסטר (<code>always_ff @(posedge clk)</code>, <code>&lt;=</code>) לוקח את הכניסה שלו בעלייה ומחזיק אותה: זיכרון.</li>
+      <li>רגיסטר שמוזן בעצמו ועוד אחד הוא מונה; ספירה של 50 מיליון שעונים יוצרת תקתוק של שנייה.</li>
+      <li>תכנון בנוי מבלוקים (מודולים), שמחוברים במודול עליון: היררכיה שרואים ב-RTL Viewer.</li>
+      <li>פרמטר בונה מעגלים שונים מקובץ אחד: <code>MAX</code> 9 ו-<code>MAX</code> 5.</li>
+      <li>סופרים אירועים עם פולסים של שעון אחד (התקתוק, ה-carry), לעולם לא עם רמות שנמשכות.</li>
+    </ul>
+    <p class="say" lang="en">Next: lesson 4, a state machine, and Signal Tap to watch signals inside the running chip.</p>
+    <p class="say" lang="he">הבא בתור: שיעור 4, מכונת מצבים, ו-Signal Tap כדי לראות אותות בתוך השבב בזמן שהוא רץ.</p>
+  </div>
+</section>

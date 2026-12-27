@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 5 · Your first simulation · DE10-Lite course</title>
+<meta name="description" content="Lesson 5 of the DE10-Lite course: test a design on the computer before the chip. A testbench, a waveform, a real bug you fix in VS Code, and a test that learns to catch mistakes.">
+<style>
+  :root {
+    --bg: #f7f8fb; --panel: #ffffff; --ink: #17202e; --muted: #556173; --line: #dfe4ec;
+    --accent: #0a7f8f; --accent-ink: #ffffff; --accent-soft: #e2f4f6;
+    --warm: #b4580c; --warm-soft: #fdf0e3; --bad: #c62f3b; --bad-soft: #fbe7e9; --good: #18804a; --good-soft: #e3f4ea;
+    --code-bg: #101722; --code-ink: #e6edf5; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06);
+    --wire: #8a96a8; --hi: #0a7f8f; --lo: #b9c2cf;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e131b; --panel: #161d28; --ink: #e9eef5; --muted: #a3afc0; --line: #273142;
+      --accent: #4cc9d9; --accent-ink: #062228; --accent-soft: #11303a; --warm: #f2a65a; --warm-soft: #33251a;
+      --bad: #ff6b76; --bad-soft: #3a1c21; --good: #5fd39a; --good-soft: #15301f;
+      --code-bg: #0a0f16; --shadow: none; --wire: #66758a; --hi: #4cc9d9; --lo: #3a4657;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--ink); font-family: "Segoe UI", system-ui, Arial, sans-serif;
+         font-size: 18px; line-height: 1.7; }
+  html[data-lang="en"] body [lang="he"], html[data-lang="he"] body [lang="en"] { display: none !important; }
+  html[data-lang="he"] body { font-family: "Segoe UI", "Arial Hebrew", Arial, sans-serif; }
+  code, pre, .term, .mono { font-family: Consolas, "Cascadia Mono", monospace; direction: ltr; unicode-bidi: isolate; }
+  code { background: var(--accent-soft); color: var(--ink); padding: 1px 6px; border-radius: 6px; font-size: .92em; }
+  a { color: var(--accent); }
+  button { font: inherit; cursor: pointer; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 22px; }
+
+  /* top bar */
+  .top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
+         backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .top .wrap { max-width: 1180px; display: flex; align-items: center; gap: 14px; height: 56px; }
+  .brand { font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .brand-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
+  .top .title { color: var(--muted); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .langs { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: none; }
+  .langs button { border: 0; background: transparent; color: var(--muted); padding: 4px 14px; font-size: 15px; min-height: 34px; }
+  .langs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .bar { position: absolute; inset-inline-start: 0; bottom: -1px; height: 3px; background: var(--accent); width: 0; transition: width .2s; }
+
+  /* chapter rail */
+  .rail { position: fixed; top: 90px; inset-inline-start: 18px; z-index: 10; display: none; list-style: none; }
+  @media (min-width: 1240px) { .rail { display: block; } }
+  .rail a { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--muted); font-size: 14px; padding: 3px 0; }
+  .rail a::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+  .rail a.seen::before { background: var(--accent-soft); border-color: var(--accent); }
+  .rail a.here { color: var(--ink); font-weight: 600; }
+  .rail a.here::before { background: var(--accent); border-color: var(--accent); }
+
+  /* hero */
+  .hero { padding: 56px 0 36px; }
+  .eyebrow { color: var(--accent); font-weight: 600; font-size: 15px; letter-spacing: .02em; }
+  h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.15; margin: 8px 0 14px; }
+  .lead { color: var(--muted); font-size: 20px; max-width: 36em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; font-size: 15px; color: var(--muted); }
+
+  /* chapters */
+  .ch { padding: 56px 0; scroll-margin-top: 56px; border-top: 1px solid var(--line); }
+  .ch-num { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft);
+            color: var(--accent); font-weight: 700; font-size: 16px; margin-inline-end: 10px; vertical-align: 4px; }
+  h2 { font-size: clamp(26px, 3.6vw, 34px); line-height: 1.25; margin-bottom: 12px; }
+  h3 { font-size: 20px; margin: 22px 0 6px; }
+  p { margin: 10px 0; }
+  .muted { color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; box-shadow: var(--shadow); }
+  .card h3 { margin-top: 0; }
+  .card.bad { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+  .card.good { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
+  .say { font-size: 22px; font-weight: 600; border-inline-start: 4px solid var(--accent); padding: 4px 0 4px 16px; margin: 22px 0; }
+  html[dir="rtl"] .say { padding: 4px 16px 4px 0; }
+  .note { background: var(--warm-soft); border-radius: 12px; padding: 12px 16px; margin: 16px 0; font-size: 16px; }
+  .widget { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; margin: 22px 0; box-shadow: var(--shadow); }
+  .widget-title { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+
+  /* code */
+  pre.code { background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 16px 18px; overflow-x: auto;
+             font-size: 15px; line-height: 1.55; margin: 14px 0; text-align: left; }
+  pre.code .c { color: #7f8ea3; }
+  pre.code .k { color: #79c0ff; }
+  pre.code .hl { background: rgba(242,166,90,.18); outline: 1px dashed #f2a65a; border-radius: 4px; }
+  .term { background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 14px 18px; font-size: 14.5px;
+          line-height: 1.6; white-space: pre; overflow-x: auto; margin: 14px 0; text-align: left; min-height: 3em; }
+  .term .ok { color: #5fd39a; } .term .bad { color: #ff6b76; } .term .dim { color: #7f8ea3; }
+
+  /* the VS Code card */
+  .vscode { border: 2px solid var(--accent); border-radius: 16px; margin: 26px 0; overflow: hidden; background: var(--panel); box-shadow: var(--shadow); }
+  .vscode-head { background: var(--accent); color: var(--accent-ink); padding: 10px 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .vscode-body { padding: 16px 22px 18px; }
+  .tell { display: inline-block; font-size: 20px; font-weight: 700; background: var(--accent-soft); color: var(--ink);
+          border-radius: 10px; padding: 4px 14px; margin: 2px 0; }
+  .vscode ol { padding-inline-start: 22px; }
+  .vscode li { margin: 6px 0; }
+
+  /* switches (toggle buttons) */
+  .sw { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--ink); min-width: 74px; }
+  .sw .lever { width: 34px; height: 58px; border-radius: 8px; background: #2a3342; position: relative; box-shadow: inset 0 2px 6px rgba(0,0,0,.4); }
+  .sw .lever::after { content: ""; position: absolute; left: 4px; right: 4px; height: 24px; bottom: 4px; border-radius: 5px;
+                      background: #d9dee6; transition: bottom .15s; box-shadow: 0 2px 0 #9aa4b3; }
+  .sw[aria-pressed="true"] .lever::after { bottom: 30px; background: #fff; }
+  .sw .lab { font-size: 14px; font-weight: 600; }
+  .sw .val { font-family: Consolas, monospace; font-size: 15px; color: var(--muted); }
+  .sw[aria-pressed="true"] .val { color: var(--accent); font-weight: 700; }
+
+  /* the house */
+  .house-wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 24px; align-items: center; }
+  @media (max-width: 760px) { .house-wrap { grid-template-columns: 1fr; } }
+  svg { max-width: 100%; height: auto; display: block; }
+  .h-wall { fill: var(--panel); stroke: var(--ink); stroke-width: 3; }
+  .h-roof { fill: var(--accent-soft); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+  .h-frame { fill: #bfe3ff; stroke: var(--ink); stroke-width: 3; }
+  .h-door { fill: #c98b4f; stroke: var(--ink); stroke-width: 3; transform-box: fill-box; transform-origin: left center; transition: transform .35s; }
+  .open .h-door { transform: perspective(300px) rotateY(62deg); }
+  .h-pane { fill: #e8f5ff; stroke: var(--ink); stroke-width: 2.5; transform-box: fill-box; transition: transform .35s; }
+  .h-pane.l { transform-origin: left center; } .h-pane.r { transform-origin: right center; }
+  .wopen .h-pane.l { transform: scaleX(.25); } .wopen .h-pane.r { transform: scaleX(.25); }
+  .siren { fill: var(--lo); stroke: var(--ink); stroke-width: 2.5; }
+  .ringing .siren { fill: #ff3b48; animation: flash .5s steps(2) infinite; }
+  .waves { opacity: 0; stroke: #ff3b48; stroke-width: 3; fill: none; stroke-linecap: round; }
+  .ringing .waves { opacity: 1; animation: pulse 1s infinite; }
+  .panel-led { fill: var(--lo); }
+  .armed .panel-led { fill: #18c76f; }
+  @keyframes flash { 50% { fill: #ffd0d3; } }
+  @keyframes pulse { 0% { opacity: .2; } 50% { opacity: 1; } 100% { opacity: .2; } }
+  @media (prefers-reduced-motion: reduce) { .ringing .siren, .ringing .waves { animation: none; } }
+
+  /* truth table */
+  table.tt { border-collapse: collapse; font-family: Consolas, monospace; font-size: 16px; margin: 8px auto; direction: ltr; }
+  .tt th, .tt td { padding: 4px 14px; text-align: center; border-bottom: 1px solid var(--line); }
+  .tt th { font-family: "Segoe UI", sans-serif; font-size: 14px; color: var(--muted); }
+  .tt td.out { font-weight: 700; }
+  .tt tr.cur td { background: var(--accent-soft); }
+  .tt tr.cur td.out { color: var(--accent); }
+
+  /* the alarm light */
+  .lamp { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+  .lamp i { width: 22px; height: 22px; border-radius: 50%; background: var(--lo); display: inline-block; border: 2px solid var(--line); }
+  .lamp.on i { background: #ff3b48; box-shadow: 0 0 14px #ff3b48; border-color: #ff3b48; }
+
+  /* the waveform */
+  .wave svg { width: 100%; touch-action: none; cursor: crosshair; user-select: none; }
+  .wv-name { fill: var(--ink); font: 600 14px Consolas, monospace; }
+  .wv-val { fill: var(--accent); font: 700 14px Consolas, monospace; }
+  .wv-sig { fill: none; stroke: var(--hi); stroke-width: 2.5; }
+  .wv-sig.out { stroke: var(--warm); }
+  .wv-grid { stroke: var(--line); stroke-width: 1; }
+  .wv-time { fill: var(--muted); font: 12px Consolas, monospace; }
+  .wv-cur { stroke: #e3b400; stroke-width: 2; }
+  .wv-curlab { fill: #e3b400; font: 700 13px Consolas, monospace; }
+  .wv-bus { fill: none; stroke: var(--hi); stroke-width: 2; }
+  .wv-busv { fill: var(--ink); font: 12px Consolas, monospace; }
+  .found { display: none; margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: var(--good-soft); color: var(--ink); font-weight: 600; }
+  .found.show { display: block; }
+
+  /* precedence */
+  .prec { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font: 700 28px Consolas, monospace; direction: ltr; justify-content: center; margin: 10px 0; }
+  .prec .grp { border-radius: 10px; padding: 2px 8px; transition: background .2s; }
+  .prec .grp.first { background: var(--warm-soft); outline: 2px solid var(--warm); }
+  .prec .eq { color: var(--accent); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; background: var(--panel); color: var(--ink); padding: 8px 16px; min-height: 42px; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+  /* circuits */
+  .gate { fill: var(--panel); stroke: var(--ink); stroke-width: 2.5; }
+  .wire { stroke: var(--wire); stroke-width: 3; fill: none; }
+  .wire.on { stroke: var(--hi); }
+  .ctxt { fill: var(--ink); font: 600 14px "Segoe UI", sans-serif; }
+  .cval { font: 700 15px Consolas, monospace; fill: var(--muted); }
+  .cval.on { fill: var(--accent); }
+
+  /* the test lab */
+  .lab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 760px) { .lab-grid { grid-template-columns: 1fr; } }
+  .cases label { display: flex; align-items: center; gap: 10px; font: 15px Consolas, monospace; padding: 3px 6px; border-radius: 8px; cursor: pointer; direction: ltr; }
+  .cases label:hover { background: var(--accent-soft); }
+  .cases input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .designs { display: grid; gap: 10px; }
+  .design { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .design small { color: var(--muted); display: block; font-size: 13px; }
+  .verdict { font: 700 15px Consolas, monospace; padding: 2px 10px; border-radius: 8px; min-width: 64px; text-align: center; }
+  .verdict.pass { background: var(--good-soft); color: var(--good); }
+  .verdict.fail { background: var(--bad-soft); color: var(--bad); }
+  .lab-msg { margin-top: 14px; font-weight: 600; min-height: 1.7em; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; border-radius: 10px; padding: 9px 18px;
+         border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); min-height: 44px; }
+  .btn.ghost { background: transparent; color: var(--accent); }
+
+  /* the board */
+  .board { background: #1d5f3a; border-radius: 16px; padding: 22px; display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-end; justify-content: center; }
+  .board .sw { color: #f0f4f0; }
+  .board .sw .val { color: #bfe3c8; }
+  .board .sw .lab { color: #fff; }
+  .led { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; font: 600 14px "Segoe UI", sans-serif; margin-inline-start: 20px; }
+  .led i { width: 18px; height: 30px; border-radius: 4px; background: #5a2a2a; display: block; }
+  .led.on i { background: #ff2b38; box-shadow: 0 0 18px 4px #ff2b38; }
+
+  /* the loop */
+  .loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0; counter-reset: s; }
+  @media (max-width: 720px) { .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .loop div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; position: relative; }
+  .loop div::before { counter-increment: s; content: counter(s); position: absolute; top: -12px; inset-inline-start: 14px; background: var(--accent);
+                      color: var(--accent-ink); border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .loop b { display: block; margin-top: 6px; }
+  .loop span { color: var(--muted); font-size: 15px; }
+  .who { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+
+  .shot { border-radius: 12px; border: 1px solid var(--line); margin: 14px 0; max-width: 100%; }
+  details { margin: 12px 0; } summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .quiz li { margin: 14px 0; font-size: 20px; font-weight: 600; }
+  ul.learned li { margin: 8px 0; }
+  footer { padding: 40px 0 60px; color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); }
+  .reset { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 4px 12px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../index.html"><span class="brand-dot" aria-hidden="true"></span>DE10-Lite</a>
+    <span class="title"><span lang="en">Lesson 5 · Your first simulation</span><span lang="he">שיעור 5 · הסימולציה הראשונה שלך</span></span>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-set-lang="he" aria-pressed="false">עברית</button>
+    </div>
+  </div>
+  <div class="bar" id="bar"></div>
+</header>
+
+<nav aria-label="Chapters"><ol class="rail" id="rail"></ol></nav>
+
+<main>
+<!-- ============================================================ welcome -->
+<section class="hero" id="welcome" data-en="Welcome" data-he="ברוכים הבאים">
+  <div class="wrap">
+    <div class="eyebrow"><span lang="en">Lesson 5 · Part 0: tools and the board</span><span lang="he">שיעור 5 · חלק 0: הכלים והלוח</span></div>
+    <h1><span lang="en">Your first simulation</span><span lang="he">הסימולציה הראשונה שלך</span></h1>
+    <p class="lead" lang="en">Somebody wrote a door alarm in a hurry. It compiles. It even works with the switches you happen to flip.
+      But it has a bug, and today you catch it on the computer, before it ever reaches the chip. Then you fix it, and
+      you teach the test itself to catch mistakes.</p>
+    <p class="lead" lang="he">מישהו כתב אזעקה לדלת בחיפזון. היא מתקמפלת. היא אפילו עובדת עם המתגים שבמקרה הזזתם.
+      אבל יש בה באג, והיום תתפסו אותו על המחשב, עוד לפני שהוא מגיע לשבב. אחר כך תתקנו אותו, ותלמדו את הבדיקה עצמה
+      לתפוס טעויות.</p>
+    <div class="chips">
+      <span class="chip"><span lang="en">⏱ about 40 minutes</span><span lang="he">⏱ כ-40 דקות</span></span>
+      <span class="chip"><span lang="en">📖 read here</span><span lang="he">📖 לומדים כאן</span></span>
+      <span class="chip"><span lang="en">⌨️ write code in VS Code</span><span lang="he">⌨️ כותבים קוד ב-VS Code</span></span>
+      <span class="chip"><span lang="en">🤖 the chat runs the tools and checks</span><span lang="he">🤖 הצ'אט מריץ את הכלים ובודק</span></span>
+      <span class="chip"><span lang="en">🟢 ends on the board</span><span lang="he">🟢 מסתיים על הלוח</span></span>
+    </div>
+    <div class="note" lang="en"><b>How this works:</b> read and play on this page at your own pace. When a blue <b>Now in VS Code</b> card
+      appears, switch to VS Code and say the words on the card to the chat. The chat opens the right file, runs the
+      simulator and the board for you, and gives hints, never the answer.</div>
+    <div class="note" lang="he"><b>איך זה עובד:</b> קוראים ומשחקים בדף הזה בקצב שלכם. כשמופיע כרטיס כחול <b>עכשיו ב-VS Code</b>,
+      עוברים ל-VS Code ואומרים לצ'אט את המילים שעל הכרטיס. הצ'אט פותח את הקובץ הנכון, מריץ בשבילכם את הסימולטור
+      ואת הלוח, ונותן רמזים, אף פעם לא את התשובה.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 1 why -->
+<section class="ch" id="why" data-en="Why simulate" data-he="למה סימולציה">
+  <div class="wrap">
+    <h2><span class="ch-num">1</span><span lang="en">Why test on the computer first?</span><span lang="he">למה לבדוק קודם על המחשב?</span></h2>
+    <div class="grid2">
+      <div class="card">
+        <h3><span lang="en">🟢 On the board you see what you try</span><span lang="he">🟢 על הלוח רואים רק את מה שניסיתם</span></h3>
+        <p class="muted" lang="en">Only the switch positions you happen to flip. Only outputs you can see: an LED, a digit.
+          And every change costs a compile and a load.</p>
+        <p class="muted" lang="he">רק את מצבי המתגים שבמקרה הזזתם. רק יציאות שאפשר לראות: נורה, ספרה.
+          וכל שינוי עולה בקימפול ובטעינה.</p>
+      </div>
+      <div class="card">
+        <h3><span lang="en">💻 In the simulator you see everything</span><span lang="he">💻 בסימולטור רואים הכול</span></h3>
+        <p class="muted" lang="en">Every input combination, automatically. Every signal at every moment, as a waveform.
+          A program checks the answers and says <b>PASS</b> or <b>FAIL</b>.</p>
+        <p class="muted" lang="he">כל צירוף של כניסות, אוטומטית. כל אות בכל רגע, כגרף גלים.
+          תוכנה בודקת את התשובות ואומרת <b>PASS</b> או <b>FAIL</b>.</p>
+      </div>
+    </div>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">A testbench wraps the design</span><span lang="he">ה-testbench עוטף את התכנון</span></div>
+      <svg viewBox="0 0 760 230" role="img" aria-label="A testbench drives armed, door and window into door_alarm and checks alarm">
+        <rect x="10" y="10" width="740" height="210" rx="16" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="8 6"/>
+        <text x="30" y="40" class="ctxt" fill="var(--accent)">testbench (simulator only)</text>
+        <rect x="290" y="70" width="190" height="120" rx="12" class="gate"/>
+        <text x="385" y="125" text-anchor="middle" class="ctxt">door_alarm</text>
+        <text x="385" y="148" text-anchor="middle" class="cval">design under test</text>
+        <g class="flow">
+          <path class="wire on" d="M120 95 H290"/><path class="wire on" d="M120 130 H290"/><path class="wire on" d="M120 165 H290"/>
+          <text x="40" y="100" class="cval on">armed</text><text x="40" y="135" class="cval on">door</text><text x="40" y="170" class="cval on">window</text>
+          <path class="wire on" d="M480 130 H600"/><text x="510" y="120" class="cval on">alarm</text>
+          <circle r="5" fill="var(--accent)"><animateMotion dur="2.4s" repeatCount="indefinite" path="M120 95 H290"/></circle>
+          <circle r="5" fill="var(--accent)"><animateMotion dur="2.4s" begin=".5s" repeatCount="indefinite" path="M120 130 H290"/></circle>
+          <circle r="5" fill="var(--accent)"><animateMotion dur="2.4s" begin="1s" repeatCount="indefinite" path="M120 165 H290"/></circle>
+          <circle r="5" fill="var(--warm)"><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M480 130 H600"/></circle>
+        </g>
+        <rect x="600" y="105" width="130" height="50" rx="10" fill="var(--good-soft)" stroke="var(--good)" stroke-width="2"/>
+        <text x="665" y="136" text-anchor="middle" class="ctxt" fill="var(--good)">PASS / FAIL</text>
+      </svg>
+    </div>
+    <p class="say" lang="en">Simulate first, then build. A bug found in simulation costs seconds; on a chip in a product, it can cost a recall.</p>
+    <p class="say" lang="he">קודם סימולציה, אחר כך בנייה. באג שנמצא בסימולציה עולה שניות; בשבב שכבר במוצר, הוא יכול לעלות ריקול.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 2 rule -->
+<section class="ch" id="rule" data-en="The rule" data-he="הכלל">
+  <div class="wrap">
+    <h2><span class="ch-num">2</span><span lang="en">What the alarm must do</span><span lang="he">מה האזעקה צריכה לעשות</span></h2>
+    <p class="say" lang="en">The alarm sounds when the system is <b>armed</b> AND the <b>door</b> OR the <b>window</b> is open.</p>
+    <p class="say" lang="he">האזעקה מצפצפת כשהמערכת <b>דרוכה</b> וגם <b>הדלת</b> או <b>החלון</b> פתוחים.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">Try it: flip the three switches</span><span lang="he">נסו: הזיזו את שלושת המתגים</span></div>
+      <div class="house-wrap">
+        <div>
+          <svg viewBox="0 0 420 300" id="house" role="img" aria-label="A house with a door, a window and an alarm siren">
+            <g class="waves"><path d="M262 40 q14 -14 0 -28"/><path d="M276 48 q26 -26 0 -52"/><path d="M158 40 q-14 -14 0 -28"/><path d="M144 48 q-26 -26 0 -52"/></g>
+            <rect x="196" y="18" width="28" height="22" rx="8" class="siren"/>
+            <path d="M40 140 L210 40 L380 140 Z" class="h-roof"/>
+            <rect x="62" y="140" width="296" height="146" class="h-wall"/>
+            <rect x="96" y="176" width="78" height="110" fill="#3b2a1d" stroke="var(--ink)" stroke-width="3"/>
+            <rect x="96" y="176" width="78" height="110" class="h-door"/>
+            <circle cx="162" cy="234" r="4" fill="var(--ink)"/>
+            <rect x="232" y="180" width="96" height="70" class="h-frame"/>
+            <rect x="232" y="180" width="48" height="70" class="h-pane l"/>
+            <rect x="280" y="180" width="48" height="70" class="h-pane r"/>
+            <rect x="196" y="190" width="24" height="34" rx="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/>
+            <circle cx="208" cy="202" r="5" class="panel-led"/>
+          </svg>
+        </div>
+        <div>
+          <div class="row" style="justify-content:center">
+            <button type="button" class="sw" data-house="armed" aria-pressed="false"><span class="lever"></span><span class="lab"><span lang="en">armed</span><span lang="he">דרוכה</span></span><span class="val">armed = 0</span></button>
+            <button type="button" class="sw" data-house="door" aria-pressed="false"><span class="lever"></span><span class="lab"><span lang="en">door open</span><span lang="he">דלת פתוחה</span></span><span class="val">door = 0</span></button>
+            <button type="button" class="sw" data-house="window" aria-pressed="false"><span class="lever"></span><span class="lab"><span lang="en">window open</span><span lang="he">חלון פתוח</span></span><span class="val">window = 0</span></button>
+          </div>
+          <table class="tt" id="tt-rule" aria-label="Truth table of the door alarm">
+            <thead><tr><th>armed</th><th>door</th><th>window</th><th>alarm</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p lang="en">Three inputs, each 0 or 1: 2 × 2 × 2 = <b>8 combinations</b>. This table is the whole truth about the alarm:
+      any correct design gives exactly this column. In logic: <code>alarm = armed AND (door OR window)</code>.</p>
+    <p lang="he">שלוש כניסות, כל אחת 0 או 1: 2 × 2 × 2 = <b>8 צירופים</b>. הטבלה הזאת היא כל האמת על האזעקה:
+      כל תכנון נכון נותן בדיוק את העמודה הזאת. בלוגיקה: <code>alarm = armed AND (door OR window)</code>.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 3 code -->
+<section class="ch" id="code" data-en="Read the code" data-he="קוראים קוד">
+  <div class="wrap">
+    <h2><span class="ch-num">3</span><span lang="en">Read the design, and its test</span><span lang="he">קוראים את התכנון ואת הבדיקה שלו</span></h2>
+    <p lang="en">This is the whole design. <code>&amp;</code> is AND, <code>|</code> is OR. The <code>assign</code> line says how the output is
+      computed from the inputs, all the time.</p>
+    <p lang="he">זה כל התכנון. <code>&amp;</code> זה AND, ו-<code>|</code> זה OR. שורת ה-<code>assign</code> אומרת איך היציאה
+      מחושבת מהכניסות, כל הזמן.</p>
+<pre class="code"><span class="k">module</span> door_alarm (
+    <span class="k">input</span>  logic armed,
+    <span class="k">input</span>  logic door,
+    <span class="k">input</span>  logic window,
+    <span class="k">output</span> logic alarm
+);
+    <span class="hl"><span class="k">assign</span> alarm = armed &amp; door | window;</span>
+<span class="k">endmodule</span></pre>
+    <p class="say" lang="en">Does the assign line look right to you? Keep your answer. In a minute, the simulator will tell you.</p>
+    <p class="say" lang="he">שורת ה-assign נראית לכם נכונה? תזכרו את התשובה. בעוד דקה הסימולטור יגיד לכם.</p>
+    <h3><span lang="en">The testbench: a module that tests a module</span><span lang="he">ה-testbench: מודול שבודק מודול</span></h3>
+    <p lang="en">It never goes into the chip; only the simulator runs it. It plugs wires into a copy of the design, then goes
+      through a list of cases: set the inputs, wait 10 ns, compare the output with what it should be.</p>
+    <p lang="he">הוא אף פעם לא נכנס לשבב; רק הסימולטור מריץ אותו. הוא מחבר חוטים לעותק של התכנון, ואז עובר
+      על רשימת מקרים: קובע את הכניסות, מחכה 10 ננו-שניות, ומשווה את היציאה למה שהיא אמורה להיות.</p>
+<pre class="code"><span class="c">//     armed door window  expected alarm</span>
+check(0,    0,   0,      0);   <span class="c">// off, all closed: quiet</span>
+check(0,    0,   1,      0);   <span class="c">// off, window open: quiet (the system is off)</span>
+check(0,    1,   0,      0);   <span class="c">// off, door open: quiet</span>
+check(1,    0,   0,      0);   <span class="c">// on, all closed: quiet</span>
+check(1,    0,   1,      1);   <span class="c">// on, window open: ALARM</span>
+check(1,    1,   0,      1);   <span class="c">// on, door open: ALARM</span>
+<span class="c">// (two more cases go here)</span></pre>
+    <div class="vscode">
+      <div class="vscode-head">⌨️ <span lang="en">Now in VS Code</span><span lang="he">עכשיו ב-VS Code</span></div>
+      <div class="vscode-body">
+        <p><span lang="en">Say to the chat:</span><span lang="he">אמרו לצ'אט:</span> <span class="tell"><span lang="en">open my door alarm</span><span lang="he">פתח את אזעקת הדלת שלי</span></span></p>
+        <ol lang="en">
+          <li>The chat copies the lesson's files into your own folder and opens <code>src/door_alarm.sv</code> and <code>sim/tb_door_alarm.sv</code>.</li>
+          <li>Look at them in the editor. <code>src/</code> is what goes into the chip; <code>sim/</code> is what only the simulator runs.</li>
+          <li>The chat asks you what one <code>check(...)</code> line tests. Answer in your own words.</li>
+        </ol>
+        <ol lang="he">
+          <li>הצ'אט מעתיק את קבצי השיעור לתיקייה שלכם ופותח את <code>src/door_alarm.sv</code> ואת <code>sim/tb_door_alarm.sv</code>.</li>
+          <li>הסתכלו עליהם בעורך. <code>src/</code> זה מה שנכנס לשבב; <code>sim/</code> זה מה שרק הסימולטור מריץ.</li>
+          <li>הצ'אט ישאל מה בודקת שורת <code>check(...)</code> אחת. ענו במילים שלכם.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 4 run -->
+<section class="ch" id="run" data-en="Run the test" data-he="מריצים בדיקה">
+  <div class="wrap">
+    <h2><span class="ch-num">4</span><span lang="en">Run the test</span><span lang="he">מריצים את הבדיקה</span></h2>
+    <div class="vscode">
+      <div class="vscode-head">⌨️ <span lang="en">Now in VS Code</span><span lang="he">עכשיו ב-VS Code</span></div>
+      <div class="vscode-body">
+        <p><span lang="en">Say to the chat:</span><span lang="he">אמרו לצ'אט:</span> <span class="tell"><span lang="en">run my test</span><span lang="he">הרץ את הבדיקה שלי</span></span></p>
+        <p class="muted" lang="en">The chat runs ModelSim, the simulator that came with Quartus. It compiles your two files and runs the
+          testbench, in a few seconds, with no window.</p>
+        <p class="muted" lang="he">הצ'אט מריץ את ModelSim, הסימולטור שהגיע עם Quartus. הוא מקמפל את שני הקבצים שלכם ומריץ את
+          ה-testbench, תוך שניות, בלי שום חלון.</p>
+      </div>
+    </div>
+    <p lang="en">This is what will come back:</p>
+    <p lang="he">זה מה שיחזור:</p>
+    <div class="term" id="term-run"></div>
+    <button type="button" class="btn ghost" id="replay-run"><span lang="en">▶ Play it again</span><span lang="he">▶ להריץ שוב</span></button>
+    <p class="say" lang="en">The test found a bug. What does the WRONG line say, in plain words? Tell the chat.</p>
+    <p class="say" lang="he">הבדיקה מצאה באג. מה אומרת השורה WRONG, במילים פשוטות? ספרו לצ'אט.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 5 wave -->
+<section class="ch" id="wave" data-en="The waveform" data-he="גרף הגלים">
+  <div class="wrap">
+    <h2><span class="ch-num">5</span><span lang="en">See it happen: the waveform</span><span lang="he">רואים את זה קורה: גרף הגלים</span></h2>
+    <p lang="en">A waveform shows every signal over time. A high line is 1, a low line is 0. Time runs to the right; every 10 ns the
+      testbench sets new inputs. <b>Drag the yellow cursor</b> and find the moment where <code>alarm</code> is 1 while <code>armed</code> is 0.</p>
+    <p lang="he">גרף גלים מראה כל אות לאורך הזמן. קו גבוה זה 1, קו נמוך זה 0. הזמן רץ ימינה; כל 10 ננו-שניות
+      ה-testbench קובע כניסות חדשות. <b>גררו את הסמן הצהוב</b> ומצאו את הרגע שבו <code>alarm</code> הוא 1 בזמן ש-<code>armed</code> הוא 0.</p>
+    <div class="widget wave">
+      <div class="widget-title"><span lang="en">The waveform of your test</span><span lang="he">גרף הגלים של הבדיקה שלכם</span></div>
+      <svg id="wave" viewBox="0 0 860 300" role="img" aria-label="Waveform of armed, door, window, alarm and errors from 0 to 60 ns, with a draggable cursor"></svg>
+      <div class="found" id="found"><span lang="en">🎯 Found it! The alarm sounds with the system off. Tell the chat the time you found.</span><span lang="he">🎯 מצאתם! האזעקה מצפצפת כשהמערכת כבויה. ספרו לצ'אט את הזמן שמצאתם.</span></div>
+    </div>
+    <div class="vscode">
+      <div class="vscode-head">⌨️ <span lang="en">Now in VS Code</span><span lang="he">עכשיו ב-VS Code</span></div>
+      <div class="vscode-body">
+        <p><span lang="en">Say to the chat:</span><span lang="he">אמרו לצ'אט:</span> <span class="tell"><span lang="en">show me the waveform</span><span lang="he">תראה לי את גרף הגלים</span></span></p>
+        <p class="muted" lang="en">The chat opens the real one: ModelSim's wave window, the only tool window in this course. Click in it to place
+          the cursor; the values at the cursor appear on the left. Find the same moment there, and tell the chat the time.</p>
+        <p class="muted" lang="he">הצ'אט פותח את האמיתי: חלון הגלים של ModelSim, חלון הכלי היחיד בקורס הזה. לחצו בתוכו כדי להציב
+          את הסמן; הערכים שבסמן מופיעים משמאל. מצאו שם את אותו רגע, וספרו לצ'אט את הזמן.</p>
+        <img class="shot" src="media/wave_bug.png" alt="ModelSim's wave window: alarm is high between 10 and 20 ns while armed is low">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 6 bug -->
+<section class="ch" id="bug" data-en="Why it's wrong" data-he="למה זה שגוי">
+  <div class="wrap">
+    <h2><span class="ch-num">6</span><span lang="en">Why? Some operators go first</span><span lang="he">למה? יש פעולות שקודמות</span></h2>
+    <p lang="en">In math, × goes before +. Verilog has the same kind of rule. Pick an expression and see which part is done first:</p>
+    <p lang="he">במתמטיקה, × קודם ל-+. ב-Verilog יש כלל מאותו סוג. בחרו ביטוי וראו איזה חלק מחושב ראשון:</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">What goes first?</span><span lang="he">מה קודם?</span></div>
+      <div class="seg" role="group" id="prec-pick" style="margin-bottom:8px">
+        <button type="button" data-prec="math" aria-pressed="true">2 × 3 + 4</button>
+        <button type="button" data-prec="verilog" aria-pressed="false">armed &amp; door | window</button>
+      </div>
+      <div class="prec" id="prec-show"></div>
+      <p class="muted" id="prec-note" style="text-align:center"></p>
+    </div>
+    <p lang="en">So the design computes <code>(armed &amp; door) | window</code>. Flip the switches and compare it with the rule:</p>
+    <p lang="he">אז התכנון מחשב <code>(armed &amp; door) | window</code>. הזיזו את המתגים והשוו לכלל:</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">What was written vs. what the rule says</span><span lang="he">מה נכתב מול מה שהכלל אומר</span></div>
+      <div class="row" style="justify-content:center; margin-bottom:10px">
+        <button type="button" class="sw" data-cmp="armed" aria-pressed="false"><span class="lever"></span><span class="lab">armed</span><span class="val">0</span></button>
+        <button type="button" class="sw" data-cmp="door" aria-pressed="false"><span class="lever"></span><span class="lab">door</span><span class="val">0</span></button>
+        <button type="button" class="sw" data-cmp="window" aria-pressed="false"><span class="lever"></span><span class="lab">window</span><span class="val">0</span></button>
+      </div>
+      <div class="grid2">
+        <div class="card bad" style="text-align:center">
+          <h3><span lang="en">What was written</span><span lang="he">מה שנכתב</span></h3>
+          <svg viewBox="0 0 330 150" aria-hidden="true">
+            <path class="wire" id="w-a" d="M10 30 H90"/><path class="wire" id="w-d" d="M10 70 H90"/><path class="wire" id="w-w" d="M10 120 H200"/>
+            <path class="gate" d="M90 15 h30 a35 35 0 0 1 0 70 h-30 z"/><text x="112" y="55" class="ctxt" text-anchor="middle">AND</text>
+            <path class="wire" id="w-and" d="M155 50 H190 V75 H200"/>
+            <path class="gate" d="M195 60 q40 0 70 37 q-30 37 -70 37 q18 -37 0 -74 z"/><text x="230" y="102" class="ctxt" text-anchor="middle">OR</text>
+            <path class="wire" id="w-out1" d="M265 97 H320"/>
+            <text x="12" y="24" class="cval" id="t-a1">armed</text><text x="12" y="64" class="cval" id="t-d1">door</text><text x="12" y="114" class="cval" id="t-w1">window</text>
+          </svg>
+          <div class="lamp" id="lamp-wrong"><i></i><span>alarm</span></div>
+        </div>
+        <div class="card good" style="text-align:center">
+          <h3><span lang="en">What the rule says</span><span lang="he">מה שהכלל אומר</span></h3>
+          <svg viewBox="0 0 330 150" aria-hidden="true">
+            <path class="wire" id="r-d" d="M10 30 H90"/><path class="wire" id="r-w" d="M10 70 H90"/><path class="wire" id="r-a" d="M10 120 H200"/>
+            <path class="gate" d="M85 15 q40 0 70 35 q-30 35 -70 35 q18 -35 0 -70 z"/><text x="118" y="55" class="ctxt" text-anchor="middle">OR</text>
+            <path class="wire" id="r-or" d="M155 50 H190 V75 H200"/>
+            <path class="gate" d="M200 60 h30 a37 37 0 0 1 0 74 h-30 z"/><text x="222" y="102" class="ctxt" text-anchor="middle">AND</text>
+            <path class="wire" id="r-out" d="M267 97 H320"/>
+            <text x="12" y="24" class="cval" id="t-d2">door</text><text x="12" y="64" class="cval" id="t-w2">window</text><text x="12" y="114" class="cval" id="t-a2">armed</text>
+          </svg>
+          <div class="lamp" id="lamp-right"><i></i><span>alarm</span></div>
+        </div>
+      </div>
+      <p class="lab-msg" id="cmp-msg" style="text-align:center"></p>
+    </div>
+    <p class="say" lang="en">The rule needs the OR done first. How do you make something happen first in math? Write that in Verilog.</p>
+    <p class="say" lang="he">הכלל צריך שה-OR יחושב ראשון. איך גורמים למשהו לקרות ראשון במתמטיקה? כתבו את זה ב-Verilog.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 7 fix -->
+<section class="ch" id="fix" data-en="Fix it" data-he="מתקנים">
+  <div class="wrap">
+    <h2><span class="ch-num">7</span><span lang="en">Fix it, and test again</span><span lang="he">מתקנים ובודקים שוב</span></h2>
+    <div class="vscode">
+      <div class="vscode-head">⌨️ <span lang="en">Now in VS Code: your code</span><span lang="he">עכשיו ב-VS Code: הקוד שלכם</span></div>
+      <div class="vscode-body">
+        <ol lang="en">
+          <li>In <code>src/door_alarm.sv</code>, change the <code>assign</code> line yourself. It is one small change. Save (Ctrl+S).</li>
+          <li>Say to the chat: <span class="tell">run my test again</span></li>
+          <li>Six <code>ok</code> lines and <b>PASS</b>? Then the chat runs its own check: all 8 combinations of the truth table.</li>
+        </ol>
+        <ol lang="he">
+          <li>ב-<code>src/door_alarm.sv</code>, שנו בעצמכם את שורת ה-<code>assign</code>. זה שינוי קטן אחד. שמרו (Ctrl+S).</li>
+          <li>אמרו לצ'אט: <span class="tell">הרץ את הבדיקה שוב</span></li>
+          <li>שש שורות <code>ok</code> ו-<b>PASS</b>? אז הצ'אט מריץ בדיקה משלו: כל 8 הצירופים של טבלת האמת.</li>
+        </ol>
+        <p class="muted" lang="en">Stuck? Ask the chat for a hint. It will give you one, a question at a time, but it will not write the line for you.</p>
+        <p class="muted" lang="he">נתקעתם? בקשו מהצ'אט רמז. הוא ייתן, שאלה אחת בכל פעם, אבל לא יכתוב את השורה בשבילכם.</p>
+      </div>
+    </div>
+    <p lang="en">When it is right, the test says:</p>
+    <p lang="he">כשזה נכון, הבדיקה אומרת:</p>
+<div class="term"><span class="ok">ok    armed=0 door=0 window=0  -&gt;  alarm=0</span>
+<span class="ok">ok    armed=0 door=0 window=1  -&gt;  alarm=0</span>
+<span class="dim">...</span>
+<span class="ok">PASS: door_alarm passed every test case</span></div>
+  </div>
+</section>
+
+<!-- ============================================================ 8 loop -->
+<section class="ch" id="loop" data-en="The loop" data-he="הלולאה">
+  <div class="wrap">
+    <h2><span class="ch-num">8</span><span lang="en">The loop you will use in every lesson</span><span lang="he">הלולאה שתשתמשו בה בכל שיעור</span></h2>
+    <div class="loop">
+      <div><span class="who"><span lang="en">you</span><span lang="he">אתם</span></span><b><span lang="en">Write</span><span lang="he">כותבים</span></b><span lang="en">the design and its test, in VS Code</span><span lang="he">את התכנון ואת הבדיקה שלו, ב-VS Code</span></div>
+      <div><span class="who"><span lang="en">the chat</span><span lang="he">הצ'אט</span></span><b><span lang="en">Simulate</span><span lang="he">סימולציה</span></b><span lang="en">PASS, or a WRONG line and a waveform</span><span lang="he">PASS, או שורת WRONG וגרף גלים</span></div>
+      <div><span class="who"><span lang="en">the chat</span><span lang="he">הצ'אט</span></span><b><span lang="en">Build and load</span><span lang="he">בנייה וטעינה</span></b><span lang="en">Quartus compiles it; it goes into the board</span><span lang="he">Quartus מקמפל; זה נכנס ללוח</span></div>
+      <div><span class="who"><span lang="en">you</span><span lang="he">אתם</span></span><b><span lang="en">Try it</span><span lang="he">מנסים</span></b><span lang="en">on the board, with your own hands</span><span lang="he">על הלוח, בידיים שלכם</span></div>
+    </div>
+    <p lang="en">How does the chat know which files to simulate? The testbench says so in one comment line at its top:
+      <code>// sim-sources: ../src/door_alarm.sv</code>. And which pins? The top module uses the board's own names:
+      <code>SW</code> are the switches, <code>LEDR</code> the red LEDs. Use those names and the build finds every pin.</p>
+    <p lang="he">איך הצ'אט יודע אילו קבצים להריץ? ה-testbench אומר לו, בשורת הערה אחת בראשו:
+      <code>// sim-sources: ../src/door_alarm.sv</code>. ואילו פינים? מודול העל משתמש בשמות של הלוח עצמו:
+      <code>SW</code> הם המתגים, <code>LEDR</code> הנורות האדומות. משתמשים בשמות האלה, והבנייה מוצאת כל פין לבד.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 9 twist -->
+<section class="ch" id="twist" data-en="Is the test good?" data-he="הבדיקה טובה?">
+  <div class="wrap">
+    <h2><span class="ch-num">9</span><span lang="en">PASS. But is the test good enough?</span><span lang="he">PASS. אבל האם הבדיקה מספיק טובה?</span></h2>
+    <p lang="en">The chat has two more door alarms, each with a different hidden mistake. Your test is a list of cases. Run it on
+      all four designs and look at what it says. Then try ticking other cases.</p>
+    <p lang="he">לצ'אט יש עוד שתי אזעקות דלת, בכל אחת טעות חבויה אחרת. הבדיקה שלכם היא רשימה של מקרים. הריצו אותה על
+      ארבעת התכנונים ותראו מה היא אומרת. אחר כך נסו לסמן מקרים אחרים.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">The test lab</span><span lang="he">מעבדת הבדיקות</span></div>
+      <div class="lab-grid">
+        <div>
+          <p class="muted" style="margin-top:0"><span lang="en">Your test cases (armed, door, window):</span><span lang="he">מקרי הבדיקה שלכם (armed, door, window):</span></p>
+          <div class="cases" id="cases"></div>
+        </div>
+        <div>
+          <div class="designs" id="designs"></div>
+          <div style="margin-top:14px"><button type="button" class="btn" id="run-lab"><span lang="en">▶ Run the test on all four</span><span lang="he">▶ הריצו את הבדיקה על כל הארבעה</span></button></div>
+        </div>
+      </div>
+      <p class="lab-msg" id="lab-msg"></p>
+    </div>
+    <p class="say" lang="en">A test only checks the cases in its list. A mistake that hides in a case nobody wrote down goes straight through.</p>
+    <p class="say" lang="he">בדיקה בודקת רק את המקרים שברשימה שלה. טעות שמתחבאת במקרה שאף אחד לא כתב עוברת ישר.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 10 cases -->
+<section class="ch" id="cases-ch" data-en="Two more cases" data-he="עוד שני מקרים">
+  <div class="wrap">
+    <h2><span class="ch-num">10</span><span lang="en">Make the test catch them</span><span lang="he">גורמים לבדיקה לתפוס אותם</span></h2>
+    <div class="vscode">
+      <div class="vscode-head">⌨️ <span lang="en">Now in VS Code: your code</span><span lang="he">עכשיו ב-VS Code: הקוד שלכם</span></div>
+      <div class="vscode-body">
+        <ol lang="en">
+          <li>Say to the chat: <span class="tell">check my testbench</span>. It runs your test on the four designs, for real, in ModelSim.</li>
+          <li>In <code>sim/tb_door_alarm.sv</code>, where it says <code>// (two more cases go here)</code>, write the two missing cases
+            in the same pattern: <code>check(armed, door, window, expected);</code>. Take them from the truth table in chapter 2.</li>
+          <li>Save, and say <span class="tell">check my testbench</span> again. Done when it says PASS on the right designs and FAIL on both wrong ones.</li>
+        </ol>
+        <ol lang="he">
+          <li>אמרו לצ'אט: <span class="tell">בדוק את ה-testbench שלי</span>. הוא מריץ את הבדיקה שלכם על ארבעת התכנונים, באמת, ב-ModelSim.</li>
+          <li>ב-<code>sim/tb_door_alarm.sv</code>, איפה שכתוב <code>// (two more cases go here)</code>, כתבו את שני המקרים החסרים
+            באותה תבנית: <code>check(armed, door, window, expected);</code>. קחו אותם מטבלת האמת בפרק 2.</li>
+          <li>שמרו, ואמרו שוב <span class="tell">בדוק את ה-testbench שלי</span>. סיימתם כשהיא אומרת PASS על התכנונים הנכונים ו-FAIL על שני השגויים.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 11 board -->
+<section class="ch" id="board" data-en="On the board" data-he="על הלוח">
+  <div class="wrap">
+    <h2><span class="ch-num">11</span><span lang="en">Now prove it on the board</span><span lang="he">עכשיו מוכיחים את זה על הלוח</span></h2>
+    <div class="vscode">
+      <div class="vscode-head">⌨️ <span lang="en">Now in VS Code</span><span lang="he">עכשיו ב-VS Code</span></div>
+      <div class="vscode-body">
+        <p><span lang="en">Say to the chat:</span><span lang="he">אמרו לצ'אט:</span> <span class="tell"><span lang="en">put it on the board</span><span lang="he">תעלה את זה ללוח</span></span></p>
+        <p class="muted" lang="en">Quartus compiles <code>alarm_top</code> (about 30 seconds, no window) and the chat loads it over the USB cable.</p>
+        <p class="muted" lang="he">Quartus מקמפל את <code>alarm_top</code> (כ-30 שניות, בלי חלון) והצ'אט טוען אותו דרך כבל ה-USB.</p>
+      </div>
+    </div>
+    <p lang="en">On the real board: <b>SW2</b> is armed, <b>SW1</b> the door, <b>SW0</b> the window, and the red <b>LEDR0</b> is the alarm.
+      Practice here first: the bug case is SW0 up with SW2 down. The LED must stay off.</p>
+    <p lang="he">על הלוח האמיתי: <b>SW2</b> זה "דרוכה", <b>SW1</b> הדלת, <b>SW0</b> החלון, והנורה האדומה <b>LEDR0</b> היא האזעקה.
+      תתרגלו כאן קודם: מקרה הבאג הוא SW0 למעלה ו-SW2 למטה. הנורה חייבת להישאר כבויה.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">Your board, after the fix</span><span lang="he">הלוח שלכם, אחרי התיקון</span></div>
+      <div class="board">
+        <button type="button" class="sw" data-board="2" aria-pressed="false"><span class="lever"></span><span class="lab">SW2</span><span class="val"><span lang="en">armed</span><span lang="he">דרוכה</span></span></button>
+        <button type="button" class="sw" data-board="1" aria-pressed="false"><span class="lever"></span><span class="lab">SW1</span><span class="val"><span lang="en">door</span><span lang="he">דלת</span></span></button>
+        <button type="button" class="sw" data-board="0" aria-pressed="false"><span class="lever"></span><span class="lab">SW0</span><span class="val"><span lang="en">window</span><span lang="he">חלון</span></span></button>
+        <div class="led" id="ledr0"><i></i>LEDR0</div>
+      </div>
+    </div>
+    <p class="say" lang="en">The board agrees with the simulation, because the simulation already tried every case. That is the whole point.</p>
+    <p class="say" lang="he">הלוח מסכים עם הסימולציה, כי הסימולציה כבר ניסתה כל מקרה. זו כל הנקודה.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 12 quiz -->
+<section class="ch" id="quiz" data-en="Two questions" data-he="שתי שאלות">
+  <div class="wrap">
+    <h2><span class="ch-num">12</span><span lang="en">Two questions, in the chat</span><span lang="he">שתי שאלות, בצ'אט</span></h2>
+    <p lang="en">Say <span class="tell">quiz me</span>, and answer in your own words. The chat may give you a hint first.</p>
+    <p lang="he">אמרו <span class="tell">תבחן אותי</span>, וענו במילים שלכם. הצ'אט עשוי לתת רמז קודם.</p>
+    <ol class="quiz" lang="en">
+      <li>We have a real board. Why simulate at all?</li>
+      <li>Your first test said PASS on designs that were wrong. How can that happen, and what did you do about it?</li>
+    </ol>
+    <ol class="quiz" lang="he">
+      <li>יש לנו לוח אמיתי. למה בכלל לעשות סימולציה?</li>
+      <li>הבדיקה הראשונה שלכם אמרה PASS על תכנונים שגויים. איך זה יכול לקרות, ומה עשיתם בנידון?</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ done -->
+<section class="ch" id="done" data-en="Done" data-he="סיום">
+  <div class="wrap">
+    <h2><span lang="en">🎉 The end of lesson 5</span><span lang="he">🎉 סוף שיעור 5</span></h2>
+    <p lang="en">You found a bug before the chip did, fixed it yourself, and taught the test to catch mistakes.</p>
+    <p lang="he">מצאתם באג לפני שהשבב מצא אותו, תיקנתם אותו בעצמכם, ולימדתם את הבדיקה לתפוס טעויות.</p>
+    <h3><span lang="en">What you learned</span><span lang="he">מה למדתם</span></h3>
+    <ul class="learned" lang="en">
+      <li>A <b>testbench</b> is a module that drives your design's inputs and checks its outputs; only the simulator runs it.</li>
+      <li><b>The loop:</b> write in VS Code, simulate, build and load, try it on the board.</li>
+      <li><b>Operators have an order:</b> <code>&amp;</code> before <code>|</code>. Parentheses say what you mean.</li>
+      <li><b>A PASS is only as good as the test cases.</b> Cover every case that matters.</li>
+    </ul>
+    <ul class="learned" lang="he">
+      <li><b>testbench</b> הוא מודול שמזין את הכניסות של התכנון ובודק את היציאות; רק הסימולטור מריץ אותו.</li>
+      <li><b>הלולאה:</b> כותבים ב-VS Code, סימולציה, בנייה וטעינה, מנסים על הלוח.</li>
+      <li><b>לפעולות יש סדר:</b> <code>&amp;</code> לפני <code>|</code>. סוגריים אומרים מה אתם מתכוונים.</li>
+      <li><b>PASS שווה בדיוק כמו מקרי הבדיקה שמאחוריו.</b> צריך לכסות כל מקרה שחשוב.</li>
+    </ul>
+    <p class="say" lang="en">Next: Part 1, Boolean logic. Ask the chat <b>what now?</b></p>
+    <p class="say" lang="he">הבא בתור: חלק 1, לוגיקה בוליאנית. שאלו את הצ'אט <b>מה עכשיו?</b></p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span lang="en">DE10-Lite FPGA BKM · the course · lesson 5.</span><span lang="he">DE10-Lite FPGA BKM · הקורס · שיעור 5.</span>
+    <button type="button" class="reset" id="reset"><span lang="en">Reset this page's progress</span><span lang="he">איפוס ההתקדמות בדף</span></button>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "de10-course-lesson5";
+  var state = { lang: null, seen: {} };
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "{}"); state.lang = s.lang || null; state.seen = s.seen || {}; } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function svgEl(tag, attrs, text) {
+    var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function he() { return document.documentElement.getAttribute("data-lang") === "he"; }
+
+  /* ---------- language ---------- */
+  function setLang(lang) {
+    var root = document.documentElement;
+    root.setAttribute("data-lang", lang);
+    root.setAttribute("lang", lang);
+    root.setAttribute("dir", lang === "he" ? "rtl" : "ltr");
+    $$("[data-set-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-set-lang") === lang)); });
+    state.lang = lang; save();
+    buildRail(); precShow(); compare(); labMessage(); playRun(true);
+  }
+  $$("[data-set-lang]").forEach(function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-set-lang")); }); });
+
+  /* ---------- chapter rail and progress ---------- */
+  var chapters = $$("main > section[id]");
+  function buildRail() {
+    var rail = $("#rail"); rail.innerHTML = "";
+    chapters.forEach(function (c) {
+      var li = document.createElement("li"), a = document.createElement("a");
+      a.href = "#" + c.id; a.textContent = c.getAttribute(he() ? "data-he" : "data-en");
+      if (state.seen[c.id]) a.className = "seen";
+      li.appendChild(a); rail.appendChild(li);
+    });
+    markHere();
+  }
+  function markHere() {
+    var y = window.scrollY + 120, here = chapters[0];
+    chapters.forEach(function (c) { if (c.offsetTop <= y) here = c; });
+    if (!state.seen[here.id]) { state.seen[here.id] = 1; save(); }
+    $$("#rail a").forEach(function (a) {
+      var id = a.getAttribute("href").slice(1);
+      a.classList.toggle("here", id === here.id);
+      a.classList.toggle("seen", !!state.seen[id]);
+    });
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    $("#bar").style.width = (max > 0 ? Math.min(100, 100 * window.scrollY / max) : 0) + "%";
+  }
+  window.addEventListener("scroll", function () { window.requestAnimationFrame(markHere); }, { passive: true });
+
+  /* ---------- the house and its truth table ---------- */
+  function rule(a, d, w) { return a & (d | w); }
+  function written(a, d, w) { return (a & d) | w; }
+  var house = { armed: 0, door: 0, window: 0 };
+  var ttBody = $("#tt-rule tbody");
+  for (var i = 0; i < 8; i++) {
+    var a = i >> 2 & 1, d = i >> 1 & 1, w = i & 1, tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + a + "</td><td>" + d + "</td><td>" + w + "</td><td class='out'>" + rule(a, d, w) + "</td>";
+    tr.setAttribute("data-row", i); ttBody.appendChild(tr);
+  }
+  function drawHouse() {
+    var svg = $("#house"), on = rule(house.armed, house.door, house.window);
+    svg.classList.toggle("open", !!house.door); svg.classList.toggle("wopen", !!house.window);
+    svg.classList.toggle("armed", !!house.armed); svg.classList.toggle("ringing", !!on);
+    var row = house.armed * 4 + house.door * 2 + house.window;
+    $$("tr", ttBody).forEach(function (r) { r.classList.toggle("cur", +r.getAttribute("data-row") === row); });
+  }
+  $$("[data-house]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var k = b.getAttribute("data-house"); house[k] ^= 1;
+      b.setAttribute("aria-pressed", String(!!house[k])); $(".val", b).textContent = k + " = " + house[k]; drawHouse();
+    });
+  });
+  drawHouse();
+
+  /* ---------- the test run, typed out ---------- */
+  var CASES = [[0,0,0,0],[0,0,1,0],[0,1,0,0],[1,0,0,0],[1,0,1,1],[1,1,0,1]];
+  var runTimer = null;
+  function playRun(instant) {
+    var term = $("#term-run"); if (!term) return;
+    clearTimeout(runTimer); term.innerHTML = "";
+    var lines = CASES.map(function (c) {
+      var got = written(c[0], c[1], c[2]), ok = got === c[3];
+      return (ok ? "<span class='ok'>ok   " : "<span class='bad'>WRONG") + " armed=" + c[0] + " door=" + c[1] + " window=" + c[2] +
+        "  -&gt;  alarm=" + got + (ok ? "" : ", expected " + c[3]) + "</span>";
+    });
+    lines.push("<span class='bad'>FAIL: 1 test case(s) wrong</span>");
+    var n = instant ? lines.length : 0;
+    (function step() {
+      term.innerHTML = lines.slice(0, n).join("\n");
+      if (n++ < lines.length) runTimer = setTimeout(step, 280);
+    })();
+  }
+  $("#replay-run").addEventListener("click", function () { playRun(false); });
+  playRun(true);
+
+  /* ---------- the waveform with a draggable cursor ---------- */
+  var W = { x0: 120, x1: 840, t1: 60, rowH: 46, top: 30 };
+  var wave = $("#wave");
+  var SIGS = [
+    { name: "armed", f: function (c) { return c[0]; } },
+    { name: "door", f: function (c) { return c[1]; } },
+    { name: "window", f: function (c) { return c[2]; } },
+    { name: "alarm", f: function (c) { return written(c[0], c[1], c[2]); }, out: true }
+  ];
+  function tx(t) { return W.x0 + (W.x1 - W.x0) * t / W.t1; }
+  function caseAt(t) { return CASES[Math.min(CASES.length - 1, Math.max(0, Math.floor(t / 10)))]; }
+  function errorsAt(t) { var e = 0; CASES.forEach(function (c, k) { if ((k + 1) * 10 <= t && written(c[0], c[1], c[2]) !== c[3]) e++; }); return e; }
+  var cur, curLab, vals = [];
+  function drawWave() {
+    wave.innerHTML = "";
+    for (var t = 0; t <= W.t1; t += 10) {
+      wave.appendChild(svgEl("line", { x1: tx(t), x2: tx(t), y1: 18, y2: 270, "class": "wv-grid" }));
+      wave.appendChild(svgEl("text", { x: tx(t), y: 290, "text-anchor": "middle", "class": "wv-time" }, t + " ns"));
+    }
+    SIGS.forEach(function (s, r) {
+      var yHi = W.top + r * W.rowH, yLo = yHi + 26, d = "";
+      wave.appendChild(svgEl("text", { x: 8, y: yHi + 19, "class": "wv-name" }, s.name));
+      CASES.forEach(function (c, k) {
+        var y = s.f(c) ? yHi : yLo;
+        d += (k === 0 ? "M" + tx(0) + " " + y : " V" + y) + " H" + tx((k + 1) * 10);
+      });
+      wave.appendChild(svgEl("path", { d: d, "class": "wv-sig" + (s.out ? " out" : "") }));
+      vals[r] = svgEl("text", { x: 84, y: yHi + 19, "class": "wv-val" }, "0"); wave.appendChild(vals[r]);
+    });
+    var yE = W.top + 4 * W.rowH + 2, d2 = "";
+    wave.appendChild(svgEl("text", { x: 8, y: yE + 17, "class": "wv-name" }, "errors"));
+    [0, 20, 60].forEach(function (t0, k, arr) {
+      var t1 = arr[k + 1] === undefined ? W.t1 : arr[k + 1];
+      wave.appendChild(svgEl("path", { d: "M" + (tx(t0) + 3) + " " + yE + " H" + (tx(t1) - 3) + " M" + (tx(t0) + 3) + " " + (yE + 24) + " H" + (tx(t1) - 3) +
+        " M" + tx(t0) + " " + (yE + 12) + " l3 -12 M" + tx(t0) + " " + (yE + 12) + " l3 12", "class": "wv-bus" }));
+      if (t1 > t0) wave.appendChild(svgEl("text", { x: (tx(t0) + tx(t1)) / 2, y: yE + 17, "text-anchor": "middle", "class": "wv-busv" }, String(errorsAt(t0))));
+    });
+    vals[4] = svgEl("text", { x: 84, y: yE + 17, "class": "wv-val" }, "0"); wave.appendChild(vals[4]);
+    cur = svgEl("line", { y1: 18, y2: 272, "class": "wv-cur" }); wave.appendChild(cur);
+    curLab = svgEl("text", { y: 14, "text-anchor": "middle", "class": "wv-curlab" }); wave.appendChild(curLab);
+    moveCursor(45);
+  }
+  function moveCursor(t) {
+    t = Math.max(0, Math.min(W.t1 - 0.01, t));
+    var c = caseAt(t), x = tx(t);
+    cur.setAttribute("x1", x); cur.setAttribute("x2", x);
+    curLab.setAttribute("x", Math.max(W.x0 + 20, Math.min(W.x1 - 20, x))); curLab.textContent = Math.round(t) + " ns";
+    SIGS.forEach(function (s, r) { vals[r].textContent = String(s.f(c)); });
+    vals[4].textContent = String(errorsAt(t));
+    if (c[0] === 0 && written(c[0], c[1], c[2]) === 1) $("#found").classList.add("show");
+  }
+  function pointer(ev) {
+    var r = wave.getBoundingClientRect(), x = (ev.clientX - r.left) * 860 / r.width;
+    moveCursor((x - W.x0) / (W.x1 - W.x0) * W.t1);
+  }
+  var dragging = false;
+  wave.addEventListener("pointerdown", function (ev) { dragging = true; try { wave.setPointerCapture(ev.pointerId); } catch (e) {} pointer(ev); });
+  wave.addEventListener("pointermove", function (ev) { if (dragging) pointer(ev); });
+  wave.addEventListener("pointerup", function () { dragging = false; });
+  drawWave();
+
+  /* ---------- operator precedence ---------- */
+  var prec = "math";
+  function precShow() {
+    var box = $("#prec-show"), note = $("#prec-note");
+    if (prec === "math") {
+      box.innerHTML = "<span class='grp first'>2 × 3</span><span>+ 4</span><span class='eq'>= 6 + 4 = 10</span>";
+      note.textContent = he() ? "× קודם ל-+. לכן 2 × 3 מחושב ראשון." : "× goes before +, so 2 × 3 is done first.";
+    } else {
+      box.innerHTML = "<span class='grp first'>armed &amp; door</span><span>| window</span>";
+      note.textContent = he() ? "& (AND) קודם ל-| (OR), בדיוק כמו ש-× קודם ל-+." : "& (AND) goes before | (OR), just like × before +.";
+    }
+    $$("[data-prec]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-prec") === prec)); });
+  }
+  $$("[data-prec]").forEach(function (b) { b.addEventListener("click", function () { prec = b.getAttribute("data-prec"); precShow(); }); });
+  precShow();
+
+  /* ---------- written vs rule ---------- */
+  var cmp = { armed: 0, door: 0, window: 0 };
+  function wire(id, on) { var el = document.getElementById(id); if (el) el.classList.toggle("on", !!on); }
+  function compare() {
+    var a = cmp.armed, d = cmp.door, w = cmp.window, x = written(a, d, w), y = rule(a, d, w);
+    wire("w-a", a); wire("w-d", d); wire("w-w", w); wire("w-and", a & d); wire("w-out1", x);
+    wire("r-a", a); wire("r-d", d); wire("r-w", w); wire("r-or", d | w); wire("r-out", y);
+    ["t-a1", "t-a2"].forEach(function (id) { document.getElementById(id).classList.toggle("on", !!a); });
+    ["t-d1", "t-d2"].forEach(function (id) { document.getElementById(id).classList.toggle("on", !!d); });
+    ["t-w1", "t-w2"].forEach(function (id) { document.getElementById(id).classList.toggle("on", !!w); });
+    $("#lamp-wrong").classList.toggle("on", !!x); $("#lamp-right").classList.toggle("on", !!y);
+    var msg = $("#cmp-msg");
+    if (x !== y) { msg.style.color = "var(--bad)"; msg.textContent = he() ? "⚠ כאן הם לא מסכימים! זה הבאג." : "⚠ Here they disagree! That's the bug."; }
+    else { msg.style.color = "var(--muted)"; msg.textContent = he() ? "כאן שניהם מסכימים. חפשו צירוף שבו הם לא." : "Here both agree. Find a combination where they don't."; }
+  }
+  $$("[data-cmp]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var k = b.getAttribute("data-cmp"); cmp[k] ^= 1;
+      b.setAttribute("aria-pressed", String(!!cmp[k])); $(".val", b).textContent = String(cmp[k]); compare();
+    });
+  });
+  compare();
+
+  /* ---------- the test lab ---------- */
+  var DESIGNS = [
+    { en: "Your fixed design", he: "התכנון המתוקן שלכם", sub: "src/door_alarm.sv", f: rule, right: true },
+    { en: "The right one", he: "התכנון הנכון", sub: { en: "the chat's reference", he: "תכנון הייחוס של הצ'אט" }, f: rule, right: true },
+    { en: "Mystery alarm A", he: "אזעקת מסתורין A", sub: { en: "a hidden mistake", he: "טעות חבויה" }, f: function (a, d, w) { return a & (d ^ w); } },
+    { en: "Mystery alarm B", he: "אזעקת מסתורין B", sub: { en: "a hidden mistake", he: "טעות חבויה" }, f: function (a, d, w) { return (a & (d | w)) | (d & w); } }
+  ];
+  var START = [0, 1, 2, 4, 5, 6];
+  var chosen = {}; START.forEach(function (k) { chosen[k] = 1; });
+  var labRun = false;
+  var casesBox = $("#cases");
+  for (var k = 0; k < 8; k++) (function (k) {
+    var a = k >> 2 & 1, d = k >> 1 & 1, w = k & 1, lab = document.createElement("label");
+    lab.innerHTML = "<input type='checkbox'" + (chosen[k] ? " checked" : "") + "> check(" + a + ", " + d + ", " + w + ", " + rule(a, d, w) + ");";
+    $("input", lab).addEventListener("change", function (ev) { if (ev.target.checked) chosen[k] = 1; else delete chosen[k]; labRun = false; drawDesigns(); });
+    casesBox.appendChild(lab);
+  })(k);
+  function verdict(design) {
+    var ok = true;
+    Object.keys(chosen).forEach(function (k) { k = +k; var a = k >> 2 & 1, d = k >> 1 & 1, w = k & 1; if (design.f(a, d, w) !== rule(a, d, w)) ok = false; });
+    return ok;
+  }
+  function drawDesigns() {
+    var box = $("#designs"); box.innerHTML = "";
+    DESIGNS.forEach(function (ds) {
+      var row = document.createElement("div"), sub = typeof ds.sub === "string" ? ds.sub : ds.sub[he() ? "he" : "en"];
+      var v = labRun ? (verdict(ds) ? "pass" : "fail") : "";
+      row.className = "design";
+      row.innerHTML = "<div>" + ds[he() ? "he" : "en"] + "<small class='mono'>" + sub + "</small></div><span class='verdict " + v + "'>" + (v ? v.toUpperCase() : "?") + "</span>";
+      box.appendChild(row);
+    });
+    labMessage();
+  }
+  function labMessage() {
+    var msg = $("#lab-msg"); if (!msg) return;
+    if (!labRun) { msg.textContent = ""; return; }
+    var fooled = DESIGNS.filter(function (ds) { return !ds.right && verdict(ds); }).length;
+    var n = Object.keys(chosen).length;
+    if (fooled === 2) { msg.style.color = "var(--bad)"; msg.textContent = he() ? "😮 PASS על שתי האזעקות השגויות! הבדיקה לא רואה את הטעויות שלהן." : "😮 PASS on both wrong alarms! The test can't see their mistakes."; }
+    else if (fooled === 1) { msg.style.color = "var(--warm)"; msg.textContent = he() ? "אחת נתפסה. אחת עדיין עוברת. איזה מקרה עוד חסר?" : "One caught. One still slips through. Which case is still missing?"; }
+    else { msg.style.color = "var(--good)"; msg.textContent = he() ? ("✅ שתי השגויות נתפסו, עם " + n + " מקרים. עכשיו כתבו את זה באמת, ב-VS Code.") : ("✅ Both wrong alarms caught, with " + n + " cases. Now write it for real, in VS Code."); }
+  }
+  $("#run-lab").addEventListener("click", function () { labRun = true; drawDesigns(); });
+  drawDesigns();
+
+  /* ---------- the board ---------- */
+  var sw = [0, 0, 0];
+  $$("[data-board]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var n = +b.getAttribute("data-board"); sw[n] ^= 1; b.setAttribute("aria-pressed", String(!!sw[n]));
+      $("#ledr0").classList.toggle("on", !!rule(sw[2], sw[1], sw[0]));
+    });
+  });
+
+  /* ---------- start ---------- */
+  $("#reset").addEventListener("click", function () { state.seen = {}; save(); buildRail(); });
+  load();
+  var asked = (location.search.match(/[?&]lang=(en|he)/) || [])[1];
+  setLang(asked || state.lang || "en");
+})();
+</script>
+</body>
+</html>

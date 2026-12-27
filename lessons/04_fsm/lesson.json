@@ -1,0 +1,38 @@
+{
+  "id": 4,
+  "slug": "04_fsm",
+  "title": "A state machine, and Signal Tap to see inside",
+  "page": "web",
+  "tool": "quartus",
+  "chapters": [
+    "welcome",
+    "states",
+    "code",
+    "burn",
+    "signaltap",
+    "fix",
+    "four",
+    "next",
+    "quiz",
+    "done"
+  ],
+  "work": [
+    "lock"
+  ],
+  "concepts": {
+    "state": "a state is where the machine is in a sequence; it lives in a register and changes only at clock edges",
+    "fsm-code": "enum names the states, always_ff holds the state, a case gives each state's next state; drawing = code",
+    "level-vs-event": "a held button is a level, 1 for millions of clocks; a machine that steps on it steps every clock; it needs a one-clock event",
+    "press-detect": "a button needs a synchronizer, debouncing and edge detection to become one pulse per press",
+    "signal-tap": "Signal Tap records chosen signals inside the running chip from a trigger, into on-chip memory, read over JTAG",
+    "trigger": "the trigger is the condition (here KEY1 falling) that starts the recording, so the event of interest is captured",
+    "state-machine-viewer": "Quartus recognizes the state machine in the code and draws its states and transitions"
+  },
+  "checks": {
+    "burn": "the student opened lock.qpf, compiled and programmed by hand, tried 3 1 4 and described what happens (it does not open, HEX0 looks odd while KEY1 is held)",
+    "signaltap": "the student ran Signal Tap, captured a press of KEY1 and described in their own words that the state changes at every clock while the key is held",
+    "edge": "the student replaced enter = ~KEY[1] with a press_detect copy in Quartus; check_lock.py --edge ALL OK; 3 1 4 opens the lock on the board",
+    "four": "the student made the code 3 1 4 1 (a new state and C4); check_lock.py --four ALL OK; they opened the State Machine Viewer and compared it with their drawing",
+    "quiz": "three questions answered in the student's own words (what a state is, why the level enter failed, when to use Signal Tap)"
+  }
+}

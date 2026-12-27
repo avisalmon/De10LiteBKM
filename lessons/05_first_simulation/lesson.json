@@ -1,7 +1,24 @@
 {
-  "id": 2,
-  "slug": "02_first_simulation",
+  "id": 5,
+  "slug": "05_first_simulation",
   "title": "Your first simulation in ModelSim: a testbench, a waveform, PASS or FAIL",
+  "page": "web",
+  "chapters": [
+    "welcome",
+    "why",
+    "rule",
+    "code",
+    "run",
+    "wave",
+    "bug",
+    "fix",
+    "loop",
+    "twist",
+    "cases-ch",
+    "board",
+    "quiz",
+    "done"
+  ],
   "work": [
     "alarm"
   ],

@@ -35,6 +35,10 @@ def test_the_files_it_shares_with_lesson_py():
         assert name in js and name in py, name
 
 
-def test_every_lesson_page_has_the_slide_dots_it_drives():
+def test_every_slide_lesson_page_has_the_slide_dots_it_drives():
+    """Slide decks are turned by the VS Code viewer through #dots; web pages ("page": "web") open in the browser."""
     for page in (ROOT / "lessons").glob("*/index.html"):
+        meta = page.parent / "lesson.json"
+        if meta.exists() and json.loads(meta.read_text(encoding="utf-8")).get("page") == "web":
+            continue
         assert 'id="dots"' in page.read_text(encoding="utf-8"), page

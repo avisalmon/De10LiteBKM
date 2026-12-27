@@ -1,0 +1,261 @@
+<!-- ============================================================ welcome -->
+<section class="hero" id="welcome" data-en="Welcome" data-he="ברוכים הבאים">
+  <div class="wrap">
+    <div class="eyebrow"><span lang="en">Lesson 2 · in Quartus</span><span lang="he">שיעור 2 · ב-Quartus</span></div>
+    <h1><span lang="en">The 7-segment display: find the bug</span><span lang="he">תצוגת 7 מקטעים: מוצאים את הבאג</span></h1>
+    <p class="lead" lang="en">The six digits on your board are made of seven little lights each. Today you learn how a number becomes those
+      lights, read a real decoder written as a table, and then do what engineers do every day: the design you get
+      <b>has a bug</b>. You find it on the board, fix it in Quartus, and put a second digit to work.</p>
+    <p class="lead" lang="he">כל אחת משש הספרות על הלוח שלכם בנויה משבע נורות קטנות. היום תלמדו איך מספר הופך לנורות האלה, תקראו
+      מפענח (decoder) אמיתי שכתוב כטבלה, ואז תעשו מה שמהנדסים עושים כל יום: בתכנון שקיבלתם <b>יש באג</b>. תמצאו אותו על הלוח,
+      תתקנו אותו ב-Quartus, ותפעילו ספרה שנייה.</p>
+    <div class="chips">
+      <span class="chip"><span lang="en">⏱ about 45 minutes</span><span lang="he">⏱ כ-45 דקות</span></span>
+      <span class="chip"><span lang="en">🔎 a real bug to find</span><span lang="he">🔎 באג אמיתי למצוא</span></span>
+      <span class="chip"><span lang="en">🛠️ in Quartus, like lesson 1</span><span lang="he">🛠️ ב-Quartus, כמו בשיעור 1</span></span>
+    </div>
+    <div class="note" lang="en"><b>How this works:</b> read and play here; the work happens in Quartus. Whenever you finish a step or get stuck,
+      switch to the chat and say <b>what now?</b> It knows where you are.</div>
+    <div class="note" lang="he"><b>איך זה עובד:</b> קוראים ומשחקים כאן; העבודה קורית ב-Quartus. בכל פעם שסיימתם צעד או נתקעתם, עברו
+      לצ'אט ואמרו <b>מה עכשיו?</b> הוא יודע איפה אתם.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 1 segments -->
+<section class="ch" id="segments" data-en="Seven lights" data-he="שבע נורות">
+  <div class="wrap">
+    <h2><span class="ch-num">1</span><span lang="en">Seven lights make a digit</span><span lang="he">שבע נורות עושות ספרה</span></h2>
+    <p lang="en">Each segment has a letter, <b>a</b> to <b>g</b>, always in the same places. Light the right ones and you get a digit.
+      Click the segments:</p>
+    <p lang="he">לכל מקטע יש אות, <b>a</b> עד <b>g</b>, תמיד באותם מקומות. מדליקים את הנכונים ומקבלים ספרה. לחצו על המקטעים:</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">Draw a digit</span><span lang="he">ציירו ספרה</span></div>
+      <div class="two-col">
+        <div style="text-align:center"><div id="big-seg"></div></div>
+        <div>
+          <p><span lang="en">As bits, in the order the code uses (g first, a last):</span><span lang="he">כביטים, בסדר שהקוד משתמש בו (g ראשון, a אחרון):</span></p>
+          <p style="direction:ltr"><span class="bits" id="seg-bits"></span><br><span class="muted" style="font: 14px Consolas, monospace; letter-spacing: 9px">gfedcba</span></p>
+          <p id="seg-name" class="say" style="font-size:19px"></p>
+          <div id="seg-ch"></div>
+        </div>
+      </div>
+    </div>
+    <p lang="en">Remember this widget: it turns a shape into the bits you will write in the code.</p>
+    <p lang="he">זכרו את הווידג'ט הזה: הוא הופך צורה לביטים שתכתבו בקוד.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 2 active low -->
+<section class="ch" id="active-low" data-en="0 lights it" data-he="0 מדליק">
+  <div class="wrap">
+    <h2><span class="ch-num">2</span><span lang="en">A twist: on this board, 0 lights a segment</span><span lang="he">טוויסט: בלוח הזה, 0 מדליק מקטע</span></h2>
+    <p lang="en">Each segment is an LED between 3.3 V and a pin of the FPGA. Current flows, and the segment lights, when the pin is at
+      <b>0</b>. Engineers call this <b>active low</b>. So the code first writes what should be <i>on</i> (1 = on, easy to read), then
+      flips every bit with <code>~</code> on the way out.</p>
+    <p lang="he">כל מקטע הוא LED בין 3.3 וולט לרגל של ה-FPGA. זרם זורם, והמקטע נדלק, כשהרגל ב-<b>0</b>. מהנדסים קוראים לזה
+      <b>active low</b>. לכן הקוד כותב קודם מה צריך להיות <i>דולק</i> (1 = דולק, קל לקרוא), ואז הופך כל ביט עם <code>~</code> ביציאה.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">One segment and its pin</span><span lang="he">מקטע אחד והרגל שלו</span></div>
+      <div style="display:flex;gap:30px;align-items:center;justify-content:center;flex-wrap:wrap;direction:ltr">
+        <svg viewBox="0 0 260 120" style="width:320px;max-width:100%" class="al-svg">
+          <text x="10" y="22">3.3 V</text>
+          <path d="M60 18H120V40M120 62V90H180" fill="none" stroke="currentColor" stroke-width="3"/>
+          <path id="al-seg" d="M95 46h50l-8 12h-34z" class="al-seg"/>
+          <rect x="180" y="76" width="74" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="2.5"/><text x="188" y="95" style="font-size:13px">FPGA pin</text>
+          <text x="128" y="80" style="font-size:12px" id="al-cur"></text>
+        </svg>
+        <div><button type="button" class="btn" id="al-btn"></button><p class="muted" id="al-txt" style="max-width:260px"></p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 3 decoder -->
+<section class="ch" id="decoder" data-en="The decoder" data-he="המפענח">
+  <div class="wrap">
+    <h2><span class="ch-num">3</span><span lang="en">The decoder: a table in hardware</span><span lang="he">המפענח: טבלה בחומרה</span></h2>
+    <p lang="en">Four switches give a number from 0 to 15. A <b>decoder</b> turns it into seven segment bits. In Verilog you can write it as a
+      table, with <code>case</code>: for each value, one row of bits. Here are its first rows:</p>
+    <p lang="he">ארבעה מתגים נותנים מספר מ-0 עד 15. <b>מפענח</b> הופך אותו לשבעה ביטים של מקטעים. ב-Verilog אפשר לכתוב אותו כטבלה,
+      עם <code>case</code>: לכל ערך, שורה אחת של ביטים. אלה השורות הראשונות שלו:</p>
+<pre class="code"><span class="k">always_comb begin</span>
+  <span class="k">case</span> (value)
+    <span class="c">//            gfedcba</span>
+    4'h0: on = 7'b0111111;   <span class="c">// a b c d e f: a zero</span>
+    4'h1: on = 7'b0000110;   <span class="c">// b c: a one</span>
+    4'h2: on = 7'b1011011;   <span class="c">// a b d e g</span>
+    ...
+  <span class="k">endcase</span>
+<span class="k">end</span>
+<span class="k">assign</span> seg = {1'b1, ~on};   <span class="c">// the dot off, every bit flipped: 0 lights</span></pre>
+    <p lang="en"><code>4'h6</code> means "the 4-bit number 6, written in hex". <code>always_comb</code> is still no program that runs:
+      Quartus builds a circuit that always shows the row for the current value. In the RTL Viewer you will see what it became.</p>
+    <p lang="he"><code>4'h6</code> פירושו "המספר 6 בארבעה ביטים, כתוב ב-hex". <code>always_comb</code> הוא עדיין לא תוכנית שרצה:
+      Quartus בונה מעגל שתמיד מראה את השורה של הערך הנוכחי. ב-RTL Viewer תראו למה הוא הפך.</p>
+    <h3><span lang="en">A module, and a copy of it</span><span lang="he">מודול, ועותק שלו</span></h3>
+    <p lang="en">The decoder lives in its own file, as a <b>module</b> named <code>hex7seg</code>. The top module, <code>seg_top</code>, puts
+      one copy of it into the chip with one line, and wires it up:</p>
+    <p lang="he">המפענח גר בקובץ משלו, כ<b>מודול</b> בשם <code>hex7seg</code>. המודול העליון, <code>seg_top</code>, שם עותק אחד שלו בשבב
+      בשורה אחת, ומחבר אותו:</p>
+<pre class="code">hex7seg digit0 (.value(SW[3:0]), .seg(HEX0));   <span class="c">// a copy named digit0: SW[3:0] in, HEX0 out</span></pre>
+    <p lang="en">Like a part on a breadboard: <code>hex7seg</code> is the part's name, <code>digit0</code> this copy's name, and each
+      <code>.pin(wire)</code> plugs a wire into one of its pins.</p>
+    <p lang="he">כמו רכיב על מטריצה: <code>hex7seg</code> זה שם הרכיב, <code>digit0</code> השם של העותק הזה, וכל
+      <code>.pin(wire)</code> מחבר חוט לאחת הרגליים שלו.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 4 open and burn -->
+<section class="ch" id="burn" data-en="Burn it as it is" data-he="צורבים כמו שהוא">
+  <div class="wrap">
+    <h2><span class="ch-num">4</span><span lang="en">Open the project and put it on the board</span><span lang="he">פותחים את הפרויקט וצורבים ללוח</span></h2>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">Back to the chat</span><span lang="he">חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p><span lang="en">Say</span><span lang="he">אמרו</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span>
+        <span lang="en">The chat copies the project (<code>seg</code>) into your folder and opens it. Double-click <code>seg.qpf</code>.</span>
+        <span lang="he">הצ'אט מעתיק את הפרויקט (<code>seg</code>) לתיקייה שלכם ופותח אותה. לחיצה כפולה על <code>seg.qpf</code>.</span></p></div>
+    </div>
+    <p lang="en">Same steps as lesson 1: compile, then program. A quick reminder:</p>
+    <p lang="he">אותם צעדים כמו בשיעור 1: קימפול, ואז צריבה. תזכורת קצרה:</p>
+    <figure class="tour" data-tour="burn"></figure>
+  </div>
+</section>
+
+<!-- ============================================================ 5 hunt -->
+<section class="ch" id="hunt" data-en="Find the bug" data-he="מוצאים את הבאג">
+  <div class="wrap">
+    <h2><span class="ch-num">5</span><span lang="en">Find the bug, on the board</span><span lang="he">מוצאים את הבאג, על הלוח</span></h2>
+    <p lang="en">This is the <b>specification</b>: what every value must look like. Set SW3 .. SW0 to each of the 16 values (the LEDs above
+      show the number in binary) and compare HEX0 with the card. One digit is wrong. Which one, and what exactly is wrong with it?</p>
+    <p lang="he">זה ה<b>מפרט</b>: איך כל ערך חייב להיראות. כוונו את SW3 .. SW0 לכל אחד מ-16 הערכים (הנורות שמעל מראות את המספר
+      בבינארי) והשוו את HEX0 לכרטיס. ספרה אחת שגויה. איזו, ומה בדיוק לא בסדר בה?</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">The specification: 0 to F</span><span lang="he">המפרט: 0 עד F</span></div>
+      <div id="spec" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;direction:ltr"></div>
+    </div>
+    <div class="note" lang="en"><b>Tip:</b> count in binary. 0000, 0001, 0010, 0011 ... SW0 changes every step, SW1 every two steps,
+      SW2 every four, SW3 every eight.</div>
+    <div class="note" lang="he"><b>טיפ:</b> סופרים בבינארי. 0000, 0001, 0010, 0011 ... SW0 משתנה בכל צעד, SW1 כל שני צעדים,
+      SW2 כל ארבעה, SW3 כל שמונה.</div>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">Found it? Back to the chat</span><span lang="he">מצאתם? חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p lang="en">Tell the chat which digit is wrong and what it looks like. Then go on to fix it.</p>
+        <p lang="he">ספרו לצ'אט איזו ספרה שגויה ואיך היא נראית. ואז ממשיכים לתקן.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 6 fix -->
+<section class="ch" id="fix" data-en="Fix it" data-he="מתקנים">
+  <div class="wrap">
+    <h2><span class="ch-num">6</span><span lang="en">Fix it in Quartus</span><span lang="he">מתקנים ב-Quartus</span></h2>
+    <p lang="en">The bug is one row of the table in <code>hex7seg.sv</code>. Find the row of the wrong digit. To know the right bits, draw
+      the right shape in the widget of chapter 1 and read its bits.</p>
+    <p lang="he">הבאג הוא שורה אחת בטבלה ב-<code>hex7seg.sv</code>. מצאו את השורה של הספרה השגויה. כדי לדעת מה הביטים הנכונים, ציירו
+      את הצורה הנכונה בווידג'ט של פרק 1 וקראו את הביטים שלה.</p>
+    <figure class="tour" data-tour="fix"></figure>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">Fixed and burned? Back to the chat</span><span lang="he">תיקנתם וצרבתם? חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p><span lang="en">Say</span><span lang="he">אמרו</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span>
+        <span lang="en">The chat checks your saved file in all 16 values.</span><span lang="he">הצ'אט בודק את הקובץ השמור שלכם בכל 16 הערכים.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 7 rtl -->
+<section class="ch" id="rtl" data-en="What it became" data-he="למה זה הפך">
+  <div class="wrap">
+    <h2><span class="ch-num">7</span><span lang="en">What Quartus built</span><span lang="he">מה Quartus בנה</span></h2>
+    <p lang="en">Open <b dir="ltr">Tools → Netlist Viewers → RTL Viewer</b>. The top module is drawn as boxes and wires: your decoder
+      is the green box <b>hex7seg:digit0</b>, and the dark displays are just constants, <code>8'hff</code>.</p>
+    <p lang="he">פתחו <b dir="ltr">Tools → Netlist Viewers → RTL Viewer</b>. המודול העליון מצויר כקופסאות וחוטים: המפענח שלכם הוא
+      הקופסה הירוקה <b>hex7seg:digit0</b>, והתצוגות הכבויות הן סתם קבועים, <code>8'hff</code>.</p>
+    <img class="shot" src="media/rtl_top.png" alt="RTL Viewer: SW into the box hex7seg:digit0, out to HEX0; HEX1 to HEX5 are 8'hff">
+    <p lang="en">Double-click the box to look inside: a <b>decoder</b> that turns the 4-bit value into 16 lines, one per value, and one
+      OR gate per segment, collecting the values for which that segment is dark (remember: 0 lights). A table became gates.</p>
+    <p lang="he">לחיצה כפולה על הקופסה כדי להסתכל פנימה: <b>decoder</b> שהופך את הערך של 4 ביטים ל-16 קווים, קו לכל ערך, ושער OR אחד
+      לכל מקטע, שאוסף את הערכים שבהם המקטע הזה כבוי (זוכרים: 0 מדליק). טבלה הפכה לשערים.</p>
+    <img class="shot" src="media/rtl_inside.png" alt="Inside hex7seg: a 4-to-16 decoder and seven OR gates, one per segment">
+  </div>
+</section>
+
+<!-- ============================================================ 8 second digit -->
+<section class="ch" id="hex1" data-en="A second digit" data-he="ספרה שנייה">
+  <div class="wrap">
+    <h2><span class="ch-num">8</span><span lang="en">Your task: a second digit</span><span lang="he">המשימה שלכם: ספרה שנייה</span></h2>
+    <p lang="en">Make <b>HEX1</b> show the number on <b>SW7 .. SW4</b>. You don't need a new decoder: put a <b>second copy</b> of
+      <code>hex7seg</code> into the chip, in <code>seg_top.sv</code>.</p>
+    <p lang="he">גרמו ל-<b>HEX1</b> להראות את המספר שעל <b>SW7 .. SW4</b>. לא צריך מפענח חדש: שימו <b>עותק שני</b> של
+      <code>hex7seg</code> בשבב, ב-<code>seg_top.sv</code>.</p>
+    <div class="vscode qq">
+      <div class="vscode-head">🛠️ <span lang="en">Now in Quartus</span><span lang="he">עכשיו ב-Quartus</span></div>
+      <div class="vscode-body">
+        <ol lang="en">
+          <li>Open <code>seg_top.sv</code>: double-click <b>seg_top</b> in the Project Navigator.</li>
+          <li>Copy the <code>hex7seg digit0 ...</code> line. In the copy, change the copy's name and the two wires.</li>
+          <li>One more line must go: something else already drives HEX1. Two drivers on one wire is an error.</li>
+          <li>Save, compile, program. Try SW7 .. SW4.</li>
+        </ol>
+        <ol lang="he">
+          <li>פתחו את <code>seg_top.sv</code>: לחיצה כפולה על <b>seg_top</b> ב-Project Navigator.</li>
+          <li>העתיקו את השורה <code>hex7seg digit0 ...</code>. בעותק, שנו את שם העותק ואת שני החוטים.</li>
+          <li>שורה אחת נוספת צריכה ללכת: משהו אחר כבר מזין את HEX1. שני מקורות על חוט אחד זו שגיאה.</li>
+          <li>שמרו, קמפלו, צרבו. נסו את SW7 .. SW4.</li>
+        </ol>
+        <p><span lang="en">Works? Back to the chat:</span><span lang="he">עובד? חוזרים לצ'אט:</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span></p>
+      </div>
+    </div>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">This is what you are aiming for</span><span lang="he">לזה אתם מכוונים</span></div>
+      <div id="vb2"></div>
+      <p class="muted" style="text-align:center" lang="en">Two copies of one decoder, working side by side. Try any switches.</p>
+      <p class="muted" style="text-align:center" lang="he">שני עותקים של אותו מפענח, עובדים זה לצד זה. נסו כל מתג.</p>
+    </div>
+    <p lang="en">And in the RTL Viewer, after your change:</p>
+    <p lang="he">וב-RTL Viewer, אחרי השינוי שלכם:</p>
+    <img class="shot" src="media/rtl_two.png" alt="RTL Viewer: two boxes, hex7seg:digit0 fed by SW 3:0 and hex7seg:digit1 fed by SW 7:4">
+  </div>
+</section>
+
+<!-- ============================================================ 9 quiz -->
+<section class="ch" id="quiz" data-en="Three questions" data-he="שלוש שאלות">
+  <div class="wrap">
+    <h2><span class="ch-num">9</span><span lang="en">Three questions, in the chat</span><span lang="he">שלוש שאלות, בצ'אט</span></h2>
+    <p lang="en">Back to the chat: <b>what now?</b> It asks you; answer in your own words. A hint is always OK.</p>
+    <p lang="he">חוזרים לצ'אט: <b>מה עכשיו?</b> הוא שואל; ענו במילים שלכם. רמז זה תמיד בסדר.</p>
+    <ol class="quiz" lang="en">
+      <li>Why does the code flip the bits with <code>~</code> before they reach the display?</li>
+      <li>How did you find which digit was wrong, before looking at any code?</li>
+      <li>What is the difference between <code>hex7seg</code> and <code>digit0</code>?</li>
+    </ol>
+    <ol class="quiz" lang="he">
+      <li>למה הקוד הופך את הביטים עם <code>~</code> לפני שהם מגיעים לתצוגה?</li>
+      <li>איך מצאתם איזו ספרה שגויה, לפני שהסתכלתם בקוד?</li>
+      <li>מה ההבדל בין <code>hex7seg</code> ל-<code>digit0</code>?</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ done -->
+<section class="ch" id="done" data-en="Done" data-he="סיום">
+  <div class="wrap">
+    <h2><span lang="en">🎉 The end of lesson 2</span><span lang="he">🎉 סוף שיעור 2</span></h2>
+    <h3><span lang="en">What you learned</span><span lang="he">מה למדתם</span></h3>
+    <ul class="learned" lang="en">
+      <li>A digit is seven segments, a to g; the DE10-Lite lights a segment with a 0 (active low).</li>
+      <li>A decoder can be written as a table with <code>case</code> inside <code>always_comb</code>; Quartus turns it into gates.</li>
+      <li>Debugging: compare what the board does with the specification, find the one case that is wrong, then the line.</li>
+      <li>A module is a part; <code>hex7seg digit0 (...)</code> puts one copy of it into the chip, and you can have many copies.</li>
+      <li>One wire, one driver: two lines driving HEX1 is an error.</li>
+    </ul>
+    <ul class="learned" lang="he">
+      <li>ספרה היא שבעה מקטעים, a עד g; ה-DE10-Lite מדליק מקטע עם 0 (active low).</li>
+      <li>מפענח אפשר לכתוב כטבלה עם <code>case</code> בתוך <code>always_comb</code>; Quartus הופך אותה לשערים.</li>
+      <li>דיבאג: משווים מה הלוח עושה מול המפרט, מוצאים את המקרה האחד שלא נכון, ואז את השורה.</li>
+      <li>מודול הוא רכיב; <code>hex7seg digit0 (...)</code> שם עותק אחד שלו בשבב, ואפשר הרבה עותקים.</li>
+      <li>חוט אחד, מקור אחד: שתי שורות שמזינות את HEX1 זו שגיאה.</li>
+    </ul>
+    <p class="say" lang="en">Next: lesson 3, a clock, a counter and a one-second tick. Ask the chat <b>what now?</b></p>
+    <p class="say" lang="he">הבא בתור: שיעור 3, שעון, מונה ותקתוק של שנייה. שאלו את הצ'אט <b>מה עכשיו?</b></p>
+  </div>
+</section>

@@ -1,16 +1,16 @@
 # Screenshot of a desktop tool's window (ModelSim, Quartus...) for lesson slides: start it, wait, capture one window.
 #
-#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\gui_shot.ps1 -Exe <tool.exe> [-Args "a b"]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\gui_shot.ps1 -Exe <tool.exe> [-ToolArgs "a b"]
 #       -WorkDir <dir> -Out <file.png> [-Title "ModelSim*"] [-Wait 25] [-W 1500 -H 900] [-Settle 3]
 #
 # -Title picks the window by its title (wildcards); -W 0 keeps the window's own size (let the tool size itself:
 # ModelSim is Tk, a do-file can run "wm geometry [winfo toplevel [view wave]] 1300x430+0+0").
 # PrintWindow captures the window even when other windows cover it. The tool is closed afterwards.
 # ModelSim example (the do-file runs the commands, then sizes and zooms the wave window):
-#   -Exe C:\intelFPGA_lite\17.1\modelsim_ase\win32aloem\vsim.exe -Args "-do C:\tmp\shot.do" -Title "Wave*" -W 0
+#   -Exe C:\intelFPGA_lite\17.1\modelsim_ase\win32aloem\vsim.exe -ToolArgs "-do C:\tmp\shot.do" -Title "Wave*" -W 0
 param(
   [string]$Exe = "C:\intelFPGA_lite\17.1\modelsim_ase\win32aloem\vsim.exe",
-  [string]$Args = "",
+  [string]$ToolArgs = "",   # not "$Args": that is PowerShell's automatic variable and the value never arrived
   [string]$WorkDir = ".",
   [string]$Out,
   [string]$Title = "ModelSim*",
@@ -44,7 +44,7 @@ function Find-Window($pattern) {
   return $script:found
 }
 if ($Exe -eq "none") { $p = $null }       # -Exe none: capture a window something else already opened
-elseif ($Args) { $p = Start-Process -FilePath $Exe -ArgumentList $Args -WorkingDirectory $WorkDir -PassThru }
+elseif ($ToolArgs) { $p = Start-Process -FilePath $Exe -ArgumentList $ToolArgs -WorkingDirectory $WorkDir -PassThru }
 else           { $p = Start-Process -FilePath $Exe -WorkingDirectory $WorkDir -PassThru }
 Start-Sleep -Seconds $Wait
 $h = Find-Window $Title

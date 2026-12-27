@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 4 · A state machine, and Signal Tap to see inside · DE10-Lite course</title>
+<meta name="description" content="Lesson 4 of the DE10-Lite course: a combination lock as a state machine that refuses to open. Look inside the running chip with Signal Tap, find why, fix it, and add a fourth digit.">
+<!-- built by scripts/lesson_page/build.py from page_src/: edit those, then rebuild -->
+<style>
+  :root {
+    --bg: #f7f8fb; --panel: #ffffff; --ink: #17202e; --muted: #556173; --line: #dfe4ec;
+    --accent: #0a7f8f; --accent-ink: #ffffff; --accent-soft: #e2f4f6;
+    --warm: #b4580c; --warm-soft: #fdf0e3; --bad: #c62f3b; --bad-soft: #fbe7e9; --good: #18804a; --good-soft: #e3f4ea;
+    --code-bg: #101722; --code-ink: #e6edf5; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06);
+    --wire: #8a96a8; --hi: #0a7f8f; --lo: #b9c2cf;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e131b; --panel: #161d28; --ink: #e9eef5; --muted: #a3afc0; --line: #273142;
+      --accent: #4cc9d9; --accent-ink: #062228; --accent-soft: #11303a; --warm: #f2a65a; --warm-soft: #33251a;
+      --bad: #ff6b76; --bad-soft: #3a1c21; --good: #5fd39a; --good-soft: #15301f;
+      --code-bg: #0a0f16; --shadow: none; --wire: #66758a; --hi: #4cc9d9; --lo: #3a4657;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--ink); font-family: "Segoe UI", system-ui, Arial, sans-serif;
+         font-size: 18px; line-height: 1.7; }
+  html[data-lang="en"] body [lang="he"], html[data-lang="he"] body [lang="en"] { display: none !important; }
+  html[data-lang="he"] body { font-family: "Segoe UI", "Arial Hebrew", Arial, sans-serif; }
+  code, pre, .term, .mono { font-family: Consolas, "Cascadia Mono", monospace; direction: ltr; unicode-bidi: isolate; }
+  code { background: var(--accent-soft); color: var(--ink); padding: 1px 6px; border-radius: 6px; font-size: .92em; }
+  a { color: var(--accent); }
+  button { font: inherit; cursor: pointer; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 22px; }
+
+  /* top bar */
+  .top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
+         backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .top .wrap { max-width: 1180px; display: flex; align-items: center; gap: 14px; height: 56px; }
+  .brand { font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .brand-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
+  .top .title { color: var(--muted); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .langs { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: none; }
+  .langs button { border: 0; background: transparent; color: var(--muted); padding: 4px 14px; font-size: 15px; min-height: 34px; }
+  .langs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .bar { position: absolute; inset-inline-start: 0; bottom: -1px; height: 3px; background: var(--accent); width: 0; transition: width .2s; }
+
+  /* chapter rail */
+  .rail { position: fixed; top: 90px; inset-inline-start: 18px; z-index: 10; display: none; list-style: none; }
+  @media (min-width: 1240px) { .rail { display: block; } }
+  .rail a { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--muted); font-size: 14px; padding: 3px 0; }
+  .rail a::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+  .rail a.seen::before { background: var(--accent-soft); border-color: var(--accent); }
+  .rail a.here { color: var(--ink); font-weight: 600; }
+  .rail a.here::before { background: var(--accent); border-color: var(--accent); }
+
+  /* hero */
+  .hero { padding: 56px 0 36px; }
+  .eyebrow { color: var(--accent); font-weight: 600; font-size: 15px; letter-spacing: .02em; }
+  h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.15; margin: 8px 0 14px; }
+  .lead { color: var(--muted); font-size: 20px; max-width: 36em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; font-size: 15px; color: var(--muted); }
+
+  /* chapters */
+  .ch { padding: 56px 0; scroll-margin-top: 56px; border-top: 1px solid var(--line); }
+  .ch-num { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft);
+            color: var(--accent); font-weight: 700; font-size: 16px; margin-inline-end: 10px; vertical-align: 4px; }
+  h2 { font-size: clamp(26px, 3.6vw, 34px); line-height: 1.25; margin-bottom: 12px; }
+  h3 { font-size: 20px; margin: 22px 0 6px; }
+  p { margin: 10px 0; }
+  .muted { color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; box-shadow: var(--shadow); }
+  .card h3 { margin-top: 0; }
+  .card.bad { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+  .card.good { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
+  .say { font-size: 22px; font-weight: 600; border-inline-start: 4px solid var(--accent); padding: 4px 0 4px 16px; margin: 22px 0; }
+  html[dir="rtl"] .say { padding: 4px 16px 4px 0; }
+  .note { background: var(--warm-soft); border-radius: 12px; padding: 12px 16px; margin: 16px 0; font-size: 16px; }
+  .widget { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; margin: 22px 0; box-shadow: var(--shadow); }
+  .widget-title { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+
+  /* code */
+  pre.code { background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 16px 18px; overflow-x: auto;
+             font-size: 15px; line-height: 1.55; margin: 14px 0; text-align: left; }
+  pre.code .c { color: #7f8ea3; }
+  pre.code .k { color: #79c0ff; }
+  pre.code .hl { background: rgba(242,166,90,.18); outline: 1px dashed #f2a65a; border-radius: 4px; }
+  .term { background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 14px 18px; font-size: 14.5px;
+          line-height: 1.6; white-space: pre; overflow-x: auto; margin: 14px 0; text-align: left; min-height: 3em; }
+  .term .ok { color: #5fd39a; } .term .bad { color: #ff6b76; } .term .dim { color: #7f8ea3; }
+
+  /* the VS Code card */
+  .vscode { border: 2px solid var(--accent); border-radius: 16px; margin: 26px 0; overflow: hidden; background: var(--panel); box-shadow: var(--shadow); }
+  .vscode-head { background: var(--accent); color: var(--accent-ink); padding: 10px 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .vscode-body { padding: 16px 22px 18px; }
+  .tell { display: inline-block; font-size: 20px; font-weight: 700; background: var(--accent-soft); color: var(--ink);
+          border-radius: 10px; padding: 4px 14px; margin: 2px 0; }
+  .vscode ol { padding-inline-start: 22px; }
+  .vscode li { margin: 6px 0; }
+
+  /* switches (toggle buttons) */
+  .sw { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--ink); min-width: 74px; }
+  .sw .lever { width: 34px; height: 58px; border-radius: 8px; background: #2a3342; position: relative; box-shadow: inset 0 2px 6px rgba(0,0,0,.4); }
+  .sw .lever::after { content: ""; position: absolute; left: 4px; right: 4px; height: 24px; bottom: 4px; border-radius: 5px;
+                      background: #d9dee6; transition: bottom .15s; box-shadow: 0 2px 0 #9aa4b3; }
+  .sw[aria-pressed="true"] .lever::after { bottom: 30px; background: #fff; }
+  .sw .lab { font-size: 14px; font-weight: 600; }
+  .sw .val { font-family: Consolas, monospace; font-size: 15px; color: var(--muted); }
+  .sw[aria-pressed="true"] .val { color: var(--accent); font-weight: 700; }
+
+  /* the house */
+  .house-wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 24px; align-items: center; }
+  @media (max-width: 760px) { .house-wrap { grid-template-columns: 1fr; } }
+  svg { max-width: 100%; height: auto; display: block; }
+  .h-wall { fill: var(--panel); stroke: var(--ink); stroke-width: 3; }
+  .h-roof { fill: var(--accent-soft); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+  .h-frame { fill: #bfe3ff; stroke: var(--ink); stroke-width: 3; }
+  .h-door { fill: #c98b4f; stroke: var(--ink); stroke-width: 3; transform-box: fill-box; transform-origin: left center; transition: transform .35s; }
+  .open .h-door { transform: perspective(300px) rotateY(62deg); }
+  .h-pane { fill: #e8f5ff; stroke: var(--ink); stroke-width: 2.5; transform-box: fill-box; transition: transform .35s; }
+  .h-pane.l { transform-origin: left center; } .h-pane.r { transform-origin: right center; }
+  .wopen .h-pane.l { transform: scaleX(.25); } .wopen .h-pane.r { transform: scaleX(.25); }
+  .siren { fill: var(--lo); stroke: var(--ink); stroke-width: 2.5; }
+  .ringing .siren { fill: #ff3b48; animation: flash .5s steps(2) infinite; }
+  .waves { opacity: 0; stroke: #ff3b48; stroke-width: 3; fill: none; stroke-linecap: round; }
+  .ringing .waves { opacity: 1; animation: pulse 1s infinite; }
+  .panel-led { fill: var(--lo); }
+  .armed .panel-led { fill: #18c76f; }
+  @keyframes flash { 50% { fill: #ffd0d3; } }
+  @keyframes pulse { 0% { opacity: .2; } 50% { opacity: 1; } 100% { opacity: .2; } }
+  @media (prefers-reduced-motion: reduce) { .ringing .siren, .ringing .waves { animation: none; } }
+
+  /* truth table */
+  table.tt { border-collapse: collapse; font-family: Consolas, monospace; font-size: 16px; margin: 8px auto; direction: ltr; }
+  .tt th, .tt td { padding: 4px 14px; text-align: center; border-bottom: 1px solid var(--line); }
+  .tt th { font-family: "Segoe UI", sans-serif; font-size: 14px; color: var(--muted); }
+  .tt td.out { font-weight: 700; }
+  .tt tr.cur td { background: var(--accent-soft); }
+  .tt tr.cur td.out { color: var(--accent); }
+
+  /* the alarm light */
+  .lamp { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+  .lamp i { width: 22px; height: 22px; border-radius: 50%; background: var(--lo); display: inline-block; border: 2px solid var(--line); }
+  .lamp.on i { background: #ff3b48; box-shadow: 0 0 14px #ff3b48; border-color: #ff3b48; }
+
+  /* the waveform */
+  .wave svg { width: 100%; touch-action: none; cursor: crosshair; user-select: none; }
+  .wv-name { fill: var(--ink); font: 600 14px Consolas, monospace; }
+  .wv-val { fill: var(--accent); font: 700 14px Consolas, monospace; }
+  .wv-sig { fill: none; stroke: var(--hi); stroke-width: 2.5; }
+  .wv-sig.out { stroke: var(--warm); }
+  .wv-grid { stroke: var(--line); stroke-width: 1; }
+  .wv-time { fill: var(--muted); font: 12px Consolas, monospace; }
+  .wv-cur { stroke: #e3b400; stroke-width: 2; }
+  .wv-curlab { fill: #e3b400; font: 700 13px Consolas, monospace; }
+  .wv-bus { fill: none; stroke: var(--hi); stroke-width: 2; }
+  .wv-busv { fill: var(--ink); font: 12px Consolas, monospace; }
+  .found { display: none; margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: var(--good-soft); color: var(--ink); font-weight: 600; }
+  .found.show { display: block; }
+
+  /* precedence */
+  .prec { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font: 700 28px Consolas, monospace; direction: ltr; justify-content: center; margin: 10px 0; }
+  .prec .grp { border-radius: 10px; padding: 2px 8px; transition: background .2s; }
+  .prec .grp.first { background: var(--warm-soft); outline: 2px solid var(--warm); }
+  .prec .eq { color: var(--accent); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; background: var(--panel); color: var(--ink); padding: 8px 16px; min-height: 42px; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+  /* circuits */
+  .gate { fill: var(--panel); stroke: var(--ink); stroke-width: 2.5; }
+  .wire { stroke: var(--wire); stroke-width: 3; fill: none; }
+  .wire.on { stroke: var(--hi); }
+  .ctxt { fill: var(--ink); font: 600 14px "Segoe UI", sans-serif; }
+  .cval { font: 700 15px Consolas, monospace; fill: var(--muted); }
+  .cval.on { fill: var(--accent); }
+
+  /* the test lab */
+  .lab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 760px) { .lab-grid { grid-template-columns: 1fr; } }
+  .cases label { display: flex; align-items: center; gap: 10px; font: 15px Consolas, monospace; padding: 3px 6px; border-radius: 8px; cursor: pointer; direction: ltr; }
+  .cases label:hover { background: var(--accent-soft); }
+  .cases input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .designs { display: grid; gap: 10px; }
+  .design { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .design small { color: var(--muted); display: block; font-size: 13px; }
+  .verdict { font: 700 15px Consolas, monospace; padding: 2px 10px; border-radius: 8px; min-width: 64px; text-align: center; }
+  .verdict.pass { background: var(--good-soft); color: var(--good); }
+  .verdict.fail { background: var(--bad-soft); color: var(--bad); }
+  .lab-msg { margin-top: 14px; font-weight: 600; min-height: 1.7em; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; border-radius: 10px; padding: 9px 18px;
+         border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); min-height: 44px; }
+  .btn.ghost { background: transparent; color: var(--accent); }
+
+  /* the board */
+  .board { background: #1d5f3a; border-radius: 16px; padding: 22px; display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-end; justify-content: center; }
+  .board .sw { color: #f0f4f0; }
+  .board .sw .val { color: #bfe3c8; }
+  .board .sw .lab { color: #fff; }
+  .led { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; font: 600 14px "Segoe UI", sans-serif; margin-inline-start: 20px; }
+  .led i { width: 18px; height: 30px; border-radius: 4px; background: #5a2a2a; display: block; }
+  .led.on i { background: #ff2b38; box-shadow: 0 0 18px 4px #ff2b38; }
+
+  /* the loop */
+  .loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0; counter-reset: s; }
+  @media (max-width: 720px) { .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .loop div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; position: relative; }
+  .loop div::before { counter-increment: s; content: counter(s); position: absolute; top: -12px; inset-inline-start: 14px; background: var(--accent);
+                      color: var(--accent-ink); border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-weight: 700; font-size: 14px; direction: ltr; }
+  .loop b { display: block; margin-top: 6px; }
+  .loop span { color: var(--muted); font-size: 15px; }
+  .who { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+
+  .shot { border-radius: 12px; border: 1px solid var(--line); margin: 14px 0; max-width: 100%; }
+  details { margin: 12px 0; } summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .quiz li { margin: 14px 0; font-size: 20px; font-weight: 600; }
+  ul.learned li { margin: 8px 0; }
+  footer { padding: 40px 0 60px; color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); }
+  .reset { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 4px 12px; font-size: 14px; }
+
+  /* Quartus cards, step-by-step tours on real screenshots, the gate lab and the mux */
+  .vscode.qq { border-color: var(--warm); }
+  .vscode.qq .vscode-head { background: var(--warm); color: #fff; }
+  .tour { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 22px 0; box-shadow: var(--shadow); }
+  .tour-title { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin: 0 4px 10px; }
+  .tour-stage { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .tour-stage img { display: block; width: 100%; height: auto; }
+  .tour-hot { position: absolute; border: 3px solid #ff3b6b; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(10,16,26,.38);
+              transition: left .5s ease, top .5s ease, width .5s ease, height .5s ease; pointer-events: none; }
+  .tour-hot::after { content: ""; position: absolute; inset: -9px; border: 3px solid #ff3b6b; border-radius: 12px; animation: ring 1.4s ease-out infinite; }
+  @keyframes ring { 0% { opacity: .9; transform: scale(.92); } 100% { opacity: 0; transform: scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { .tour-hot::after { animation: none; } .tour-hot { transition: none; } }
+  .tour-mark { position: absolute; transform: translate(-50%, -50%) scale(.4); color: #12a150; font-weight: 900; font-size: 20px;
+               opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; text-shadow: 0 0 3px #fff; }
+  .tour-mark.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .tour-cap { display: flex; gap: 12px; align-items: flex-start; padding: 14px 4px 4px; font-size: 18px; min-height: 64px; }
+  .tour-num { flex: none; min-width: 44px; height: 30px; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+              display: grid; place-items: center; font-weight: 700; font-size: 14px; direction: ltr; }
+  .tour-nav { display: flex; gap: 8px; justify-content: center; padding-top: 8px; flex-wrap: wrap; }
+  .tour-dots { display: flex; gap: 6px; align-items: center; }
+  .tour-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  .tour-dots i.on { background: var(--accent); }
+  .rtl-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .rtl-pair figure { margin: 0; }
+  .rtl-pair figcaption { font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
+  @media (max-width: 760px) { .rtl-pair { grid-template-columns: 1fr; } }
+  .glab, .mux-wrap { display: flex; gap: 26px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .glab-in { display: flex; gap: 10px; }
+  .glab-t { border-collapse: collapse; font-size: 16px; }
+  .glab-t td { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .gv { font: 700 20px Consolas, monospace; width: 44px; text-align: center; border-radius: 8px; }
+  .gv.one { background: var(--good-soft); color: var(--good); }
+  .mux { width: 360px; max-width: 100%; }
+  .mx-w { stroke: var(--muted); stroke-width: 4; transition: stroke .2s; }
+  .mx-w.hot { stroke: var(--accent); stroke-width: 7; }
+  .mx-box { fill: var(--accent-soft); stroke: var(--ink); stroke-width: 3; }
+  .mx-led { fill: var(--line); stroke: var(--ink); stroke-width: 2; transition: fill .2s; }
+  .mx-led.on { fill: #ff3b3b; }
+  .task-t { border-collapse: collapse; margin: 10px 0 16px; font-size: 17px; }
+  .task-t td { padding: 6px 14px; border-bottom: 1px solid var(--line); }
+</style>
+<style>
+  /* lesson 1 only */
+  .cpu-fpga { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; }
+  @media (max-width: 760px) { .cpu-fpga { grid-template-columns: 1fr; } }
+  .recipe { list-style: none; font: 15px Consolas, monospace; direction: ltr; text-align: left; }
+  .recipe li { padding: 4px 10px; border-radius: 8px; transition: background .2s; }
+  .recipe li.now { background: var(--accent); color: var(--accent-ink); }
+  .fp-cell { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+  .fp-on .fp-cell { animation: glow 1.2s ease-in-out infinite; }
+  @keyframes glow { 50% { fill: var(--accent); } }
+  @media (prefers-reduced-motion: reduce) { .fp-on .fp-cell { animation: none; fill: var(--accent); } }
+  .lut-grid { display: grid; grid-template-columns: auto auto auto; gap: 6px 18px; align-items: center; justify-content: center; direction: ltr; font: 16px Consolas, monospace; }
+  .lut-grid .hd { font: 600 13px "Segoe UI", sans-serif; color: var(--muted); }
+  .lut-grid .r { padding: 4px 10px; border-radius: 8px; }
+  .lut-grid .r.cur { background: var(--accent-soft); }
+  .bit { width: 46px; height: 40px; border-radius: 8px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 700 18px Consolas, monospace; }
+  .bit.one { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .lut-out { font: 700 26px Consolas, monospace; text-align: center; margin: 10px 0; direction: ltr; }
+  .lut-name { text-align: center; font-weight: 700; font-size: 20px; min-height: 1.6em; }
+  .challenges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+  .challenge { border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 15px; color: var(--muted); }
+  .challenge.won { background: var(--good-soft); color: var(--good); border-color: var(--good); font-weight: 600; }
+  .part { cursor: pointer; }
+  .part rect, .part circle, .part path { transition: stroke .15s; }
+  .part:hover > :first-child, .part.sel > :first-child { stroke: #ffd24a !important; stroke-width: 4 !important; }
+  .part:focus { outline: none; } .part:focus-visible > :first-child { stroke: #ffd24a !important; stroke-width: 4 !important; }
+  .info { min-height: 5.5em; }
+  .flow { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; align-items: stretch; margin: 18px 0; direction: ltr; }
+  @media (max-width: 760px) { .flow { grid-template-columns: 1fr; } }
+  .flow div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: center; position: relative; }
+  .flow b { display: block; } .flow span { color: var(--muted); font-size: 14px; }
+  .flow div.lit { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .board .led-row { display: flex; gap: 12px; direction: ltr; }
+  .board .sw-row { display: flex; gap: 6px; direction: ltr; }
+  .board .sw { min-width: 46px; }
+  .board .sw .lever { width: 26px; height: 46px; }
+  .board .sw .lever::after { height: 18px; }
+  .board .sw[aria-pressed="true"] .lever::after { bottom: 24px; }
+  .board-col { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .seg-tabs { margin-bottom: 12px; }
+  /* 7-segment digits on the virtual board (shared by lessons 2-4) */
+  .hex-row { display: flex; gap: 10px; direction: ltr; justify-content: center; }
+  .hex { width: 46px; height: 74px; background: #0d1a12; border-radius: 6px; padding: 4px; }
+  .hex .sg { fill: #3a1d1d; transition: fill .12s; }
+  .hex .sg.on { fill: #ff2b38; filter: drop-shadow(0 0 4px #ff2b38); }
+  .hex-lab { color: #cfe8d6; font: 600 12px "Segoe UI", sans-serif; text-align: center; margin-top: 3px; }
+  .key-row { display: flex; gap: 14px; justify-content: center; direction: ltr; }
+  .keybtn { border: 0; border-radius: 50%; width: 46px; height: 46px; background: #2b2b2b; color: #fff; font: 700 12px "Segoe UI", sans-serif;
+            box-shadow: 0 4px 0 #111; cursor: pointer; }
+  .keybtn:active, .keybtn.down { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
+  .seg-big { width: 150px; }
+  .seg-big .sg { fill: var(--line); stroke: var(--ink); stroke-width: 1.5; cursor: pointer; transition: fill .15s; }
+  .seg-big .sg.on { fill: #ff2b38; }
+  .seg-big text { font: 700 13px Consolas, monospace; fill: var(--ink); pointer-events: none; }
+  .bits { font: 700 20px Consolas, monospace; letter-spacing: 3px; direction: ltr; display: inline-block; }
+  .bits b { display: inline-block; width: 1.1em; text-align: center; border-radius: 4px; }
+  .bits b.one { background: var(--good-soft); color: var(--good); }
+  .clock-wave { width: 100%; max-width: 640px; height: 90px; display: block; margin: 0 auto; direction: ltr; }
+  .fsm-svg { width: 100%; max-width: 680px; display: block; margin: 0 auto; direction: ltr; }
+  .fsm-svg .st { fill: var(--panel); stroke: var(--ink); stroke-width: 2.5; transition: fill .2s; }
+  .fsm-svg .st.cur { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 4; }
+  .fsm-svg .ar { stroke: var(--muted); stroke-width: 2.2; fill: none; marker-end: url(#arw); }
+  .fsm-svg text { font: 600 14px "Segoe UI", sans-serif; fill: var(--ink); }
+  .blocks { width: 100%; max-width: 760px; display: block; margin: 0 auto; direction: ltr; }
+  .blocks .blk { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; cursor: pointer; }
+  .blocks .blk.sel { fill: var(--warm-soft); stroke: var(--warm); stroke-width: 3.5; }
+  .blocks .wire { stroke: var(--ink); stroke-width: 2.5; fill: none; }
+  .blocks .wire.hot { stroke: var(--warm); stroke-width: 4; }
+  .blocks text { font: 600 14px "Segoe UI", sans-serif; fill: var(--ink); pointer-events: none; }
+  .blocks .small { font: 12px Consolas, monospace; fill: var(--muted); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
+  .al-svg { color: var(--ink); }
+  .al-svg text { fill: var(--ink); font: 600 15px "Segoe UI", sans-serif; }
+  .al-seg { fill: #5a2a2a; stroke: var(--ink); stroke-width: 1.5; transition: fill .2s; }
+  .al-seg.on { fill: #ff2b38; filter: drop-shadow(0 0 6px #ff2b38); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 16px 0; }
+  @media (max-width: 760px) { .grid3 { grid-template-columns: 1fr; } }
+  .digit-btn { min-width: 38px; }
+  .digit-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../index.html"><span class="brand-dot" aria-hidden="true"></span>DE10-Lite</a>
+    <span class="title"><span lang="en">Lesson 4 · A state machine, and Signal Tap to see inside</span><span lang="he">שיעור 4 · מכונת מצבים, ו-Signal Tap כדי לראות פנימה</span></span>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-set-lang="he" aria-pressed="false">עברית</button>
+    </div>
+  </div>
+  <div class="bar" id="bar"></div>
+</header>
+
+<nav aria-label="Chapters"><ol class="rail" id="rail"></ol></nav>
+
+<main>
+<!-- ============================================================ welcome -->
+<section class="hero" id="welcome" data-en="Welcome" data-he="ברוכים הבאים">
+  <div class="wrap">
+    <div class="eyebrow"><span lang="en">Lesson 4 · in Quartus</span><span lang="he">שיעור 4 · ב-Quartus</span></div>
+    <h1><span lang="en">A state machine, and Signal Tap to see inside</span><span lang="he">מכונת מצבים, ו-Signal Tap כדי לראות פנימה</span></h1>
+    <p class="lead" lang="en">Today's design is a combination lock: enter 3, 1, 4 and it opens. You will meet the <b>state
+      machine</b>, the way hardware follows a sequence of steps. And the lock you get <b>does not open</b>. The code looks right.
+      To find out why, you will look <i>inside the running chip</i> with <b>Signal Tap</b>, the logic analyzer Quartus builds
+      into your design.</p>
+    <p class="lead" lang="he">התכנון של היום הוא מנעול קוד: מקישים 3, 1, 4 והוא נפתח. תכירו את <b>מכונת המצבים</b>, הדרך שבה
+      חומרה עוברת רצף של צעדים. והמנעול שתקבלו <b>לא נפתח</b>. הקוד נראה נכון. כדי לגלות למה, תסתכלו <i>לתוך השבב בזמן שהוא
+      רץ</i> עם <b>Signal Tap</b>, הנתח הלוגי ש-Quartus בונה לתוך התכנון שלכם.</p>
+    <div class="chips">
+      <span class="chip"><span lang="en">⏱ about 60 minutes</span><span lang="he">⏱ כ-60 דקות</span></span>
+      <span class="chip"><span lang="en">🔍 a real debugging tool</span><span lang="he">🔍 כלי דיבאג אמיתי</span></span>
+      <span class="chip"><span lang="en">🛠️ the last lesson in the Quartus window</span><span lang="he">🛠️ השיעור האחרון בחלון של Quartus</span></span>
+    </div>
+    <div class="note" lang="en"><b>How this works:</b> read and play here; the work happens in Quartus and on the board. Finished a
+      step, or stuck? Switch to the chat and say <b>what now?</b></div>
+    <div class="note" lang="he"><b>איך זה עובד:</b> קוראים ומשחקים כאן; העבודה קורית ב-Quartus ועל הלוח. סיימתם צעד, או
+      נתקעתם? עברו לצ'אט ואמרו <b>מה עכשיו?</b></div>
+  </div>
+</section>
+
+<!-- ============================================================ 1 states -->
+<section class="ch" id="states" data-en="States" data-he="מצבים">
+  <div class="wrap">
+    <h2><span class="ch-num">1</span><span lang="en">A machine that knows where it is</span><span lang="he">מכונה שיודעת איפה היא</span></h2>
+    <p lang="en">To check a code, the lock must remember how far you got: nothing yet, the first digit right, the first two right,
+      open. Each of those is a <b>state</b>. At each "enter", the state and the digit decide the next state. A circle per state,
+      an arrow per step: that drawing <i>is</i> the design.</p>
+    <p lang="he">כדי לבדוק קוד, המנעול צריך לזכור כמה רחוק הגעתם: עוד כלום, הספרה הראשונה נכונה, שתי הראשונות נכונות, פתוח.
+      כל אחד מאלה הוא <b>מצב</b> (state). בכל "אנטר", המצב והספרה מחליטים מה המצב הבא. עיגול לכל מצב, חץ לכל צעד: הציור הזה
+      <i>הוא</i> התכנון.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">The lock: choose a digit, press enter</span><span lang="he">המנעול: בחרו ספרה, לחצו אנטר</span></div>
+      <svg class="fsm-svg" viewBox="0 0 680 190" id="fsm"></svg>
+      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;direction:ltr;margin:10px 0" id="digits"></div>
+      <p style="text-align:center">
+        <button type="button" class="btn" id="enter-btn"><span lang="en">enter (KEY1)</span><span lang="he">אנטר (KEY1)</span></button>
+        <button type="button" class="btn ghost" id="reset-btn"><span lang="en">lock again (KEY0)</span><span lang="he">לנעול שוב (KEY0)</span></button></p>
+      <p style="text-align:center" id="fsm-txt"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 2 code -->
+<section class="ch" id="code" data-en="In code" data-he="בקוד">
+  <div class="wrap">
+    <h2><span class="ch-num">2</span><span lang="en">The drawing, in SystemVerilog</span><span lang="he">הציור, ב-SystemVerilog</span></h2>
+    <p lang="en">The states get names with <code>enum</code>. The state is a register, so it lives in <code>always_ff</code>
+      (lesson 3). A <code>case</code> (lesson 2) has one line per circle: where to go from there.</p>
+    <p lang="he">המצבים מקבלים שמות עם <code>enum</code>. המצב הוא רגיסטר, אז הוא גר ב-<code>always_ff</code> (שיעור 3).
+      <code>case</code> (שיעור 2) עם שורה לכל עיגול: לאן הולכים משם.</p>
+<pre class="code"><span class="k">typedef enum</span> logic [2:0] {IDLE, GOT1, GOT2, OPEN} state_t;
+state_t state;
+
+<span class="k">always_ff</span> @(<span class="k">posedge</span> clk) <span class="k">begin</span>
+  <span class="k">if</span> (reset)
+    state &lt;= IDLE;
+  <span class="k">else if</span> (enter) <span class="k">begin</span>          <span class="c">// a step only when enter is 1</span>
+    <span class="k">case</span> (state)
+      IDLE: <span class="k">if</span> (digit == C1) state &lt;= GOT1; <span class="k">else</span> state &lt;= IDLE;
+      GOT1: <span class="k">if</span> (digit == C2) state &lt;= GOT2; <span class="k">else</span> state &lt;= IDLE;
+      GOT2: <span class="k">if</span> (digit == C3) state &lt;= OPEN; <span class="k">else</span> state &lt;= IDLE;
+      OPEN: state &lt;= OPEN;
+    <span class="k">endcase</span>
+  <span class="k">end</span>
+<span class="k">end</span></pre>
+    <p lang="en">Read it against the drawing: every arrow is there. This code is right. Remember the comment: <i>a step only when
+      enter is 1</i>.</p>
+    <p lang="he">קראו אותו מול הציור: כל חץ נמצא שם. הקוד הזה נכון. זכרו את ההערה: <i>צעד רק כש-enter הוא 1</i>.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 3 burn -->
+<section class="ch" id="burn" data-en="Try the lock" data-he="מנסים את המנעול">
+  <div class="wrap">
+    <h2><span class="ch-num">3</span><span lang="en">Burn it and try the code</span><span lang="he">צורבים ומנסים את הקוד</span></h2>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">Back to the chat</span><span lang="he">חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p><span lang="en">Say</span><span lang="he">אמרו</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span>
+        <span lang="en">The chat copies the project (<code>lock</code>) and opens its folder. Double-click <code>lock.qpf</code>, compile
+          (Ctrl+L) and program, as in lessons 2 and 3. This compile takes a little longer: Signal Tap is built in too.</span>
+        <span lang="he">הצ'אט מעתיק את הפרויקט (<code>lock</code>) ופותח את התיקייה שלו. לחיצה כפולה על <code>lock.qpf</code>, קימפול
+          (Ctrl+L) וצריבה, כמו בשיעורים 2 ו-3. הקימפול הזה לוקח קצת יותר: גם Signal Tap נבנה פנימה.</span></p></div>
+    </div>
+    <img class="shot" src="media/quartus_project.png" alt="Quartus with the project lock open">
+    <p lang="en">On the board: <b>HEX5</b> shows the digit on SW3 .. SW0, <b>HEX0</b> the state number (0 IDLE, 1 GOT1, 2 GOT2, 3
+      OPEN), and every LED lights when it opens. Set 3, press KEY1. Set 1, press KEY1. Set 4, press KEY1. Does it open? Try a
+      few times. Now <b>hold KEY1 down</b> and look closely at HEX0.</p>
+    <p lang="he">על הלוח: <b>HEX5</b> מראה את הספרה שעל SW3 .. SW0, <b>HEX0</b> את מספר המצב (0 IDLE, 1 GOT1, 2 GOT2, 3 OPEN),
+      וכל הנורות נדלקות כשהוא נפתח. כוונו 3, לחצו KEY1. כוונו 1, לחצו KEY1. כוונו 4, לחצו KEY1. נפתח? נסו כמה פעמים. עכשיו
+      <b>החזיקו את KEY1 לחוץ</b> והסתכלו טוב על HEX0.</p>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">What did you see? Back to the chat</span><span lang="he">מה ראיתם? חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p lang="en">Tell the chat what the lock does, and what HEX0 looks like while you hold KEY1. Guess why.</p>
+        <p lang="he">ספרו לצ'אט מה המנעול עושה, ואיך HEX0 נראה כשמחזיקים את KEY1. נחשו למה.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 4 signal tap -->
+<section class="ch" id="signaltap" data-en="Signal Tap" data-he="Signal Tap">
+  <div class="wrap">
+    <h2><span class="ch-num">4</span><span lang="en">Signal Tap: a logic analyzer inside the chip</span><span lang="he">Signal Tap: נתח לוגי בתוך השבב</span></h2>
+    <p lang="en">You can't put a probe on a wire inside the FPGA. So Quartus builds one in: <b>Signal Tap</b> records chosen signals
+      at every clock into the chip's own memory, starting when a <b>trigger</b> happens, and sends the recording to the PC over
+      the USB cable. This project already has one set up (the file <code>lock.stp</code>): it records KEY1, the switches and the
+      four state bits, and triggers when KEY1 goes down.</p>
+    <p lang="he">אי אפשר לשים מחט מדידה על חוט בתוך ה-FPGA. אז Quartus בונה אחת פנימה: <b>Signal Tap</b> מקליט אותות שבחרתם
+      בכל שעון לתוך הזיכרון של השבב עצמו, החל מהרגע שקורה <b>טריגר</b>, ושולח את ההקלטה למחשב בכבל ה-USB. לפרויקט הזה כבר יש
+      אחד מוכן (הקובץ <code>lock.stp</code>): הוא מקליט את KEY1, את המתגים ואת ארבעת ביטי המצב, ומופעל כש-KEY1 יורד.</p>
+    <p lang="en">Open it: <b dir="ltr">Tools → Signal Tap Logic Analyzer</b>.</p>
+    <p lang="he">פתחו אותו: <b dir="ltr">Tools → Signal Tap Logic Analyzer</b>.</p>
+    <figure class="tour" data-tour="stp"></figure>
+    <h3><span lang="en">What the recording shows</span><span lang="he">מה ההקלטה מראה</span></h3>
+    <p lang="en">Press KEY1 with 3 on the switches. Signal Tap shows something like this (a drawing of what this design does, clock
+      by clock: 20 clocks of the 128 it records):</p>
+    <p lang="he">לחצו KEY1 עם 3 על המתגים. Signal Tap מראה משהו כזה (ציור של מה שהתכנון הזה עושה, שעון אחרי שעון: 20
+      שעונים מתוך 128 שהוא מקליט):</p>
+    <div class="widget">
+      <svg viewBox="0 0 700 190" style="width:100%;direction:ltr" id="wave"></svg>
+    </div>
+    <p lang="en">KEY1 went down once, and stays down. But the state is <b>changing at every clock</b>: GOT1, IDLE, GOT1, IDLE ...
+      Each clock that <code>enter</code> is 1, the machine takes a step, exactly as the code says. And a person holds a key for
+      about a tenth of a second.</p>
+    <p lang="he">KEY1 ירד פעם אחת, ונשאר למטה. אבל המצב <b>משתנה בכל שעון</b>: GOT1, IDLE, GOT1, IDLE ... בכל שעון ש-<code>enter</code>
+      הוא 1, המכונה עושה צעד, בדיוק כמו שהקוד אומר. ואדם מחזיק מקש בערך עשירית שנייה.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">How many steps does one press make?</span><span lang="he">כמה צעדים לחיצה אחת עושה?</span></div>
+      <input type="range" id="hold-r" min="1" max="500" value="100" style="width:100%">
+      <p style="text-align:center;font:600 18px Consolas,monospace" id="hold-o"></p>
+    </div>
+    <p class="say" lang="en">The bug: "enter" is a <b>level</b> (1 while held). The machine needs an <b>event</b>: 1 for exactly one
+      clock per press.</p>
+    <p class="say" lang="he">הבאג: "enter" הוא <b>רמה</b> (1 כל עוד מחזיקים). המכונה צריכה <b>אירוע</b>: 1 לשעון אחד בדיוק לכל
+      לחיצה.</p>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">Saw it in your own capture? Back to the chat</span><span lang="he">ראיתם את זה בהקלטה שלכם? חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p lang="en">Tell the chat what Signal Tap showed, in your words.</p>
+        <p lang="he">ספרו לצ'אט מה Signal Tap הראה, במילים שלכם.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 5 fix -->
+<section class="ch" id="fix" data-en="Task 1: one press" data-he="משימה 1: לחיצה אחת">
+  <div class="wrap">
+    <h2><span class="ch-num">5</span><span lang="en">Task 1: one press, one step</span><span lang="he">משימה 1: לחיצה אחת, צעד אחד</span></h2>
+    <p lang="en">The project has a ready block for this, <code>press_detect</code> (in <code>press_detect.sv</code>, already in the
+      project but not used yet). It turns a button into a pulse one clock long per press. Inside, three small ideas:</p>
+    <p lang="he">לפרויקט יש בלוק מוכן בשביל זה, <code>press_detect</code> (ב-<code>press_detect.sv</code>, כבר בפרויקט אבל עוד לא בשימוש).
+      הוא הופך כפתור לפולס באורך שעון אחד לכל לחיצה. בפנים, שלושה רעיונות קטנים:</p>
+    <div class="grid3">
+      <div class="card"><h3><span lang="en">1 · Synchronize</span><span lang="he">1 · סנכרון</span></h3>
+        <p lang="en">The button doesn't know the clock. Two registers in a row bring it safely into the clock's world.</p>
+        <p lang="he">הכפתור לא מכיר את השעון. שני רגיסטרים ברצף מכניסים אותו בבטחה לעולם של השעון.</p></div>
+      <div class="card"><h3><span lang="en">2 · Debounce</span><span lang="he">2 · ניקוי ריטוט</span></h3>
+        <p lang="en">A metal contact bounces for a few ms: 0 1 0 1 0. Accept a new level only after it stays put for 10 ms.</p>
+        <p lang="he">מגע מתכתי מקפץ כמה אלפיות שנייה: 0 1 0 1 0. מקבלים רמה חדשה רק אחרי שהיא נשארת 10 אלפיות שנייה.</p></div>
+      <div class="card"><h3><span lang="en">3 · Edge</span><span lang="he">3 · קצה</span></h3>
+        <p lang="en">Remember last clock's level: "up then, down now" is true for one clock only. That is the press.</p>
+        <p lang="he">זוכרים את הרמה של השעון הקודם: "למעלה אז, למטה עכשיו" נכון לשעון אחד בלבד. זאת הלחיצה.</p></div>
+    </div>
+    <div class="vscode qq">
+      <div class="vscode-head">🛠️ <span lang="en">Now in Quartus</span><span lang="he">עכשיו ב-Quartus</span></div>
+      <div class="vscode-body">
+        <ol lang="en">
+          <li>Open <code>lock_top.sv</code> (double-click <b>lock_top</b> in the Project Navigator).</li>
+          <li>Find the line that makes <code>enter</code> from KEY1. Replace it with a copy of <code>press_detect</code>:
+            its pins are <code>clk</code>, <code>key_n</code> (the button) and <code>press</code> (the pulse). Pass it the top's
+            <code>DEBOUNCE</code> parameter, as lesson 3 passed TICKS.</li>
+          <li>Save, compile, program. Try 3, 1, 4.</li>
+          <li>Run Signal Tap again and press KEY1: how many times does the state change now?</li>
+        </ol>
+        <ol lang="he">
+          <li>פתחו את <code>lock_top.sv</code> (לחיצה כפולה על <b>lock_top</b> ב-Project Navigator).</li>
+          <li>מצאו את השורה שמייצרת את <code>enter</code> מ-KEY1. החליפו אותה בעותק של <code>press_detect</code>: הרגליים שלו הן
+            <code>clk</code>, <code>key_n</code> (הכפתור) ו-<code>press</code> (הפולס). העבירו לו את הפרמטר <code>DEBOUNCE</code>
+            של המודול העליון, כמו ששיעור 3 העביר את TICKS.</li>
+          <li>שמרו, קמפלו, צרבו. נסו 3, 1, 4.</li>
+          <li>הריצו שוב את Signal Tap ולחצו KEY1: כמה פעמים המצב משתנה עכשיו?</li>
+        </ol>
+        <p><span lang="en">It opens? Back to the chat:</span><span lang="he">נפתח? חוזרים לצ'אט:</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span></p>
+      </div>
+    </div>
+    <p lang="en">Before your change, the RTL Viewer shows KEY[1] going straight into the machine's <code>enter</code> (the little
+      circle is the <code>~</code>). After it, a <b>press_detect:</b> box will sit in between.</p>
+    <p lang="he">לפני השינוי שלכם, ה-RTL Viewer מראה את KEY[1] נכנס ישר ל-<code>enter</code> של המכונה (העיגול הקטן הוא ה-<code>~</code>).
+      אחריו, קופסת <b>press_detect:</b> תשב באמצע.</p>
+    <img class="shot" src="media/rtl_top.png" alt="RTL Viewer: KEY goes straight into the enter input of lock_fsm:fsm, through an inverter bubble">
+  </div>
+</section>
+
+<!-- ============================================================ 6 four -->
+<section class="ch" id="four" data-en="Task 2: four digits" data-he="משימה 2: ארבע ספרות">
+  <div class="wrap">
+    <h2><span class="ch-num">6</span><span lang="en">Task 2: a four-digit code</span><span lang="he">משימה 2: קוד של ארבע ספרות</span></h2>
+    <p lang="en">Three digits is a weak lock. Make the code <b>3 1 4 1</b>. Draw it first: which circle is new, and which arrow
+      changes? Then in <code>lock_fsm.sv</code>:</p>
+    <p lang="he">שלוש ספרות זה מנעול חלש. הפכו את הקוד ל-<b>3 1 4 1</b>. ציירו קודם: איזה עיגול חדש, ואיזה חץ משתנה? ואז
+      ב-<code>lock_fsm.sv</code>:</p>
+    <ol lang="en">
+      <li>a parameter <code>C4</code> with the value 1;</li>
+      <li>a new state name in the <code>enum</code>;</li>
+      <li>one line changes and one line is added in the <code>case</code>.</li>
+    </ol>
+    <ol lang="he">
+      <li>פרמטר <code>C4</code> עם הערך 1;</li>
+      <li>שם מצב חדש ב-<code>enum</code>;</li>
+      <li>שורה אחת משתנה ושורה אחת נוספת ב-<code>case</code>.</li>
+    </ol>
+    <p lang="en">After compiling, open <b dir="ltr">Tools → Netlist Viewers → State Machine Viewer</b>: Quartus found your state
+      machine and draws it as circles and arrows, with a table of every transition. Is it your drawing? Note that HEX0 now shows 4
+      when the lock is open: OPEN moved down the list.</p>
+    <p lang="he">אחרי הקימפול, פתחו <b dir="ltr">Tools → Netlist Viewers → State Machine Viewer</b>: Quartus מצא את מכונת המצבים
+      שלכם ומצייר אותה כעיגולים וחצים, עם טבלה של כל מעבר. זה הציור שלכם? שימו לב ש-HEX0 מראה עכשיו 4 כשהמנעול פתוח: OPEN זז
+      למטה ברשימה.</p>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">3 1 4 1 opens it? Back to the chat</span><span lang="he">3 1 4 1 פותח? חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p><span lang="en">Say</span><span lang="he">אמרו</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span>
+        <span lang="en">The chat checks that 3 1 4 1 opens it, and that 3 1 4 and 3 1 4 2 don't.</span>
+        <span lang="he">הצ'אט בודק ש-3 1 4 1 פותח, ושגם 3 1 4 וגם 3 1 4 2 לא.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 7 next -->
+<section class="ch" id="next" data-en="From here on" data-he="מכאן והלאה">
+  <div class="wrap">
+    <h2><span class="ch-num">7</span><span lang="en">From here on: the chat runs the tools</span><span lang="he">מכאן והלאה: הצ'אט מפעיל את הכלים</span></h2>
+    <p lang="en">You now know the whole flow by hand: open a project, edit, compile, read the messages, program, look at the RTL,
+      and look inside the chip. From lesson 5 on, you write the code and the chat runs these same steps for you, so lessons can
+      go further. Your project folder will look familiar:</p>
+    <p lang="he">עכשיו אתם מכירים את כל התהליך ביד: לפתוח פרויקט, לערוך, לקמפל, לקרוא הודעות, לצרוב, להסתכל ב-RTL, ולהסתכל לתוך
+      השבב. משיעור 5 והלאה, אתם כותבים את הקוד והצ'אט מריץ בשבילכם את אותם צעדים בדיוק, כך שהשיעורים יכולים להגיע רחוק יותר.
+      תיקיית הפרויקט שלכם תיראה מוכרת:</p>
+<pre class="code">lock/
+  lock.qpf        <span class="c">// the project: double-click to open it in Quartus</span>
+  lock.qsf        <span class="c">// the settings: chip, files, every pin (SW, KEY, HEX...)</span>
+  lock.sdc        <span class="c">// timing: the clock is 50 MHz</span>
+  lock.stp        <span class="c">// the Signal Tap setup</span>
+  src/            <span class="c">// your SystemVerilog: one module per file</span>
+  output_files/   <span class="c">// what Quartus makes: lock.sof (the bitstream), reports (.rpt)</span></pre>
+  </div>
+</section>
+
+<!-- ============================================================ 8 quiz -->
+<section class="ch" id="quiz" data-en="Three questions" data-he="שלוש שאלות">
+  <div class="wrap">
+    <h2><span class="ch-num">8</span><span lang="en">Three questions, in the chat</span><span lang="he">שלוש שאלות, בצ'אט</span></h2>
+    <ol class="quiz" lang="en">
+      <li>What is a "state", and where does the lock keep it?</li>
+      <li>Why did the lock with <code>enter = ~KEY[1]</code> not open, although the state machine was right?</li>
+      <li>When would you use Signal Tap instead of just looking at the board?</li>
+    </ol>
+    <ol class="quiz" lang="he">
+      <li>מה זה "מצב", ואיפה המנעול שומר אותו?</li>
+      <li>למה המנעול עם <code>enter = ~KEY[1]</code> לא נפתח, למרות שמכונת המצבים הייתה נכונה?</li>
+      <li>מתי הייתם משתמשים ב-Signal Tap במקום רק להסתכל על הלוח?</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ done -->
+<section class="ch" id="done" data-en="Done" data-he="סיום">
+  <div class="wrap">
+    <h2><span lang="en">🎉 The end of lesson 4</span><span lang="he">🎉 סוף שיעור 4</span></h2>
+    <ul class="learned" lang="en">
+      <li>A state machine: named states (<code>enum</code>), a state register (<code>always_ff</code>), a <code>case</code> of
+        transitions. The drawing and the code are the same thing.</li>
+      <li>Level vs event: a held button is 1 for millions of clocks; a machine that steps on it steps millions of times.</li>
+      <li>Buttons need synchronizing, debouncing and edge detection: <code>press_detect</code>.</li>
+      <li>Signal Tap records real signals inside the running chip from a trigger: the tool for "the code looks right but the board
+        doesn't".</li>
+      <li>The State Machine Viewer draws the machine Quartus found in your code.</li>
+    </ul>
+    <ul class="learned" lang="he">
+      <li>מכונת מצבים: מצבים עם שמות (<code>enum</code>), רגיסטר מצב (<code>always_ff</code>), <code>case</code> של מעברים.
+        הציור והקוד הם אותו דבר.</li>
+      <li>רמה מול אירוע: כפתור מוחזק הוא 1 למשך מיליוני שעונים; מכונה שצועדת עליו צועדת מיליוני פעמים.</li>
+      <li>כפתורים צריכים סנכרון, ניקוי ריטוט וזיהוי קצה: <code>press_detect</code>.</li>
+      <li>Signal Tap מקליט אותות אמיתיים בתוך השבב בזמן שהוא רץ, מטריגר: הכלי ל"הקוד נראה נכון אבל הלוח לא".</li>
+      <li>ה-State Machine Viewer מצייר את המכונה ש-Quartus מצא בקוד שלכם.</li>
+    </ul>
+    <p class="say" lang="en">Next: lesson 5, your first simulation: test a design on the PC before it reaches the chip. Ask the chat
+      <b>what now?</b></p>
+    <p class="say" lang="he">הבא בתור: שיעור 5, הסימולציה הראשונה שלכם: בודקים תכנון במחשב לפני שהוא מגיע לשבב. שאלו את הצ'אט
+      <b>מה עכשיו?</b></p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span lang="en">DE10-Lite FPGA BKM · the course · lesson 4.</span><span lang="he">DE10-Lite FPGA BKM · הקורס · שיעור 4.</span>
+    <button type="button" class="reset" id="reset"><span lang="en">Reset this page's progress</span><span lang="he">איפוס ההתקדמות בדף</span></button>
+  </div>
+</footer>
+
+<script>
+window.LESSON = {
+  id: 4,
+  IMG: {
+    stp: { src: "media/signaltap_setup.png", w: 1400, h: 900, alt: "The Signal Tap window with lock.stp: the instance, the JTAG chain, the signals and the trigger" }
+  },
+  TOURS: {
+    stp: { title: ["The Signal Tap window", "החלון של Signal Tap"], steps: [
+      { img: "stp", r: [10, 168, 980, 22], en: "<b>auto_signaltap_0</b>: the logic analyzer Quartus built into your chip, 506 logic cells and 1152 bits of on-chip memory for the recording.", he: "<b>auto_signaltap_0</b>: הנתח הלוגי ש-Quartus בנה לתוך השבב שלכם, 506 תאים לוגיים ו-1152 ביטים של זיכרון על השבב בשביל ההקלטה." },
+      { img: "stp", r: [998, 148, 388, 60], en: "<b>Hardware</b>: the USB-Blaster (the board's cable). <b>Device</b>: your MAX 10. If Hardware is empty, choose USB-Blaster there.", he: "<b>Hardware</b>: ה-USB-Blaster (הכבל של הלוח). <b>Device</b>: ה-MAX 10 שלכם. אם Hardware ריק, בחרו שם USB-Blaster." },
+      { img: "stp", r: [234, 117, 724, 20], en: "Yellow <b>Invalid JTAG configuration</b>: the chip does not run this design (with its Signal Tap) yet.", he: "<b>Invalid JTAG configuration</b> צהוב: השבב עוד לא מריץ את התכנון הזה (עם ה-Signal Tap שלו)." },
+      { img: "stp", r: [1116, 216, 24, 24], en: "<b>Program Device</b>, right here: it loads output_files/lock.sof. The yellow turns into <b>Ready to acquire</b>.", he: "<b>Program Device</b>, ממש כאן: הוא טוען את output_files/lock.sof. הצהוב הופך ל-<b>Ready to acquire</b>." },
+      { img: "stp", r: [24, 336, 572, 90], en: "The signals it records: KEY[1], SW[0..3] and, below them (scroll), the four state bits state.IDLE, GOT1, GOT2, OPEN.", he: "האותות שהוא מקליט: KEY[1], SW[0..3] ומתחתם (גללו) ארבעת ביטי המצב state.IDLE, GOT1, GOT2, OPEN." },
+      { img: "stp", r: [486, 336, 108, 18], en: "The trigger: KEY[1] <b>falling edge</b>, the moment you press. The recording is taken around it.", he: "הטריגר: <b>ירידה</b> של KEY[1], הרגע שבו לוחצים. ההקלטה נלקחת סביבו." },
+      { img: "stp", r: [976, 300, 380, 90], en: "Clock MAX10_CLK1_50, sample depth 128: one sample per clock, 128 clocks = 2.56 µs of history.", he: "שעון MAX10_CLK1_50, עומק 128: דגימה אחת לכל שעון, 128 שעונים = 2.56 מיקרו-שניות של היסטוריה." },
+      { img: "stp", r: [172, 88, 24, 22], en: "<b>Run Analysis</b> (▶, or F5). It waits for the trigger: now press KEY1 on the board.", he: "<b>Run Analysis</b> (▶, או F5). הוא מחכה לטריגר: עכשיו לחצו KEY1 על הלוח." },
+      { img: "stp", r: [26, 436, 62, 20], en: "The <b>Data</b> tab opens with the waveforms. Zoom with the mouse wheel; the state bits show where the machine was at every clock.", he: "לשונית <b>Data</b> נפתחת עם צורות הגל. מזום עם גלגלת העכבר; ביטי המצב מראים איפה המכונה הייתה בכל שעון." } ] }
+  },
+  init: function (C) {
+    var $ = C.$, T = C.T;
+    var NAMES = ["IDLE", "GOT1", "GOT2", "OPEN"], CODE = [3, 1, 4];
+    var state = 0, digit = 0, last = "";
+
+    /* chapter 1: the lock as a clickable state machine */
+    var X = [85, 255, 425, 595], Y = 80;
+    function drawFsm() {
+      var s = "<defs><marker id='arw' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M0 0L10 5L0 10z' fill='var(--muted)'/></marker></defs>";
+      for (var i = 0; i < 3; i++) {
+        s += "<path class='ar' d='M" + (X[i] + 42) + " " + (Y - 8) + "L" + (X[i + 1] - 44) + " " + (Y - 8) + "'/>";
+        s += "<text x='" + ((X[i] + X[i + 1]) / 2 - 18) + "' y='" + (Y - 16) + "'>" + T("digit ", "ספרה ") + CODE[i] + "</text>";
+      }
+      for (var j = 1; j < 3; j++)
+        s += "<path class='ar' d='M" + X[j] + " " + (Y + 42) + "Q" + ((X[0] + X[j]) / 2) + " " + (Y + 70 + 18 * j) + " " + (X[0] + 8) + " " + (Y + 44) + "'/>";
+      s += "<text x='" + (X[1] - 20) + "' y='" + (Y + 104) + "' style='fill:var(--muted)'>" + T("wrong digit: back to IDLE", "ספרה שגויה: חזרה ל-IDLE") + "</text>";
+      s += "<path class='ar' d='M" + (X[3] + 20) + " " + (Y - 38) + "C" + (X[3] + 70) + " " + (Y - 90) + " " + (X[3] + 90) + " " + (Y - 10) + " " + (X[3] + 42) + " " + (Y - 4) + "'/>";
+      for (var k = 0; k < 4; k++) {
+        s += "<circle class='st" + (k === state ? " cur" : "") + "' cx='" + X[k] + "' cy='" + Y + "' r='40'/>";
+        s += "<text x='" + (X[k] - 20) + "' y='" + (Y + 5) + "'>" + NAMES[k] + "</text>";
+      }
+      $("#fsm").innerHTML = s;
+      C.$$("#digits button").forEach(function (b, n) { b.setAttribute("aria-pressed", String(n === digit)); });
+      $("#fsm-txt").innerHTML = (state === 3 ? "🔓 " + T("<b>Open!</b> Only KEY0 locks it again.", "<b>פתוח!</b> רק KEY0 נועל אותו שוב.") : "🔒 " + T("State: <b>" + NAMES[state] + "</b>", "מצב: <b>" + NAMES[state] + "</b>")) + (last ? " · " + last : "");
+    }
+    for (var n = 0; n < 10; n++) (function (n) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "btn ghost digit-btn"; b.textContent = n;
+      b.addEventListener("click", function () { digit = n; drawFsm(); }); $("#digits").appendChild(b);
+    })(n);
+    $("#enter-btn").addEventListener("click", function () {
+      var was = state;
+      if (state < 3) state = (digit === CODE[state]) ? state + 1 : 0;
+      last = T(NAMES[was] + " + digit " + digit + " → " + NAMES[state], NAMES[was] + " + ספרה " + digit + " ← " + NAMES[state]);
+      if (state === 3) { C.state.won.open = 1; C.save(); }
+      drawFsm();
+    });
+    $("#reset-btn").addEventListener("click", function () { state = 0; last = ""; drawFsm(); });
+
+    /* chapter 4: the drawn Signal Tap view */
+    function drawWave() {
+      var N = 20, x0 = 110, w = 29, s = "", rows = ["clk", "KEY[1]", "SW", "state", "state.GOT1"], key = 4;
+      rows.forEach(function (r, i) { s += "<text x='4' y='" + (28 + 36 * i) + "' style='font:13px Consolas;fill:var(--ink)'>" + r + "</text>"; });
+      var clk = "M" + x0 + " 30", kp = "M" + x0 + " 50", g = "M" + x0 + " 174";
+      var st = 0, states = [];
+      for (var c = 0; c < N; c++) {
+        states.push(st);
+        if (c >= key) st = (st === 0) ? 1 : 0;   // IDLE with digit 3 -> GOT1; GOT1 with digit 3 -> IDLE
+      }
+      for (var c2 = 0; c2 < N; c2++) {
+        var xa = x0 + c2 * w;
+        clk += "V12H" + (xa + w / 2) + "V30H" + (xa + w);
+        kp += (c2 < key ? "V50H" : "V66H") + (xa + w);
+        g += (states[c2] === 1 ? "V156H" : "V174H") + (xa + w);
+        s += "<path d='M" + xa + " 118l4 -10h" + (w - 8) + "l4 10l-4 10h-" + (w - 8) + "z' fill='" + (states[c2] ? "var(--warm-soft)" : "var(--accent-soft)") + "' stroke='var(--ink)' stroke-width='1'/>";
+        s += "<text x='" + (xa + 3) + "' y='" + 122 + "' style='font:9px Consolas;fill:var(--ink)'>" + (states[c2] ? "GOT1" : "IDLE") + "</text>";
+      }
+      s += "<path d='" + clk + "' fill='none' stroke='var(--muted)' stroke-width='1.5'/>";
+      s += "<path d='" + kp + "' fill='none' stroke='var(--accent)' stroke-width='2.5'/>";
+      s += "<path d='" + g + "' fill='none' stroke='var(--warm)' stroke-width='2.5'/>";
+      s += "<text x='" + x0 + "' y='94' style='font:13px Consolas;fill:var(--ink)'>3</text><path d='M" + x0 + " 82H" + (x0 + N * w) + "M" + x0 + " 98H" + (x0 + N * w) + "' stroke='var(--muted)'/>";
+      var tx = x0 + key * w;
+      s += "<line x1='" + tx + "' y1='4' x2='" + tx + "' y2='186' stroke='var(--bad)' stroke-dasharray='4 3'/><text x='" + (tx + 4) + "' y='186' style='font:11px Consolas;fill:var(--bad)'>" + T("trigger: KEY1 pressed", "טריגר: KEY1 נלחץ") + "</text>";
+      $("#wave").innerHTML = s;
+    }
+
+    /* chapter 4: how many steps one press makes */
+    function drawHold() {
+      var ms = +$("#hold-r").value, clocks = ms * 50000;
+      $("#hold-o").innerHTML = T("held " + ms + " ms = " + clocks.toLocaleString("en-US") + " clocks = " + clocks.toLocaleString("en-US") + " steps of the machine",
+                                 "מוחזק " + ms + " אלפיות שנייה = " + clocks.toLocaleString("en-US") + " שעונים = " + clocks.toLocaleString("en-US") + " צעדים של המכונה");
+    }
+    $("#hold-r").addEventListener("input", drawHold);
+
+    C.onLang(function () { drawFsm(); drawWave(); drawHold(); });
+  }
+};
+
+</script>
+<script>
+/* The shared script of the course's lesson pages (built by scripts/lesson_page/build.py). The lesson's own script
+   sets window.LESSON = { id, IMG, TOURS, init(C) } before this runs. localStorage only inside try {}. */
+(function () {
+  "use strict";
+  var L = window.LESSON || { id: 0, IMG: {}, TOURS: {} };
+  var KEY = "de10-course-lesson" + L.id;
+  var state = { lang: null, seen: {}, won: {} }, hooks = [];
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "{}"); state.lang = s.lang || null; state.seen = s.seen || {}; state.won = s.won || {}; } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function he() { return document.documentElement.getAttribute("data-lang") === "he"; }
+  function T(en, hb) { return he() ? hb : en; }
+
+  /* ---------- language ---------- */
+  function setLang(lang) {
+    var root = document.documentElement;
+    root.setAttribute("data-lang", lang); root.setAttribute("lang", lang); root.setAttribute("dir", lang === "he" ? "rtl" : "ltr");
+    $$("[data-set-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-set-lang") === lang)); });
+    state.lang = lang; save();
+    buildRail(); renderTours(); hooks.forEach(function (f) { f(); });
+  }
+  $$("[data-set-lang]").forEach(function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-set-lang")); }); });
+
+  /* ---------- chapter rail and progress ---------- */
+  var chapters = $$("main > section[id]");
+  function buildRail() {
+    var rail = $("#rail"); rail.innerHTML = "";
+    chapters.forEach(function (c) {
+      var li = document.createElement("li"), a = document.createElement("a");
+      a.href = "#" + c.id; a.textContent = c.getAttribute(he() ? "data-he" : "data-en");
+      li.appendChild(a); rail.appendChild(li);
+    });
+    markHere();
+  }
+  function markHere() {
+    var y = window.scrollY + 120, here = chapters[0];
+    chapters.forEach(function (c) { if (c.offsetTop <= y) here = c; });
+    if (!state.seen[here.id]) { state.seen[here.id] = 1; save(); }
+    $$("#rail a").forEach(function (a) {
+      var id = a.getAttribute("href").slice(1);
+      a.classList.toggle("here", id === here.id); a.classList.toggle("seen", !!state.seen[id]);
+    });
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    $("#bar").style.width = (max > 0 ? Math.min(100, 100 * window.scrollY / max) : 0) + "%";
+  }
+  window.addEventListener("scroll", function () { window.requestAnimationFrame(markHere); }, { passive: true });
+
+  /* ---------- step-by-step tours on real screenshots ---------- */
+  var tours = [];
+  function renderTours() { tours.forEach(function (f) { f(); }); }
+  $$(".tour").forEach(function (fig) {
+    var t = L.TOURS[fig.getAttribute("data-tour")], k = 0, timer = null;
+    fig.innerHTML = "<div class='tour-title'></div><div class='tour-stage'><img alt=''><div class='tour-hot'></div></div>" +
+      "<div class='tour-cap'><span class='tour-num'></span><span class='tour-txt'></span></div>" +
+      "<div class='tour-nav'><button type='button' class='btn ghost' data-a='prev'></button><span class='tour-dots'></span>" +
+      "<button type='button' class='btn ghost' data-a='play'></button><button type='button' class='btn' data-a='next'></button></div>";
+    var img = $("img", fig), hot = $(".tour-hot", fig);
+    function pct(v, all) { return (100 * v / all) + "%"; }
+    function render() {
+      var st = t.steps[k], r = st.r, im = L.IMG[st.img];
+      if (img.getAttribute("src") !== im.src) { img.src = im.src; img.alt = im.alt; }
+      $(".tour-title", fig).textContent = he() ? t.title[1] : t.title[0];
+      hot.style.left = pct(r[0], im.w); hot.style.top = pct(r[1], im.h); hot.style.width = pct(r[2], im.w); hot.style.height = pct(r[3], im.h);
+      $(".tour-num", fig).textContent = (k + 1) + " / " + t.steps.length;
+      $(".tour-txt", fig).innerHTML = he() ? st.he : st.en;
+      $(".tour-dots", fig).innerHTML = t.steps.map(function (x, i) { return "<i class='" + (i === k ? "on" : "") + "'></i>"; }).join("");
+      $("[data-a=prev]", fig).textContent = T("◀ Back", "הקודם ▶"); $("[data-a=next]", fig).textContent = T("Next ▶", "◀ הבא");
+      $("[data-a=play]", fig).textContent = timer ? T("■ Stop", "■ עצור") : T("▶ Play", "▶ נגן");
+      $("[data-a=prev]", fig).disabled = k === 0;
+    }
+    function go(n) { k = Math.max(0, Math.min(t.steps.length - 1, n)); render(); }
+    function stop() { clearInterval(timer); timer = null; render(); }
+    $("[data-a=prev]", fig).addEventListener("click", function () { stop(); go(k - 1); });
+    $("[data-a=next]", fig).addEventListener("click", function () { stop(); go(k + 1 >= t.steps.length ? 0 : k + 1); });
+    $("[data-a=play]", fig).addEventListener("click", function () {
+      if (timer) { stop(); return; }
+      if (k >= t.steps.length - 1) k = 0;
+      timer = setInterval(function () { if (k >= t.steps.length - 1) stop(); else go(k + 1); }, 4200); render();
+    });
+    tours.push(render);
+  });
+
+  /* ---------- 7-segment digits: on = [a, b, c, d, e, f, g], 1 = lit ---------- */
+  var SEGS = { a: "M10 4h26l-4 6H14z", b: "M38 6l4 4v24l-4 4-4-4V12z", c: "M38 42l4 4v24l-4 4-4-4V48z", d: "M10 76h26l-4-6H14z",
+               e: "M8 42l4 4v20l-4 6-4-4V46z", f: "M8 6l4 6v22l-4 4-4-4V10z", g: "M12 40l4-4h14l4 4-4 4H16z" };
+  function segSvg(cls) {
+    return "<svg viewBox='0 0 46 80' class='" + (cls || "") + "'>" + "abcdefg".split("").map(function (s) {
+      return "<path class='sg' data-s='" + s + "' d='" + SEGS[s] + "'/>"; }).join("") + "</svg>";
+  }
+  function paintSeg(svg, on) { "abcdefg".split("").forEach(function (s, i) { $("[data-s=" + s + "]", svg).classList.toggle("on", !!on[i]); }); }
+  /* the right segments for 0-F, a..g */
+  var HEXON = ["1111110", "0110000", "1101101", "1111001", "0110011", "1011011", "1011111", "1110000",
+               "1111111", "1111011", "1110111", "0011111", "1001110", "0111101", "1001111", "1000111"]
+              .map(function (b) { return b.split("").map(Number); });
+
+  /* ---------- a virtual DE10-Lite: switches, keys, LEDs, 7-segment digits ---------- */
+  function virtualBoard(root, o) {
+    var sw = [0,0,0,0,0,0,0,0,0,0], key = [1, 1], ledEls = [], hexEls = [];
+    root.classList.add("board");
+    var col = document.createElement("div"); col.className = "board-col"; root.appendChild(col);
+    if (o.hex) {
+      var hr = document.createElement("div"); hr.className = "hex-row"; col.appendChild(hr);
+      for (var h = o.hex - 1; h >= 0; h--) (function (h) {
+        var w = document.createElement("div"); w.innerHTML = segSvg("hex") + "<div class='hex-lab'>HEX" + h + "</div>"; hr.appendChild(w); hexEls[h] = $("svg", w);
+      })(h);
+    }
+    if (o.leds !== false) {
+      var lr = document.createElement("div"); lr.className = "led-row"; col.appendChild(lr);
+      for (var n = 9; n >= 0; n--) (function (n) { var l = document.createElement("div"); l.className = "led"; l.innerHTML = "<i></i>" + n; lr.appendChild(l); ledEls[n] = l; })(n);
+    }
+    var bottom = document.createElement("div"); bottom.style.display = "flex"; bottom.style.gap = "26px"; bottom.style.alignItems = "center"; bottom.style.direction = "ltr"; col.appendChild(bottom);
+    var sr = document.createElement("div"); sr.className = "sw-row"; bottom.appendChild(sr);
+    for (var m = 9; m >= 0; m--) (function (m) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "sw"; b.setAttribute("aria-pressed", "false");
+      b.innerHTML = "<span class='lever'></span><span class='lab'>SW" + m + "</span>";
+      if (o.sws && o.sws.indexOf(m) < 0) b.style.opacity = ".35";
+      b.addEventListener("click", function () { sw[m] ^= 1; b.setAttribute("aria-pressed", String(!!sw[m])); paint(); });
+      sr.appendChild(b);
+    })(m);
+    if (o.keys) {
+      var kr = document.createElement("div"); kr.className = "key-row"; bottom.appendChild(kr);
+      [1, 0].forEach(function (k) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "keybtn"; b.textContent = "KEY" + k;
+        function dn(e) { e.preventDefault(); key[k] = 0; b.classList.add("down"); paint(); if (o.press) o.press(k, sw); paint(); }
+        function up() { if (!key[k]) { key[k] = 1; b.classList.remove("down"); paint(); } }
+        b.addEventListener("mousedown", dn); b.addEventListener("touchstart", dn); b.addEventListener("mouseup", up);
+        b.addEventListener("mouseleave", up); b.addEventListener("touchend", up);
+        b.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") dn(e); });
+        b.addEventListener("keyup", up);
+        kr.appendChild(b);
+      });
+    }
+    function paint() {
+      var out = o.logic(sw, key) || {};
+      if (out.ledr) for (var n = 0; n < 10; n++) if (ledEls[n]) ledEls[n].classList.toggle("on", !!out.ledr[n]);
+      if (out.hex) for (var h = 0; h < hexEls.length; h++) paintSeg(hexEls[h], out.hex[h] || [0,0,0,0,0,0,0]);
+    }
+    paint();
+    return { paint: paint, sw: sw, key: key };
+  }
+
+  /* ---------- start ---------- */
+  var C = { $: $, $$: $$, T: T, he: he, state: state, save: save, onLang: function (f) { hooks.push(f); },
+            virtualBoard: virtualBoard, segSvg: segSvg, paintSeg: paintSeg, HEXON: HEXON };
+  if (L.init) L.init(C);
+  $("#reset").addEventListener("click", function () { state.seen = {}; state.won = {}; save(); buildRail(); hooks.forEach(function (f) { f(); }); });
+  load();
+  var asked = (location.search.match(/[?&]lang=(en|he)/) || [])[1];
+  setLang(asked || state.lang || "en");
+})();
+</script>
+</body>
+</html>

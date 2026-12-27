@@ -58,3 +58,33 @@ def test_the_student_works_only_in_their_copy(folder):
         allowed = path.endswith("index.html") or re.fullmatch(r"lessons/\w+/check_\w+\.py", path) \
             or re.fullmatch(r"lessons/\w+/[\w/]*src", path) or path.rstrip("/") == "lessons"
         assert allowed, f"{folder.name}/coach.md sends the student into the course itself: {path}"
+
+
+def test_understanding_is_recorded_and_shown(tmp_path, monkeypatch, capsys):
+    # the coach records every understanding question; status shows each concept's latest verdict and what is weak
+    monkeypatch.setattr(course, "WORK", tmp_path)
+    monkeypatch.setattr(course, "PROGRESS", tmp_path / "progress.json")
+    monkeypatch.setattr(course, "LOG", tmp_path / "learning_log.md")
+    assert course.cmd_ask(1, "lut", "partial", "What is a LUT?", "a kind of gate") == 0
+    assert course.cmd_ask(1, "lut", "got", "How can one LUT be AND or OR?", "change the stored bits") == 0
+    assert course.cmd_ask(1, "mux", "not", "What does s ? b : a do?", "no idea") == 0
+    assert course.cmd_note(1, "loves the RTL Viewer") == 0
+    capsys.readouterr()
+    course.cmd_status()
+    out = capsys.readouterr().out
+    assert "ok  lut" in out and "NO  mux" in out and "(not asked yet)" in out
+    assert "Still weak" in out and "mux" in out.split("Still weak")[1] and "lut" not in out.split("Still weak")[1]
+    assert "loves the RTL Viewer" in out
+    log = (tmp_path / "learning_log.md").read_text(encoding="utf-8")
+    assert "What does s ? b : a do?" in log and "note: loves the RTL Viewer" in log
+
+
+@pytest.mark.parametrize("folder", LESSONS, ids=lambda p: p.name)
+def test_web_lessons_list_their_concepts_and_coach_asks_about_them(folder):
+    meta = json.loads((folder / "lesson.json").read_text(encoding="utf-8"))
+    if meta.get("page") != "web" or "concepts" not in meta:
+        pytest.skip("not a web lesson with concepts yet")
+    coach = (folder / "coach.md").read_text(encoding="utf-8")
+    for concept in meta["concepts"]:
+        assert concept in coach, f"coach.md never asks about the concept '{concept}'"
+    assert f"lesson.py ask {meta['id']}" in coach

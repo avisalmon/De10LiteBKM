@@ -1,0 +1,6 @@
+{
+  "id": 3,
+  "title_en": "A clock, a counter and a one-second tick",
+  "title_he": "שעון, מונה ותקתוק של שנייה",
+  "description": "Lesson 3 of the DE10-Lite course: the clock, registers, counting clock cycles, and a design built from blocks. Finish a half-done counter in Quartus and build a seconds display, 00 to 59."
+}

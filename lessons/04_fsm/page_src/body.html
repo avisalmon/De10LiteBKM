@@ -1,0 +1,292 @@
+<!-- ============================================================ welcome -->
+<section class="hero" id="welcome" data-en="Welcome" data-he="ברוכים הבאים">
+  <div class="wrap">
+    <div class="eyebrow"><span lang="en">Lesson 4 · in Quartus</span><span lang="he">שיעור 4 · ב-Quartus</span></div>
+    <h1><span lang="en">A state machine, and Signal Tap to see inside</span><span lang="he">מכונת מצבים, ו-Signal Tap כדי לראות פנימה</span></h1>
+    <p class="lead" lang="en">Today's design is a combination lock: enter 3, 1, 4 and it opens. You will meet the <b>state
+      machine</b>, the way hardware follows a sequence of steps. And the lock you get <b>does not open</b>. The code looks right.
+      To find out why, you will look <i>inside the running chip</i> with <b>Signal Tap</b>, the logic analyzer Quartus builds
+      into your design.</p>
+    <p class="lead" lang="he">התכנון של היום הוא מנעול קוד: מקישים 3, 1, 4 והוא נפתח. תכירו את <b>מכונת המצבים</b>, הדרך שבה
+      חומרה עוברת רצף של צעדים. והמנעול שתקבלו <b>לא נפתח</b>. הקוד נראה נכון. כדי לגלות למה, תסתכלו <i>לתוך השבב בזמן שהוא
+      רץ</i> עם <b>Signal Tap</b>, הנתח הלוגי ש-Quartus בונה לתוך התכנון שלכם.</p>
+    <div class="chips">
+      <span class="chip"><span lang="en">⏱ about 60 minutes</span><span lang="he">⏱ כ-60 דקות</span></span>
+      <span class="chip"><span lang="en">🔍 a real debugging tool</span><span lang="he">🔍 כלי דיבאג אמיתי</span></span>
+      <span class="chip"><span lang="en">🛠️ the last lesson in the Quartus window</span><span lang="he">🛠️ השיעור האחרון בחלון של Quartus</span></span>
+    </div>
+    <div class="note" lang="en"><b>How this works:</b> read and play here; the work happens in Quartus and on the board. Finished a
+      step, or stuck? Switch to the chat and say <b>what now?</b></div>
+    <div class="note" lang="he"><b>איך זה עובד:</b> קוראים ומשחקים כאן; העבודה קורית ב-Quartus ועל הלוח. סיימתם צעד, או
+      נתקעתם? עברו לצ'אט ואמרו <b>מה עכשיו?</b></div>
+  </div>
+</section>
+
+<!-- ============================================================ 1 states -->
+<section class="ch" id="states" data-en="States" data-he="מצבים">
+  <div class="wrap">
+    <h2><span class="ch-num">1</span><span lang="en">A machine that knows where it is</span><span lang="he">מכונה שיודעת איפה היא</span></h2>
+    <p lang="en">To check a code, the lock must remember how far you got: nothing yet, the first digit right, the first two right,
+      open. Each of those is a <b>state</b>. At each "enter", the state and the digit decide the next state. A circle per state,
+      an arrow per step: that drawing <i>is</i> the design.</p>
+    <p lang="he">כדי לבדוק קוד, המנעול צריך לזכור כמה רחוק הגעתם: עוד כלום, הספרה הראשונה נכונה, שתי הראשונות נכונות, פתוח.
+      כל אחד מאלה הוא <b>מצב</b> (state). בכל "אנטר", המצב והספרה מחליטים מה המצב הבא. עיגול לכל מצב, חץ לכל צעד: הציור הזה
+      <i>הוא</i> התכנון.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">The lock: choose a digit, press enter</span><span lang="he">המנעול: בחרו ספרה, לחצו אנטר</span></div>
+      <svg class="fsm-svg" viewBox="0 0 680 190" id="fsm"></svg>
+      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;direction:ltr;margin:10px 0" id="digits"></div>
+      <p style="text-align:center">
+        <button type="button" class="btn" id="enter-btn"><span lang="en">enter (KEY1)</span><span lang="he">אנטר (KEY1)</span></button>
+        <button type="button" class="btn ghost" id="reset-btn"><span lang="en">lock again (KEY0)</span><span lang="he">לנעול שוב (KEY0)</span></button></p>
+      <p style="text-align:center" id="fsm-txt"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 2 code -->
+<section class="ch" id="code" data-en="In code" data-he="בקוד">
+  <div class="wrap">
+    <h2><span class="ch-num">2</span><span lang="en">The drawing, in SystemVerilog</span><span lang="he">הציור, ב-SystemVerilog</span></h2>
+    <p lang="en">The states get names with <code>enum</code>. The state is a register, so it lives in <code>always_ff</code>
+      (lesson 3). A <code>case</code> (lesson 2) has one line per circle: where to go from there.</p>
+    <p lang="he">המצבים מקבלים שמות עם <code>enum</code>. המצב הוא רגיסטר, אז הוא גר ב-<code>always_ff</code> (שיעור 3).
+      <code>case</code> (שיעור 2) עם שורה לכל עיגול: לאן הולכים משם.</p>
+<pre class="code"><span class="k">typedef enum</span> logic [2:0] {IDLE, GOT1, GOT2, OPEN} state_t;
+state_t state;
+
+<span class="k">always_ff</span> @(<span class="k">posedge</span> clk) <span class="k">begin</span>
+  <span class="k">if</span> (reset)
+    state &lt;= IDLE;
+  <span class="k">else if</span> (enter) <span class="k">begin</span>          <span class="c">// a step only when enter is 1</span>
+    <span class="k">case</span> (state)
+      IDLE: <span class="k">if</span> (digit == C1) state &lt;= GOT1; <span class="k">else</span> state &lt;= IDLE;
+      GOT1: <span class="k">if</span> (digit == C2) state &lt;= GOT2; <span class="k">else</span> state &lt;= IDLE;
+      GOT2: <span class="k">if</span> (digit == C3) state &lt;= OPEN; <span class="k">else</span> state &lt;= IDLE;
+      OPEN: state &lt;= OPEN;
+    <span class="k">endcase</span>
+  <span class="k">end</span>
+<span class="k">end</span></pre>
+    <p lang="en">Read it against the drawing: every arrow is there. This code is right. Remember the comment: <i>a step only when
+      enter is 1</i>.</p>
+    <p lang="he">קראו אותו מול הציור: כל חץ נמצא שם. הקוד הזה נכון. זכרו את ההערה: <i>צעד רק כש-enter הוא 1</i>.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 3 burn -->
+<section class="ch" id="burn" data-en="Try the lock" data-he="מנסים את המנעול">
+  <div class="wrap">
+    <h2><span class="ch-num">3</span><span lang="en">Burn it and try the code</span><span lang="he">צורבים ומנסים את הקוד</span></h2>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">Back to the chat</span><span lang="he">חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p><span lang="en">Say</span><span lang="he">אמרו</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span>
+        <span lang="en">The chat copies the project (<code>lock</code>) and opens its folder. Double-click <code>lock.qpf</code>, compile
+          (Ctrl+L) and program, as in lessons 2 and 3. This compile takes a little longer: Signal Tap is built in too.</span>
+        <span lang="he">הצ'אט מעתיק את הפרויקט (<code>lock</code>) ופותח את התיקייה שלו. לחיצה כפולה על <code>lock.qpf</code>, קימפול
+          (Ctrl+L) וצריבה, כמו בשיעורים 2 ו-3. הקימפול הזה לוקח קצת יותר: גם Signal Tap נבנה פנימה.</span></p></div>
+    </div>
+    <img class="shot" src="media/quartus_project.png" alt="Quartus with the project lock open">
+    <p lang="en">On the board: <b>HEX5</b> shows the digit on SW3 .. SW0, <b>HEX0</b> the state number (0 IDLE, 1 GOT1, 2 GOT2, 3
+      OPEN), and every LED lights when it opens. Set 3, press KEY1. Set 1, press KEY1. Set 4, press KEY1. Does it open? Try a
+      few times. Now <b>hold KEY1 down</b> and look closely at HEX0.</p>
+    <p lang="he">על הלוח: <b>HEX5</b> מראה את הספרה שעל SW3 .. SW0, <b>HEX0</b> את מספר המצב (0 IDLE, 1 GOT1, 2 GOT2, 3 OPEN),
+      וכל הנורות נדלקות כשהוא נפתח. כוונו 3, לחצו KEY1. כוונו 1, לחצו KEY1. כוונו 4, לחצו KEY1. נפתח? נסו כמה פעמים. עכשיו
+      <b>החזיקו את KEY1 לחוץ</b> והסתכלו טוב על HEX0.</p>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">What did you see? Back to the chat</span><span lang="he">מה ראיתם? חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p lang="en">Tell the chat what the lock does, and what HEX0 looks like while you hold KEY1. Guess why.</p>
+        <p lang="he">ספרו לצ'אט מה המנעול עושה, ואיך HEX0 נראה כשמחזיקים את KEY1. נחשו למה.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 4 signal tap -->
+<section class="ch" id="signaltap" data-en="Signal Tap" data-he="Signal Tap">
+  <div class="wrap">
+    <h2><span class="ch-num">4</span><span lang="en">Signal Tap: a logic analyzer inside the chip</span><span lang="he">Signal Tap: נתח לוגי בתוך השבב</span></h2>
+    <p lang="en">You can't put a probe on a wire inside the FPGA. So Quartus builds one in: <b>Signal Tap</b> records chosen signals
+      at every clock into the chip's own memory, starting when a <b>trigger</b> happens, and sends the recording to the PC over
+      the USB cable. This project already has one set up (the file <code>lock.stp</code>): it records KEY1, the switches and the
+      four state bits, and triggers when KEY1 goes down.</p>
+    <p lang="he">אי אפשר לשים מחט מדידה על חוט בתוך ה-FPGA. אז Quartus בונה אחת פנימה: <b>Signal Tap</b> מקליט אותות שבחרתם
+      בכל שעון לתוך הזיכרון של השבב עצמו, החל מהרגע שקורה <b>טריגר</b>, ושולח את ההקלטה למחשב בכבל ה-USB. לפרויקט הזה כבר יש
+      אחד מוכן (הקובץ <code>lock.stp</code>): הוא מקליט את KEY1, את המתגים ואת ארבעת ביטי המצב, ומופעל כש-KEY1 יורד.</p>
+    <p lang="en">Open it: <b dir="ltr">Tools → Signal Tap Logic Analyzer</b>.</p>
+    <p lang="he">פתחו אותו: <b dir="ltr">Tools → Signal Tap Logic Analyzer</b>.</p>
+    <figure class="tour" data-tour="stp"></figure>
+    <h3><span lang="en">What the recording shows</span><span lang="he">מה ההקלטה מראה</span></h3>
+    <p lang="en">Press KEY1 with 3 on the switches. Signal Tap shows something like this (a drawing of what this design does, clock
+      by clock: 20 clocks of the 128 it records):</p>
+    <p lang="he">לחצו KEY1 עם 3 על המתגים. Signal Tap מראה משהו כזה (ציור של מה שהתכנון הזה עושה, שעון אחרי שעון: 20
+      שעונים מתוך 128 שהוא מקליט):</p>
+    <div class="widget">
+      <svg viewBox="0 0 700 190" style="width:100%;direction:ltr" id="wave"></svg>
+    </div>
+    <p lang="en">KEY1 went down once, and stays down. But the state is <b>changing at every clock</b>: GOT1, IDLE, GOT1, IDLE ...
+      Each clock that <code>enter</code> is 1, the machine takes a step, exactly as the code says. And a person holds a key for
+      about a tenth of a second.</p>
+    <p lang="he">KEY1 ירד פעם אחת, ונשאר למטה. אבל המצב <b>משתנה בכל שעון</b>: GOT1, IDLE, GOT1, IDLE ... בכל שעון ש-<code>enter</code>
+      הוא 1, המכונה עושה צעד, בדיוק כמו שהקוד אומר. ואדם מחזיק מקש בערך עשירית שנייה.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">How many steps does one press make?</span><span lang="he">כמה צעדים לחיצה אחת עושה?</span></div>
+      <input type="range" id="hold-r" min="1" max="500" value="100" style="width:100%">
+      <p style="text-align:center;font:600 18px Consolas,monospace" id="hold-o"></p>
+    </div>
+    <p class="say" lang="en">The bug: "enter" is a <b>level</b> (1 while held). The machine needs an <b>event</b>: 1 for exactly one
+      clock per press.</p>
+    <p class="say" lang="he">הבאג: "enter" הוא <b>רמה</b> (1 כל עוד מחזיקים). המכונה צריכה <b>אירוע</b>: 1 לשעון אחד בדיוק לכל
+      לחיצה.</p>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">Saw it in your own capture? Back to the chat</span><span lang="he">ראיתם את זה בהקלטה שלכם? חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p lang="en">Tell the chat what Signal Tap showed, in your words.</p>
+        <p lang="he">ספרו לצ'אט מה Signal Tap הראה, במילים שלכם.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 5 fix -->
+<section class="ch" id="fix" data-en="Task 1: one press" data-he="משימה 1: לחיצה אחת">
+  <div class="wrap">
+    <h2><span class="ch-num">5</span><span lang="en">Task 1: one press, one step</span><span lang="he">משימה 1: לחיצה אחת, צעד אחד</span></h2>
+    <p lang="en">The project has a ready block for this, <code>press_detect</code> (in <code>press_detect.sv</code>, already in the
+      project but not used yet). It turns a button into a pulse one clock long per press. Inside, three small ideas:</p>
+    <p lang="he">לפרויקט יש בלוק מוכן בשביל זה, <code>press_detect</code> (ב-<code>press_detect.sv</code>, כבר בפרויקט אבל עוד לא בשימוש).
+      הוא הופך כפתור לפולס באורך שעון אחד לכל לחיצה. בפנים, שלושה רעיונות קטנים:</p>
+    <div class="grid3">
+      <div class="card"><h3><span lang="en">1 · Synchronize</span><span lang="he">1 · סנכרון</span></h3>
+        <p lang="en">The button doesn't know the clock. Two registers in a row bring it safely into the clock's world.</p>
+        <p lang="he">הכפתור לא מכיר את השעון. שני רגיסטרים ברצף מכניסים אותו בבטחה לעולם של השעון.</p></div>
+      <div class="card"><h3><span lang="en">2 · Debounce</span><span lang="he">2 · ניקוי ריטוט</span></h3>
+        <p lang="en">A metal contact bounces for a few ms: 0 1 0 1 0. Accept a new level only after it stays put for 10 ms.</p>
+        <p lang="he">מגע מתכתי מקפץ כמה אלפיות שנייה: 0 1 0 1 0. מקבלים רמה חדשה רק אחרי שהיא נשארת 10 אלפיות שנייה.</p></div>
+      <div class="card"><h3><span lang="en">3 · Edge</span><span lang="he">3 · קצה</span></h3>
+        <p lang="en">Remember last clock's level: "up then, down now" is true for one clock only. That is the press.</p>
+        <p lang="he">זוכרים את הרמה של השעון הקודם: "למעלה אז, למטה עכשיו" נכון לשעון אחד בלבד. זאת הלחיצה.</p></div>
+    </div>
+    <div class="vscode qq">
+      <div class="vscode-head">🛠️ <span lang="en">Now in Quartus</span><span lang="he">עכשיו ב-Quartus</span></div>
+      <div class="vscode-body">
+        <ol lang="en">
+          <li>Open <code>lock_top.sv</code> (double-click <b>lock_top</b> in the Project Navigator).</li>
+          <li>Find the line that makes <code>enter</code> from KEY1. Replace it with a copy of <code>press_detect</code>:
+            its pins are <code>clk</code>, <code>key_n</code> (the button) and <code>press</code> (the pulse). Pass it the top's
+            <code>DEBOUNCE</code> parameter, as lesson 3 passed TICKS.</li>
+          <li>Save, compile, program. Try 3, 1, 4.</li>
+          <li>Run Signal Tap again and press KEY1: how many times does the state change now?</li>
+        </ol>
+        <ol lang="he">
+          <li>פתחו את <code>lock_top.sv</code> (לחיצה כפולה על <b>lock_top</b> ב-Project Navigator).</li>
+          <li>מצאו את השורה שמייצרת את <code>enter</code> מ-KEY1. החליפו אותה בעותק של <code>press_detect</code>: הרגליים שלו הן
+            <code>clk</code>, <code>key_n</code> (הכפתור) ו-<code>press</code> (הפולס). העבירו לו את הפרמטר <code>DEBOUNCE</code>
+            של המודול העליון, כמו ששיעור 3 העביר את TICKS.</li>
+          <li>שמרו, קמפלו, צרבו. נסו 3, 1, 4.</li>
+          <li>הריצו שוב את Signal Tap ולחצו KEY1: כמה פעמים המצב משתנה עכשיו?</li>
+        </ol>
+        <p><span lang="en">It opens? Back to the chat:</span><span lang="he">נפתח? חוזרים לצ'אט:</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span></p>
+      </div>
+    </div>
+    <p lang="en">Before your change, the RTL Viewer shows KEY[1] going straight into the machine's <code>enter</code> (the little
+      circle is the <code>~</code>). After it, a <b>press_detect:</b> box will sit in between.</p>
+    <p lang="he">לפני השינוי שלכם, ה-RTL Viewer מראה את KEY[1] נכנס ישר ל-<code>enter</code> של המכונה (העיגול הקטן הוא ה-<code>~</code>).
+      אחריו, קופסת <b>press_detect:</b> תשב באמצע.</p>
+    <img class="shot" src="media/rtl_top.png" alt="RTL Viewer: KEY goes straight into the enter input of lock_fsm:fsm, through an inverter bubble">
+  </div>
+</section>
+
+<!-- ============================================================ 6 four -->
+<section class="ch" id="four" data-en="Task 2: four digits" data-he="משימה 2: ארבע ספרות">
+  <div class="wrap">
+    <h2><span class="ch-num">6</span><span lang="en">Task 2: a four-digit code</span><span lang="he">משימה 2: קוד של ארבע ספרות</span></h2>
+    <p lang="en">Three digits is a weak lock. Make the code <b>3 1 4 1</b>. Draw it first: which circle is new, and which arrow
+      changes? Then in <code>lock_fsm.sv</code>:</p>
+    <p lang="he">שלוש ספרות זה מנעול חלש. הפכו את הקוד ל-<b>3 1 4 1</b>. ציירו קודם: איזה עיגול חדש, ואיזה חץ משתנה? ואז
+      ב-<code>lock_fsm.sv</code>:</p>
+    <ol lang="en">
+      <li>a parameter <code>C4</code> with the value 1;</li>
+      <li>a new state name in the <code>enum</code>;</li>
+      <li>one line changes and one line is added in the <code>case</code>.</li>
+    </ol>
+    <ol lang="he">
+      <li>פרמטר <code>C4</code> עם הערך 1;</li>
+      <li>שם מצב חדש ב-<code>enum</code>;</li>
+      <li>שורה אחת משתנה ושורה אחת נוספת ב-<code>case</code>.</li>
+    </ol>
+    <p lang="en">After compiling, open <b dir="ltr">Tools → Netlist Viewers → State Machine Viewer</b>: Quartus found your state
+      machine and draws it as circles and arrows, with a table of every transition. Is it your drawing? Note that HEX0 now shows 4
+      when the lock is open: OPEN moved down the list.</p>
+    <p lang="he">אחרי הקימפול, פתחו <b dir="ltr">Tools → Netlist Viewers → State Machine Viewer</b>: Quartus מצא את מכונת המצבים
+      שלכם ומצייר אותה כעיגולים וחצים, עם טבלה של כל מעבר. זה הציור שלכם? שימו לב ש-HEX0 מראה עכשיו 4 כשהמנעול פתוח: OPEN זז
+      למטה ברשימה.</p>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">3 1 4 1 opens it? Back to the chat</span><span lang="he">3 1 4 1 פותח? חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p><span lang="en">Say</span><span lang="he">אמרו</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span>
+        <span lang="en">The chat checks that 3 1 4 1 opens it, and that 3 1 4 and 3 1 4 2 don't.</span>
+        <span lang="he">הצ'אט בודק ש-3 1 4 1 פותח, ושגם 3 1 4 וגם 3 1 4 2 לא.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 7 next -->
+<section class="ch" id="next" data-en="From here on" data-he="מכאן והלאה">
+  <div class="wrap">
+    <h2><span class="ch-num">7</span><span lang="en">From here on: the chat runs the tools</span><span lang="he">מכאן והלאה: הצ'אט מפעיל את הכלים</span></h2>
+    <p lang="en">You now know the whole flow by hand: open a project, edit, compile, read the messages, program, look at the RTL,
+      and look inside the chip. From lesson 5 on, you write the code and the chat runs these same steps for you, so lessons can
+      go further. Your project folder will look familiar:</p>
+    <p lang="he">עכשיו אתם מכירים את כל התהליך ביד: לפתוח פרויקט, לערוך, לקמפל, לקרוא הודעות, לצרוב, להסתכל ב-RTL, ולהסתכל לתוך
+      השבב. משיעור 5 והלאה, אתם כותבים את הקוד והצ'אט מריץ בשבילכם את אותם צעדים בדיוק, כך שהשיעורים יכולים להגיע רחוק יותר.
+      תיקיית הפרויקט שלכם תיראה מוכרת:</p>
+<pre class="code">lock/
+  lock.qpf        <span class="c">// the project: double-click to open it in Quartus</span>
+  lock.qsf        <span class="c">// the settings: chip, files, every pin (SW, KEY, HEX...)</span>
+  lock.sdc        <span class="c">// timing: the clock is 50 MHz</span>
+  lock.stp        <span class="c">// the Signal Tap setup</span>
+  src/            <span class="c">// your SystemVerilog: one module per file</span>
+  output_files/   <span class="c">// what Quartus makes: lock.sof (the bitstream), reports (.rpt)</span></pre>
+  </div>
+</section>
+
+<!-- ============================================================ 8 quiz -->
+<section class="ch" id="quiz" data-en="Three questions" data-he="שלוש שאלות">
+  <div class="wrap">
+    <h2><span class="ch-num">8</span><span lang="en">Three questions, in the chat</span><span lang="he">שלוש שאלות, בצ'אט</span></h2>
+    <ol class="quiz" lang="en">
+      <li>What is a "state", and where does the lock keep it?</li>
+      <li>Why did the lock with <code>enter = ~KEY[1]</code> not open, although the state machine was right?</li>
+      <li>When would you use Signal Tap instead of just looking at the board?</li>
+    </ol>
+    <ol class="quiz" lang="he">
+      <li>מה זה "מצב", ואיפה המנעול שומר אותו?</li>
+      <li>למה המנעול עם <code>enter = ~KEY[1]</code> לא נפתח, למרות שמכונת המצבים הייתה נכונה?</li>
+      <li>מתי הייתם משתמשים ב-Signal Tap במקום רק להסתכל על הלוח?</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ done -->
+<section class="ch" id="done" data-en="Done" data-he="סיום">
+  <div class="wrap">
+    <h2><span lang="en">🎉 The end of lesson 4</span><span lang="he">🎉 סוף שיעור 4</span></h2>
+    <ul class="learned" lang="en">
+      <li>A state machine: named states (<code>enum</code>), a state register (<code>always_ff</code>), a <code>case</code> of
+        transitions. The drawing and the code are the same thing.</li>
+      <li>Level vs event: a held button is 1 for millions of clocks; a machine that steps on it steps millions of times.</li>
+      <li>Buttons need synchronizing, debouncing and edge detection: <code>press_detect</code>.</li>
+      <li>Signal Tap records real signals inside the running chip from a trigger: the tool for "the code looks right but the board
+        doesn't".</li>
+      <li>The State Machine Viewer draws the machine Quartus found in your code.</li>
+    </ul>
+    <ul class="learned" lang="he">
+      <li>מכונת מצבים: מצבים עם שמות (<code>enum</code>), רגיסטר מצב (<code>always_ff</code>), <code>case</code> של מעברים.
+        הציור והקוד הם אותו דבר.</li>
+      <li>רמה מול אירוע: כפתור מוחזק הוא 1 למשך מיליוני שעונים; מכונה שצועדת עליו צועדת מיליוני פעמים.</li>
+      <li>כפתורים צריכים סנכרון, ניקוי ריטוט וזיהוי קצה: <code>press_detect</code>.</li>
+      <li>Signal Tap מקליט אותות אמיתיים בתוך השבב בזמן שהוא רץ, מטריגר: הכלי ל"הקוד נראה נכון אבל הלוח לא".</li>
+      <li>ה-State Machine Viewer מצייר את המכונה ש-Quartus מצא בקוד שלכם.</li>
+    </ul>
+    <p class="say" lang="en">Next: lesson 5, your first simulation: test a design on the PC before it reaches the chip. Ask the chat
+      <b>what now?</b></p>
+    <p class="say" lang="he">הבא בתור: שיעור 5, הסימולציה הראשונה שלכם: בודקים תכנון במחשב לפני שהוא מגיע לשבב. שאלו את הצ'אט
+      <b>מה עכשיו?</b></p>
+  </div>
+</section>

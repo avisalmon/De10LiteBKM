@@ -1,0 +1,39 @@
+{
+  "id": 3,
+  "slug": "03_counter",
+  "title": "A clock, a counter and a one-second tick",
+  "page": "web",
+  "tool": "quartus",
+  "chapters": [
+    "welcome",
+    "clock",
+    "register",
+    "counting",
+    "blocks",
+    "burn",
+    "wrap",
+    "rtl",
+    "tens",
+    "quiz",
+    "done"
+  ],
+  "work": [
+    "count"
+  ],
+  "concepts": {
+    "clock": "the board's clock beats 50 million times a second (20 ns); registers act at its rising edge",
+    "register": "a register (always_ff @(posedge clk), <=) takes its input at the edge and holds it until the next: memory",
+    "counter": "a register fed with itself plus one counts; it wraps when told to (value == MAX ? 0 : value + 1)",
+    "clock-counting": "to measure time, count clocks: 50,000,000 clocks = 1 s, which needs 26 bits",
+    "hierarchy": "a design is blocks (modules) in their own files, wired by a top module; the RTL Viewer shows them as boxes",
+    "parameter": "a parameter (#(.MAX(5))) builds a different circuit from the same module",
+    "one-clock-pulse": "count events with pulses one clock long (tick, carry = en && value == MAX), not with levels that last"
+  },
+  "checks": {
+    "burn": "the student opened count.qpf, compiled and programmed the starter by hand and described what the board does (LEDR0 blinks, HEX0 counts past 9 to F)",
+    "wrap": "the student finished TODO 1 in counter.sv in Quartus, compiled and programmed; check_count.py --wrap ALL OK; HEX0 counts 0 to 9 on the board",
+    "rtl": "the student opened the RTL Viewer, named the three blocks and described the inside of the counter (register, adder, feedback) in their own words",
+    "tens": "the student finished the carry and added the tens counter (MAX 5) and HEX1; check_count.py --tens ALL OK; the board counts 00 to 59",
+    "quiz": "three questions answered in the student's own words (register vs gate, why the tick is one clock, what made the two counters different)"
+  }
+}

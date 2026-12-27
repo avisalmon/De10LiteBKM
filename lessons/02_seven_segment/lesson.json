@@ -1,0 +1,38 @@
+{
+  "id": 2,
+  "slug": "02_seven_segment",
+  "title": "The 7-segment display: find the bug",
+  "page": "web",
+  "tool": "quartus",
+  "chapters": [
+    "welcome",
+    "segments",
+    "active-low",
+    "decoder",
+    "burn",
+    "hunt",
+    "fix",
+    "rtl",
+    "hex1",
+    "quiz",
+    "done"
+  ],
+  "work": [
+    "seg"
+  ],
+  "concepts": {
+    "segments": "a digit is seven segments a..g; a digit's shape is a 7-bit pattern, one bit per segment",
+    "active-low": "on the DE10-Lite a segment lights when its pin is 0; the code writes 1 = on and flips it with ~",
+    "decoder-case": "a decoder written as a case table inside always_comb: one row per value; Quartus makes gates of it",
+    "debug-by-spec": "find a bug by comparing what the board does with the specification, case by case, before reading code",
+    "module-instance": "a module is a part (hex7seg); a line like hex7seg digit0 (...) puts one named copy of it into the chip, wired by .pin(wire)",
+    "one-driver": "every wire has exactly one driver; two lines driving HEX1 is a multiple-driver error"
+  },
+  "checks": {
+    "burn": "the student opened seg.qpf in Quartus, compiled and programmed the buggy starter by hand and saw digits on HEX0",
+    "found": "the student found, on the board and before any code, which digit is wrong (6) and what is wrong with it (no top segment a; it looks like b), and said so",
+    "fix": "the student fixed the row in hex7seg.sv in Quartus's editor, compiled and programmed; check_seg.py --fix ALL OK on the saved file; the 6 looks right on the board",
+    "hex1": "the student added a second hex7seg copy for SW[7:4] -> HEX1 and removed the old HEX1 line; check_seg.py --hex1 ALL OK; both digits work on the board",
+    "quiz": "three questions answered in the student's own words (why ~, how they found the bug, hex7seg vs digit0)"
+  }
+}

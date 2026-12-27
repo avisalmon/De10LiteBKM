@@ -1,0 +1,6 @@
+{
+  "id": 4,
+  "title_en": "A state machine, and Signal Tap to see inside",
+  "title_he": "מכונת מצבים, ו-Signal Tap כדי לראות פנימה",
+  "description": "Lesson 4 of the DE10-Lite course: a combination lock as a state machine that refuses to open. Look inside the running chip with Signal Tap, find why, fix it, and add a fourth digit."
+}

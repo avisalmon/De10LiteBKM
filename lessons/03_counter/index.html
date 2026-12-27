@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 3 · A clock, a counter and a one-second tick · DE10-Lite course</title>
+<meta name="description" content="Lesson 3 of the DE10-Lite course: the clock, registers, counting clock cycles, and a design built from blocks. Finish a half-done counter in Quartus and build a seconds display, 00 to 59.">
+<!-- built by scripts/lesson_page/build.py from page_src/: edit those, then rebuild -->
+<style>
+  :root {
+    --bg: #f7f8fb; --panel: #ffffff; --ink: #17202e; --muted: #556173; --line: #dfe4ec;
+    --accent: #0a7f8f; --accent-ink: #ffffff; --accent-soft: #e2f4f6;
+    --warm: #b4580c; --warm-soft: #fdf0e3; --bad: #c62f3b; --bad-soft: #fbe7e9; --good: #18804a; --good-soft: #e3f4ea;
+    --code-bg: #101722; --code-ink: #e6edf5; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06);
+    --wire: #8a96a8; --hi: #0a7f8f; --lo: #b9c2cf;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e131b; --panel: #161d28; --ink: #e9eef5; --muted: #a3afc0; --line: #273142;
+      --accent: #4cc9d9; --accent-ink: #062228; --accent-soft: #11303a; --warm: #f2a65a; --warm-soft: #33251a;
+      --bad: #ff6b76; --bad-soft: #3a1c21; --good: #5fd39a; --good-soft: #15301f;
+      --code-bg: #0a0f16; --shadow: none; --wire: #66758a; --hi: #4cc9d9; --lo: #3a4657;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--ink); font-family: "Segoe UI", system-ui, Arial, sans-serif;
+         font-size: 18px; line-height: 1.7; }
+  html[data-lang="en"] body [lang="he"], html[data-lang="he"] body [lang="en"] { display: none !important; }
+  html[data-lang="he"] body { font-family: "Segoe UI", "Arial Hebrew", Arial, sans-serif; }
+  code, pre, .term, .mono { font-family: Consolas, "Cascadia Mono", monospace; direction: ltr; unicode-bidi: isolate; }
+  code { background: var(--accent-soft); color: var(--ink); padding: 1px 6px; border-radius: 6px; font-size: .92em; }
+  a { color: var(--accent); }
+  button { font: inherit; cursor: pointer; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 22px; }
+
+  /* top bar */
+  .top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
+         backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .top .wrap { max-width: 1180px; display: flex; align-items: center; gap: 14px; height: 56px; }
+  .brand { font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .brand-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
+  .top .title { color: var(--muted); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .langs { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: none; }
+  .langs button { border: 0; background: transparent; color: var(--muted); padding: 4px 14px; font-size: 15px; min-height: 34px; }
+  .langs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .bar { position: absolute; inset-inline-start: 0; bottom: -1px; height: 3px; background: var(--accent); width: 0; transition: width .2s; }
+
+  /* chapter rail */
+  .rail { position: fixed; top: 90px; inset-inline-start: 18px; z-index: 10; display: none; list-style: none; }
+  @media (min-width: 1240px) { .rail { display: block; } }
+  .rail a { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--muted); font-size: 14px; padding: 3px 0; }
+  .rail a::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+  .rail a.seen::before { background: var(--accent-soft); border-color: var(--accent); }
+  .rail a.here { color: var(--ink); font-weight: 600; }
+  .rail a.here::before { background: var(--accent); border-color: var(--accent); }
+
+  /* hero */
+  .hero { padding: 56px 0 36px; }
+  .eyebrow { color: var(--accent); font-weight: 600; font-size: 15px; letter-spacing: .02em; }
+  h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.15; margin: 8px 0 14px; }
+  .lead { color: var(--muted); font-size: 20px; max-width: 36em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; font-size: 15px; color: var(--muted); }
+
+  /* chapters */
+  .ch { padding: 56px 0; scroll-margin-top: 56px; border-top: 1px solid var(--line); }
+  .ch-num { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft);
+            color: var(--accent); font-weight: 700; font-size: 16px; margin-inline-end: 10px; vertical-align: 4px; }
+  h2 { font-size: clamp(26px, 3.6vw, 34px); line-height: 1.25; margin-bottom: 12px; }
+  h3 { font-size: 20px; margin: 22px 0 6px; }
+  p { margin: 10px 0; }
+  .muted { color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; box-shadow: var(--shadow); }
+  .card h3 { margin-top: 0; }
+  .card.bad { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+  .card.good { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
+  .say { font-size: 22px; font-weight: 600; border-inline-start: 4px solid var(--accent); padding: 4px 0 4px 16px; margin: 22px 0; }
+  html[dir="rtl"] .say { padding: 4px 16px 4px 0; }
+  .note { background: var(--warm-soft); border-radius: 12px; padding: 12px 16px; margin: 16px 0; font-size: 16px; }
+  .widget { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; margin: 22px 0; box-shadow: var(--shadow); }
+  .widget-title { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+
+  /* code */
+  pre.code { background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 16px 18px; overflow-x: auto;
+             font-size: 15px; line-height: 1.55; margin: 14px 0; text-align: left; }
+  pre.code .c { color: #7f8ea3; }
+  pre.code .k { color: #79c0ff; }
+  pre.code .hl { background: rgba(242,166,90,.18); outline: 1px dashed #f2a65a; border-radius: 4px; }
+  .term { background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 14px 18px; font-size: 14.5px;
+          line-height: 1.6; white-space: pre; overflow-x: auto; margin: 14px 0; text-align: left; min-height: 3em; }
+  .term .ok { color: #5fd39a; } .term .bad { color: #ff6b76; } .term .dim { color: #7f8ea3; }
+
+  /* the VS Code card */
+  .vscode { border: 2px solid var(--accent); border-radius: 16px; margin: 26px 0; overflow: hidden; background: var(--panel); box-shadow: var(--shadow); }
+  .vscode-head { background: var(--accent); color: var(--accent-ink); padding: 10px 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .vscode-body { padding: 16px 22px 18px; }
+  .tell { display: inline-block; font-size: 20px; font-weight: 700; background: var(--accent-soft); color: var(--ink);
+          border-radius: 10px; padding: 4px 14px; margin: 2px 0; }
+  .vscode ol { padding-inline-start: 22px; }
+  .vscode li { margin: 6px 0; }
+
+  /* switches (toggle buttons) */
+  .sw { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--ink); min-width: 74px; }
+  .sw .lever { width: 34px; height: 58px; border-radius: 8px; background: #2a3342; position: relative; box-shadow: inset 0 2px 6px rgba(0,0,0,.4); }
+  .sw .lever::after { content: ""; position: absolute; left: 4px; right: 4px; height: 24px; bottom: 4px; border-radius: 5px;
+                      background: #d9dee6; transition: bottom .15s; box-shadow: 0 2px 0 #9aa4b3; }
+  .sw[aria-pressed="true"] .lever::after { bottom: 30px; background: #fff; }
+  .sw .lab { font-size: 14px; font-weight: 600; }
+  .sw .val { font-family: Consolas, monospace; font-size: 15px; color: var(--muted); }
+  .sw[aria-pressed="true"] .val { color: var(--accent); font-weight: 700; }
+
+  /* the house */
+  .house-wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 24px; align-items: center; }
+  @media (max-width: 760px) { .house-wrap { grid-template-columns: 1fr; } }
+  svg { max-width: 100%; height: auto; display: block; }
+  .h-wall { fill: var(--panel); stroke: var(--ink); stroke-width: 3; }
+  .h-roof { fill: var(--accent-soft); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+  .h-frame { fill: #bfe3ff; stroke: var(--ink); stroke-width: 3; }
+  .h-door { fill: #c98b4f; stroke: var(--ink); stroke-width: 3; transform-box: fill-box; transform-origin: left center; transition: transform .35s; }
+  .open .h-door { transform: perspective(300px) rotateY(62deg); }
+  .h-pane { fill: #e8f5ff; stroke: var(--ink); stroke-width: 2.5; transform-box: fill-box; transition: transform .35s; }
+  .h-pane.l { transform-origin: left center; } .h-pane.r { transform-origin: right center; }
+  .wopen .h-pane.l { transform: scaleX(.25); } .wopen .h-pane.r { transform: scaleX(.25); }
+  .siren { fill: var(--lo); stroke: var(--ink); stroke-width: 2.5; }
+  .ringing .siren { fill: #ff3b48; animation: flash .5s steps(2) infinite; }
+  .waves { opacity: 0; stroke: #ff3b48; stroke-width: 3; fill: none; stroke-linecap: round; }
+  .ringing .waves { opacity: 1; animation: pulse 1s infinite; }
+  .panel-led { fill: var(--lo); }
+  .armed .panel-led { fill: #18c76f; }
+  @keyframes flash { 50% { fill: #ffd0d3; } }
+  @keyframes pulse { 0% { opacity: .2; } 50% { opacity: 1; } 100% { opacity: .2; } }
+  @media (prefers-reduced-motion: reduce) { .ringing .siren, .ringing .waves { animation: none; } }
+
+  /* truth table */
+  table.tt { border-collapse: collapse; font-family: Consolas, monospace; font-size: 16px; margin: 8px auto; direction: ltr; }
+  .tt th, .tt td { padding: 4px 14px; text-align: center; border-bottom: 1px solid var(--line); }
+  .tt th { font-family: "Segoe UI", sans-serif; font-size: 14px; color: var(--muted); }
+  .tt td.out { font-weight: 700; }
+  .tt tr.cur td { background: var(--accent-soft); }
+  .tt tr.cur td.out { color: var(--accent); }
+
+  /* the alarm light */
+  .lamp { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+  .lamp i { width: 22px; height: 22px; border-radius: 50%; background: var(--lo); display: inline-block; border: 2px solid var(--line); }
+  .lamp.on i { background: #ff3b48; box-shadow: 0 0 14px #ff3b48; border-color: #ff3b48; }
+
+  /* the waveform */
+  .wave svg { width: 100%; touch-action: none; cursor: crosshair; user-select: none; }
+  .wv-name { fill: var(--ink); font: 600 14px Consolas, monospace; }
+  .wv-val { fill: var(--accent); font: 700 14px Consolas, monospace; }
+  .wv-sig { fill: none; stroke: var(--hi); stroke-width: 2.5; }
+  .wv-sig.out { stroke: var(--warm); }
+  .wv-grid { stroke: var(--line); stroke-width: 1; }
+  .wv-time { fill: var(--muted); font: 12px Consolas, monospace; }
+  .wv-cur { stroke: #e3b400; stroke-width: 2; }
+  .wv-curlab { fill: #e3b400; font: 700 13px Consolas, monospace; }
+  .wv-bus { fill: none; stroke: var(--hi); stroke-width: 2; }
+  .wv-busv { fill: var(--ink); font: 12px Consolas, monospace; }
+  .found { display: none; margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: var(--good-soft); color: var(--ink); font-weight: 600; }
+  .found.show { display: block; }
+
+  /* precedence */
+  .prec { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font: 700 28px Consolas, monospace; direction: ltr; justify-content: center; margin: 10px 0; }
+  .prec .grp { border-radius: 10px; padding: 2px 8px; transition: background .2s; }
+  .prec .grp.first { background: var(--warm-soft); outline: 2px solid var(--warm); }
+  .prec .eq { color: var(--accent); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; background: var(--panel); color: var(--ink); padding: 8px 16px; min-height: 42px; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+  /* circuits */
+  .gate { fill: var(--panel); stroke: var(--ink); stroke-width: 2.5; }
+  .wire { stroke: var(--wire); stroke-width: 3; fill: none; }
+  .wire.on { stroke: var(--hi); }
+  .ctxt { fill: var(--ink); font: 600 14px "Segoe UI", sans-serif; }
+  .cval { font: 700 15px Consolas, monospace; fill: var(--muted); }
+  .cval.on { fill: var(--accent); }
+
+  /* the test lab */
+  .lab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 760px) { .lab-grid { grid-template-columns: 1fr; } }
+  .cases label { display: flex; align-items: center; gap: 10px; font: 15px Consolas, monospace; padding: 3px 6px; border-radius: 8px; cursor: pointer; direction: ltr; }
+  .cases label:hover { background: var(--accent-soft); }
+  .cases input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .designs { display: grid; gap: 10px; }
+  .design { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .design small { color: var(--muted); display: block; font-size: 13px; }
+  .verdict { font: 700 15px Consolas, monospace; padding: 2px 10px; border-radius: 8px; min-width: 64px; text-align: center; }
+  .verdict.pass { background: var(--good-soft); color: var(--good); }
+  .verdict.fail { background: var(--bad-soft); color: var(--bad); }
+  .lab-msg { margin-top: 14px; font-weight: 600; min-height: 1.7em; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; border-radius: 10px; padding: 9px 18px;
+         border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); min-height: 44px; }
+  .btn.ghost { background: transparent; color: var(--accent); }
+
+  /* the board */
+  .board { background: #1d5f3a; border-radius: 16px; padding: 22px; display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-end; justify-content: center; }
+  .board .sw { color: #f0f4f0; }
+  .board .sw .val { color: #bfe3c8; }
+  .board .sw .lab { color: #fff; }
+  .led { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; font: 600 14px "Segoe UI", sans-serif; margin-inline-start: 20px; }
+  .led i { width: 18px; height: 30px; border-radius: 4px; background: #5a2a2a; display: block; }
+  .led.on i { background: #ff2b38; box-shadow: 0 0 18px 4px #ff2b38; }
+
+  /* the loop */
+  .loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0; counter-reset: s; }
+  @media (max-width: 720px) { .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .loop div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; position: relative; }
+  .loop div::before { counter-increment: s; content: counter(s); position: absolute; top: -12px; inset-inline-start: 14px; background: var(--accent);
+                      color: var(--accent-ink); border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-weight: 700; font-size: 14px; direction: ltr; }
+  .loop b { display: block; margin-top: 6px; }
+  .loop span { color: var(--muted); font-size: 15px; }
+  .who { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+
+  .shot { border-radius: 12px; border: 1px solid var(--line); margin: 14px 0; max-width: 100%; }
+  details { margin: 12px 0; } summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .quiz li { margin: 14px 0; font-size: 20px; font-weight: 600; }
+  ul.learned li { margin: 8px 0; }
+  footer { padding: 40px 0 60px; color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); }
+  .reset { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 4px 12px; font-size: 14px; }
+
+  /* Quartus cards, step-by-step tours on real screenshots, the gate lab and the mux */
+  .vscode.qq { border-color: var(--warm); }
+  .vscode.qq .vscode-head { background: var(--warm); color: #fff; }
+  .tour { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 22px 0; box-shadow: var(--shadow); }
+  .tour-title { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin: 0 4px 10px; }
+  .tour-stage { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .tour-stage img { display: block; width: 100%; height: auto; }
+  .tour-hot { position: absolute; border: 3px solid #ff3b6b; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(10,16,26,.38);
+              transition: left .5s ease, top .5s ease, width .5s ease, height .5s ease; pointer-events: none; }
+  .tour-hot::after { content: ""; position: absolute; inset: -9px; border: 3px solid #ff3b6b; border-radius: 12px; animation: ring 1.4s ease-out infinite; }
+  @keyframes ring { 0% { opacity: .9; transform: scale(.92); } 100% { opacity: 0; transform: scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { .tour-hot::after { animation: none; } .tour-hot { transition: none; } }
+  .tour-mark { position: absolute; transform: translate(-50%, -50%) scale(.4); color: #12a150; font-weight: 900; font-size: 20px;
+               opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; text-shadow: 0 0 3px #fff; }
+  .tour-mark.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .tour-cap { display: flex; gap: 12px; align-items: flex-start; padding: 14px 4px 4px; font-size: 18px; min-height: 64px; }
+  .tour-num { flex: none; min-width: 44px; height: 30px; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+              display: grid; place-items: center; font-weight: 700; font-size: 14px; direction: ltr; }
+  .tour-nav { display: flex; gap: 8px; justify-content: center; padding-top: 8px; flex-wrap: wrap; }
+  .tour-dots { display: flex; gap: 6px; align-items: center; }
+  .tour-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  .tour-dots i.on { background: var(--accent); }
+  .rtl-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .rtl-pair figure { margin: 0; }
+  .rtl-pair figcaption { font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
+  @media (max-width: 760px) { .rtl-pair { grid-template-columns: 1fr; } }
+  .glab, .mux-wrap { display: flex; gap: 26px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .glab-in { display: flex; gap: 10px; }
+  .glab-t { border-collapse: collapse; font-size: 16px; }
+  .glab-t td { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .gv { font: 700 20px Consolas, monospace; width: 44px; text-align: center; border-radius: 8px; }
+  .gv.one { background: var(--good-soft); color: var(--good); }
+  .mux { width: 360px; max-width: 100%; }
+  .mx-w { stroke: var(--muted); stroke-width: 4; transition: stroke .2s; }
+  .mx-w.hot { stroke: var(--accent); stroke-width: 7; }
+  .mx-box { fill: var(--accent-soft); stroke: var(--ink); stroke-width: 3; }
+  .mx-led { fill: var(--line); stroke: var(--ink); stroke-width: 2; transition: fill .2s; }
+  .mx-led.on { fill: #ff3b3b; }
+  .task-t { border-collapse: collapse; margin: 10px 0 16px; font-size: 17px; }
+  .task-t td { padding: 6px 14px; border-bottom: 1px solid var(--line); }
+</style>
+<style>
+  /* lesson 1 only */
+  .cpu-fpga { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; }
+  @media (max-width: 760px) { .cpu-fpga { grid-template-columns: 1fr; } }
+  .recipe { list-style: none; font: 15px Consolas, monospace; direction: ltr; text-align: left; }
+  .recipe li { padding: 4px 10px; border-radius: 8px; transition: background .2s; }
+  .recipe li.now { background: var(--accent); color: var(--accent-ink); }
+  .fp-cell { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+  .fp-on .fp-cell { animation: glow 1.2s ease-in-out infinite; }
+  @keyframes glow { 50% { fill: var(--accent); } }
+  @media (prefers-reduced-motion: reduce) { .fp-on .fp-cell { animation: none; fill: var(--accent); } }
+  .lut-grid { display: grid; grid-template-columns: auto auto auto; gap: 6px 18px; align-items: center; justify-content: center; direction: ltr; font: 16px Consolas, monospace; }
+  .lut-grid .hd { font: 600 13px "Segoe UI", sans-serif; color: var(--muted); }
+  .lut-grid .r { padding: 4px 10px; border-radius: 8px; }
+  .lut-grid .r.cur { background: var(--accent-soft); }
+  .bit { width: 46px; height: 40px; border-radius: 8px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 700 18px Consolas, monospace; }
+  .bit.one { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .lut-out { font: 700 26px Consolas, monospace; text-align: center; margin: 10px 0; direction: ltr; }
+  .lut-name { text-align: center; font-weight: 700; font-size: 20px; min-height: 1.6em; }
+  .challenges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+  .challenge { border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 15px; color: var(--muted); }
+  .challenge.won { background: var(--good-soft); color: var(--good); border-color: var(--good); font-weight: 600; }
+  .part { cursor: pointer; }
+  .part rect, .part circle, .part path { transition: stroke .15s; }
+  .part:hover > :first-child, .part.sel > :first-child { stroke: #ffd24a !important; stroke-width: 4 !important; }
+  .part:focus { outline: none; } .part:focus-visible > :first-child { stroke: #ffd24a !important; stroke-width: 4 !important; }
+  .info { min-height: 5.5em; }
+  .flow { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; align-items: stretch; margin: 18px 0; direction: ltr; }
+  @media (max-width: 760px) { .flow { grid-template-columns: 1fr; } }
+  .flow div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: center; position: relative; }
+  .flow b { display: block; } .flow span { color: var(--muted); font-size: 14px; }
+  .flow div.lit { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .board .led-row { display: flex; gap: 12px; direction: ltr; }
+  .board .sw-row { display: flex; gap: 6px; direction: ltr; }
+  .board .sw { min-width: 46px; }
+  .board .sw .lever { width: 26px; height: 46px; }
+  .board .sw .lever::after { height: 18px; }
+  .board .sw[aria-pressed="true"] .lever::after { bottom: 24px; }
+  .board-col { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .seg-tabs { margin-bottom: 12px; }
+  /* 7-segment digits on the virtual board (shared by lessons 2-4) */
+  .hex-row { display: flex; gap: 10px; direction: ltr; justify-content: center; }
+  .hex { width: 46px; height: 74px; background: #0d1a12; border-radius: 6px; padding: 4px; }
+  .hex .sg { fill: #3a1d1d; transition: fill .12s; }
+  .hex .sg.on { fill: #ff2b38; filter: drop-shadow(0 0 4px #ff2b38); }
+  .hex-lab { color: #cfe8d6; font: 600 12px "Segoe UI", sans-serif; text-align: center; margin-top: 3px; }
+  .key-row { display: flex; gap: 14px; justify-content: center; direction: ltr; }
+  .keybtn { border: 0; border-radius: 50%; width: 46px; height: 46px; background: #2b2b2b; color: #fff; font: 700 12px "Segoe UI", sans-serif;
+            box-shadow: 0 4px 0 #111; cursor: pointer; }
+  .keybtn:active, .keybtn.down { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
+  .seg-big { width: 150px; }
+  .seg-big .sg { fill: var(--line); stroke: var(--ink); stroke-width: 1.5; cursor: pointer; transition: fill .15s; }
+  .seg-big .sg.on { fill: #ff2b38; }
+  .seg-big text { font: 700 13px Consolas, monospace; fill: var(--ink); pointer-events: none; }
+  .bits { font: 700 20px Consolas, monospace; letter-spacing: 3px; direction: ltr; display: inline-block; }
+  .bits b { display: inline-block; width: 1.1em; text-align: center; border-radius: 4px; }
+  .bits b.one { background: var(--good-soft); color: var(--good); }
+  .clock-wave { width: 100%; max-width: 640px; height: 90px; display: block; margin: 0 auto; direction: ltr; }
+  .fsm-svg { width: 100%; max-width: 680px; display: block; margin: 0 auto; direction: ltr; }
+  .fsm-svg .st { fill: var(--panel); stroke: var(--ink); stroke-width: 2.5; transition: fill .2s; }
+  .fsm-svg .st.cur { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 4; }
+  .fsm-svg .ar { stroke: var(--muted); stroke-width: 2.2; fill: none; marker-end: url(#arw); }
+  .fsm-svg text { font: 600 14px "Segoe UI", sans-serif; fill: var(--ink); }
+  .blocks { width: 100%; max-width: 760px; display: block; margin: 0 auto; direction: ltr; }
+  .blocks .blk { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; cursor: pointer; }
+  .blocks .blk.sel { fill: var(--warm-soft); stroke: var(--warm); stroke-width: 3.5; }
+  .blocks .wire { stroke: var(--ink); stroke-width: 2.5; fill: none; }
+  .blocks .wire.hot { stroke: var(--warm); stroke-width: 4; }
+  .blocks text { font: 600 14px "Segoe UI", sans-serif; fill: var(--ink); pointer-events: none; }
+  .blocks .small { font: 12px Consolas, monospace; fill: var(--muted); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
+  .al-svg { color: var(--ink); }
+  .al-svg text { fill: var(--ink); font: 600 15px "Segoe UI", sans-serif; }
+  .al-seg { fill: #5a2a2a; stroke: var(--ink); stroke-width: 1.5; transition: fill .2s; }
+  .al-seg.on { fill: #ff2b38; filter: drop-shadow(0 0 6px #ff2b38); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../index.html"><span class="brand-dot" aria-hidden="true"></span>DE10-Lite</a>
+    <span class="title"><span lang="en">Lesson 3 · A clock, a counter and a one-second tick</span><span lang="he">שיעור 3 · שעון, מונה ותקתוק של שנייה</span></span>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-set-lang="he" aria-pressed="false">עברית</button>
+    </div>
+  </div>
+  <div class="bar" id="bar"></div>
+</header>
+
+<nav aria-label="Chapters"><ol class="rail" id="rail"></ol></nav>
+
+<main>
+<!-- ============================================================ welcome -->
+<section class="hero" id="welcome" data-en="Welcome" data-he="ברוכים הבאים">
+  <div class="wrap">
+    <div class="eyebrow"><span lang="en">Lesson 3 · in Quartus</span><span lang="he">שיעור 3 · ב-Quartus</span></div>
+    <h1><span lang="en">A clock, a counter and a one-second tick</span><span lang="he">שעון, מונה ותקתוק של שנייה</span></h1>
+    <p class="lead" lang="en">Until now your circuits only reacted: flip a switch, a light changes. Today they get a sense of
+      <b>time</b>. You meet the clock that beats 50 million times a second, the <b>register</b> that remembers, and the
+      <b>counter</b> built from them. And you build a design the way engineers do: from blocks, each in its own file.</p>
+    <p class="lead" lang="he">עד עכשיו המעגלים שלכם רק הגיבו: מזיזים מתג, נורה משתנה. היום הם מקבלים תחושה של <b>זמן</b>.
+      תכירו את השעון שמתקתק 50 מיליון פעמים בשנייה, את ה<b>רגיסטר</b> שזוכר, ואת ה<b>מונה</b> שבנוי מהם. ותבנו תכנון כמו
+      שמהנדסים בונים: מבלוקים, כל אחד בקובץ משלו.</p>
+    <div class="chips">
+      <span class="chip"><span lang="en">⏱ about 60 minutes</span><span lang="he">⏱ כ-60 דקות</span></span>
+      <span class="chip"><span lang="en">🧱 three blocks, two tasks</span><span lang="he">🧱 שלושה בלוקים, שתי משימות</span></span>
+      <span class="chip"><span lang="en">🛠️ in Quartus</span><span lang="he">🛠️ ב-Quartus</span></span>
+    </div>
+    <div class="note" lang="en"><b>How this works:</b> read and play here; the work happens in Quartus. Finished a step, or stuck?
+      Switch to the chat and say <b>what now?</b></div>
+    <div class="note" lang="he"><b>איך זה עובד:</b> קוראים ומשחקים כאן; העבודה קורית ב-Quartus. סיימתם צעד, או נתקעתם? עברו
+      לצ'אט ואמרו <b>מה עכשיו?</b></div>
+  </div>
+</section>
+
+<!-- ============================================================ 1 clock -->
+<section class="ch" id="clock" data-en="The clock" data-he="השעון">
+  <div class="wrap">
+    <h2><span class="ch-num">1</span><span lang="en">The heartbeat: a clock</span><span lang="he">פעימת הלב: שעון</span></h2>
+    <p lang="en">Next to the FPGA sits a small crystal oscillator. It sends a signal that goes 0, 1, 0, 1 ... <b>50 million times a
+      second</b> (50 MHz) into the pin <code>MAX10_CLK1_50</code>. One beat lasts 20 nanoseconds. The moment it goes from 0 to 1 is
+      the <b>rising edge</b>: that is when things happen.</p>
+    <p lang="he">ליד ה-FPGA יושב מתנד גביש קטן. הוא שולח אות שהולך 0, 1, 0, 1 ... <b>50 מיליון פעמים בשנייה</b> (50 MHz) לרגל
+      <code>MAX10_CLK1_50</code>. פעימה אחת נמשכת 20 ננו-שניות. הרגע שבו הוא עולה מ-0 ל-1 הוא <b>העלייה</b> (rising edge): אז
+      דברים קורים.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">The clock, in slow motion</span><span lang="he">השעון, בהילוך איטי</span></div>
+      <svg class="clock-wave" viewBox="0 0 640 90" id="clk-svg"></svg>
+      <p style="text-align:center"><span lang="en">Rising edges so far:</span><span lang="he">עליות עד עכשיו:</span>
+        <b id="clk-n" style="font:700 22px Consolas,monospace">0</b></p>
+      <p class="muted" style="text-align:center" id="clk-txt"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 2 register -->
+<section class="ch" id="register" data-en="A register" data-he="רגיסטר">
+  <div class="wrap">
+    <h2><span class="ch-num">2</span><span lang="en">A register remembers</span><span lang="he">רגיסטר זוכר</span></h2>
+    <p lang="en">A gate changes its output the moment its input changes. A <b>register</b> (a flip-flop, for one bit) is different:
+      it looks at its input <b>only at the rising edge</b> of the clock, copies it, and then holds it until the next edge,
+      whatever the input does in between. That is memory.</p>
+    <p lang="he">שער משנה את המוצא שלו ברגע שהכניסה משתנה. <b>רגיסטר</b> (flip-flop, לביט אחד) שונה: הוא מסתכל על הכניסה שלו
+      <b>רק בעליית השעון</b>, מעתיק אותה, ואז מחזיק אותה עד העלייה הבאה, לא משנה מה הכניסה עושה בינתיים. זה זיכרון.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">Try it: change D, then give a clock edge</span><span lang="he">נסו: שנו את D, ואז תנו עליית שעון</span></div>
+      <div style="display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;direction:ltr">
+        <button type="button" class="btn ghost" id="ff-d"></button>
+        <svg viewBox="0 0 220 120" style="width:240px">
+          <rect x="60" y="15" width="100" height="90" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
+          <text x="70" y="45" style="font:700 16px Consolas">D</text><text x="138" y="45" style="font:700 16px Consolas">Q</text>
+          <path d="M60 80l12 8-12 8" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="78" y="93" style="font:13px Consolas">clk</text>
+          <line x1="10" y1="40" x2="60" y2="40" stroke="var(--ink)" stroke-width="2.5"/><line x1="160" y1="40" x2="210" y2="40" stroke="var(--ink)" stroke-width="2.5"/>
+          <line x1="10" y1="88" x2="60" y2="88" stroke="var(--ink)" stroke-width="2.5"/>
+          <text x="18" y="32" id="ff-dv" style="font:700 15px Consolas;fill:var(--warm)">0</text>
+          <text x="186" y="32" id="ff-qv" style="font:700 15px Consolas;fill:var(--good)">0</text>
+        </svg>
+        <button type="button" class="btn" id="ff-clk"><span lang="en">⬆ clock edge</span><span lang="he">⬆ עליית שעון</span></button>
+      </div>
+      <p class="muted" style="text-align:center" id="ff-txt"></p>
+    </div>
+    <p lang="en">In SystemVerilog a register is written with <code>always_ff @(posedge clk)</code>: "at every rising edge of clk".
+      The arrow <code>&lt;=</code> means "at the edge, this becomes":</p>
+    <p lang="he">ב-SystemVerilog כותבים רגיסטר עם <code>always_ff @(posedge clk)</code>: "בכל עלייה של clk". החץ <code>&lt;=</code>
+      פירושו "בעלייה, זה נהיה":</p>
+<pre class="code"><span class="k">always_ff</span> @(<span class="k">posedge</span> clk)
+  q &lt;= d;          <span class="c">// at every rising edge, q copies d; in between, q holds</span></pre>
+  </div>
+</section>
+
+<!-- ============================================================ 3 counting -->
+<section class="ch" id="counting" data-en="Counting" data-he="ספירה">
+  <div class="wrap">
+    <h2><span class="ch-num">3</span><span lang="en">A register plus an adder: a counter</span><span lang="he">רגיסטר ועוד מחבר: מונה</span></h2>
+    <p lang="en">Feed a register its own value plus one, and at every edge it steps up: 0, 1, 2, 3 ... That is a <b>counter</b>,
+      the most useful circuit in digital design.</p>
+    <p lang="he">תנו לרגיסטר את הערך של עצמו ועוד אחד, ובכל עלייה הוא עולה בצעד: 0, 1, 2, 3 ... זה <b>מונה</b>, המעגל השימושי
+      ביותר בתכנון דיגיטלי.</p>
+<pre class="code"><span class="k">always_ff</span> @(<span class="k">posedge</span> clk)
+  count &lt;= count + 1;    <span class="c">// the new value is computed from the old one, and taken at the edge</span></pre>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">How long to count to one second?</span><span lang="he">כמה זמן לספור עד שנייה?</span></div>
+      <p lang="en">At 50 MHz, one second is 50,000,000 edges. How many bits does the counter need? Move the slider:</p>
+      <p lang="he">ב-50 MHz, שנייה היא 50,000,000 עליות. כמה ביטים המונה צריך? הזיזו את המחוון:</p>
+      <input type="range" id="bits-r" min="4" max="32" value="8" style="width:100%">
+      <p style="text-align:center;font:600 18px Consolas,monospace;direction:ltr" id="bits-o"></p>
+      <p style="text-align:center" id="bits-txt"></p>
+    </div>
+    <p lang="en">So a 26-bit counter counts to one second. When it reaches 49,999,999 it starts again and, for one clock, says
+      "now!". That pulse is the <b>tick</b>, and the block that makes it is <code>tick_gen</code>.</p>
+    <p lang="he">אז מונה של 26 ביט סופר עד שנייה. כשהוא מגיע ל-49,999,999 הוא מתחיל מחדש ולמשך שעון אחד אומר "עכשיו!". הפולס הזה
+      הוא ה<b>תקתוק</b> (tick), והבלוק שמייצר אותו הוא <code>tick_gen</code>.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 4 blocks -->
+<section class="ch" id="blocks" data-en="Three blocks" data-he="שלושה בלוקים">
+  <div class="wrap">
+    <h2><span class="ch-num">4</span><span lang="en">Built from blocks: a hierarchy</span><span lang="he">בנוי מבלוקים: היררכיה</span></h2>
+    <p lang="en">The seconds counter is three blocks, each a module in its own file. The top module, <code>count_top</code>, only
+      wires them together. Click a block:</p>
+    <p lang="he">מונה השניות הוא שלושה בלוקים, כל אחד מודול בקובץ משלו. המודול העליון, <code>count_top</code>, רק מחבר ביניהם.
+      לחצו על בלוק:</p>
+    <div class="widget">
+      <svg class="blocks" viewBox="0 0 760 170" id="blk-svg">
+        <text x="6" y="88">50 MHz</text>
+        <path class="wire" id="w0" d="M66 84H110"/>
+        <rect class="blk" data-b="tick" x="110" y="50" width="150" height="70" rx="10"/><text x="140" y="82">tick_gen</text><text class="small" x="128" y="102">TICKS=50,000,000</text>
+        <path class="wire" id="w1" d="M260 84H330"/><text class="small" x="276" y="76">tick</text>
+        <rect class="blk" data-b="counter" x="330" y="50" width="150" height="70" rx="10"/><text x="365" y="82">counter</text><text class="small" x="370" y="102">MAX=9</text>
+        <path class="wire" id="w2" d="M480 84H550"/><text class="small" x="490" y="76">value</text>
+        <rect class="blk" data-b="hex" x="550" y="50" width="130" height="70" rx="10"/><text x="575" y="90">hex7seg</text>
+        <path class="wire" id="w3" d="M680 84H720"/><text x="722" y="88">HEX0</text>
+        <text class="small" x="300" y="150">count_top: KEY0 = reset, to all blocks</text>
+      </svg>
+      <div id="blk-info" class="note" style="margin-top:12px"></div>
+    </div>
+    <h3><span lang="en">Parameters: one block, many sizes</span><span lang="he">פרמטרים: בלוק אחד, הרבה גדלים</span></h3>
+    <p lang="en">A <code>parameter</code> is a number the block is built with. <code>counter #(.MAX(9))</code> builds a counter that
+      goes to 9; <code>counter #(.MAX(5))</code> a different one that goes to 5. Same file, two different circuits. You will use
+      exactly this in task 2.</p>
+    <p lang="he"><code>parameter</code> הוא מספר שהבלוק נבנה איתו. <code>counter #(.MAX(9))</code> בונה מונה שהולך עד 9;
+      <code>counter #(.MAX(5))</code> מונה אחר שהולך עד 5. אותו קובץ, שני מעגלים שונים. בדיוק בזה תשתמשו במשימה 2.</p>
+<pre class="code">tick_gen #(.TICKS(TICKS)) second (.clk(clk), .reset(reset), .tick(tick));
+counter  #(.MAX(9))  ones_counter (.clk(clk), .reset(reset), .en(tick), .value(ones), .carry(ones_carry));
+hex7seg  digit0 (.value(ones), .seg(HEX0));</pre>
+  </div>
+</section>
+
+<!-- ============================================================ 5 burn -->
+<section class="ch" id="burn" data-en="Burn it" data-he="צורבים">
+  <div class="wrap">
+    <h2><span class="ch-num">5</span><span lang="en">Open, compile, program</span><span lang="he">פותחים, מקמפלים, צורבים</span></h2>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">Back to the chat</span><span lang="he">חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p><span lang="en">Say</span><span lang="he">אמרו</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span>
+        <span lang="en">The chat copies the project (<code>count</code>) into your folder and opens it. Double-click <code>count.qpf</code>.</span>
+        <span lang="he">הצ'אט מעתיק את הפרויקט (<code>count</code>) לתיקייה שלכם ופותח אותה. לחיצה כפולה על <code>count.qpf</code>.</span></p></div>
+    </div>
+    <figure class="tour" data-tour="burn"></figure>
+    <p lang="en">Now watch the board: <b>LEDR0 blinks</b> once a second (the tick works), and HEX0 counts... 7, 8, 9, then
+      <b>A, b, C, d, E, F</b>, and only then 0. The counter is only half done. KEY0 starts again from 0.</p>
+    <p lang="he">עכשיו הסתכלו על הלוח: <b>LEDR0 מהבהב</b> פעם בשנייה (התקתוק עובד), ו-HEX0 סופר... 7, 8, 9, ואז <b>A, b, C, d,
+      E, F</b>, ורק אז 0. המונה גמור רק בחצי. KEY0 מתחיל מחדש מ-0.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">What your board does now</span><span lang="he">מה הלוח שלכם עושה עכשיו</span></div>
+      <div id="vb1"></div>
+      <p style="text-align:center"><button type="button" class="btn ghost" id="vb1-fast"></button></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 6 wrap -->
+<section class="ch" id="wrap" data-en="Task 1: 0 to 9" data-he="משימה 1: 0 עד 9">
+  <div class="wrap">
+    <h2><span class="ch-num">6</span><span lang="en">Task 1: count 0 to 9, then 0</span><span lang="he">משימה 1: לספור 0 עד 9, ואז 0</span></h2>
+    <p lang="en">Open <code>counter.sv</code> and find <b>TODO 1</b>. Right now, at every tick, the value always becomes
+      <code>value + 1</code>. Make it become <b>0</b> when the value is already <code>MAX</code>, and <code>value + 1</code>
+      otherwise. Use <code>MAX</code>, not 9: the same counter must work for any MAX.</p>
+    <p lang="he">פתחו את <code>counter.sv</code> ומצאו את <b>TODO 1</b>. כרגע, בכל תקתוק, הערך תמיד נהיה <code>value + 1</code>.
+      גרמו לו להיות <b>0</b> כשהערך כבר <code>MAX</code>, ו-<code>value + 1</code> אחרת. השתמשו ב-<code>MAX</code>, לא ב-9: אותו
+      מונה צריך לעבוד לכל MAX.</p>
+    <figure class="tour" data-tour="task1"></figure>
+    <details><summary><span lang="en">A hint: "if ... else" inside a register</span><span lang="he">רמז: "if ... else" בתוך רגיסטר</span></summary>
+<pre class="code"><span class="k">if</span> (something == other)
+  x &lt;= one value;
+<span class="k">else</span>
+  x &lt;= another value;</pre>
+      <p lang="en">Or in one line, the mux from lesson 1: <code>x &lt;= (condition) ? a : b;</code></p>
+      <p lang="he">או בשורה אחת, ה-mux משיעור 1: <code>x &lt;= (condition) ? a : b;</code></p>
+    </details>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">It counts 0 to 9? Back to the chat</span><span lang="he">סופר 0 עד 9? חוזרים לצ'אט</span></div>
+      <div class="vscode-body"><p><span lang="en">Say</span><span lang="he">אמרו</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span>
+        <span lang="en">The chat checks your saved counter with MAX = 9 and MAX = 5.</span><span lang="he">הצ'אט בודק את המונה השמור שלכם עם MAX = 9 ועם MAX = 5.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 7 rtl -->
+<section class="ch" id="rtl" data-en="What it became" data-he="למה זה הפך">
+  <div class="wrap">
+    <h2><span class="ch-num">7</span><span lang="en">The hierarchy in the RTL Viewer</span><span lang="he">ההיררכיה ב-RTL Viewer</span></h2>
+    <p lang="en"><b dir="ltr">Tools → Netlist Viewers → RTL Viewer</b>. The top is your block diagram, drawn by Quartus: the green
+      boxes are the three copies, <b>tick_gen:second</b>, <b>counter:ones_counter</b> and <b>hex7seg:digit0</b>. Next to them,
+      the blink: a register (<b>blink</b>) and two muxes.</p>
+    <p lang="he"><b dir="ltr">Tools → Netlist Viewers → RTL Viewer</b>. הרמה העליונה היא דיאגרמת הבלוקים שלכם, ש-Quartus צייר:
+      הקופסאות הירוקות הן שלושת העותקים, <b>tick_gen:second</b>, <b>counter:ones_counter</b> ו-<b>hex7seg:digit0</b>. לידם,
+      ההבהוב: רגיסטר (<b>blink</b>) ושני muxes.</p>
+    <img class="shot" src="media/rtl_top.png" alt="RTL Viewer: tick_gen:second, counter:ones_counter and hex7seg:digit0 wired in a row, plus the blink register">
+    <p lang="en">Click the <b>+</b> on the counter box to go inside. The half-done counter: the register (<b>value~reg</b>), the
+      adder (<b>+ 1</b>) feeding it back, a mux for <code>en</code> and one for <code>reset</code>. And <code>carry</code> is
+      tied to a constant 0.</p>
+    <p lang="he">לחצו על ה-<b>+</b> בקופסת המונה כדי להיכנס פנימה. המונה הגמור-למחצה: הרגיסטר (<b>value~reg</b>), המחבר
+      (<b>+ 1</b>) שמזין אותו בחזרה, mux אחד ל-<code>en</code> ואחד ל-<code>reset</code>. ו-<code>carry</code> קשור לקבוע 0.</p>
+    <img class="shot" src="media/rtl_counter.png" alt="Inside the starter counter: an adder, two muxes and a 4-bit register in a loop; carry is 1'h0">
+    <details><summary><span lang="en">After both tasks: what the finished counter looks like</span><span lang="he">אחרי שתי המשימות: איך נראה המונה הגמור</span></summary>
+      <p lang="en">A comparator (<b>Equal0</b>, "is it 9?") now drives one more mux (back to 0) and an AND gate makes the carry.</p>
+      <p lang="he">משווה (<b>Equal0</b>, "האם זה 9?") מזין עכשיו עוד mux (חזרה ל-0) ושער AND מייצר את ה-carry.</p>
+      <img class="shot" src="media/rtl_counter_done.png" alt="The finished counter: a comparator to 9, a third mux, and an AND gate for carry">
+    </details>
+  </div>
+</section>
+
+<!-- ============================================================ 8 tens -->
+<section class="ch" id="tens" data-en="Task 2: 00 to 59" data-he="משימה 2: 00 עד 59">
+  <div class="wrap">
+    <h2><span class="ch-num">8</span><span lang="en">Task 2: a seconds display, 00 to 59</span><span lang="he">משימה 2: תצוגת שניות, 00 עד 59</span></h2>
+    <p lang="en">Add a <b>tens</b> digit on HEX1 that steps once every ten seconds and goes 0 to 5. Like a car's odometer: when the
+      ones go from 9 back to 0, the tens step up. The ones counter tells this with its <code>carry</code> output.</p>
+    <p lang="he">הוסיפו ספרת <b>עשרות</b> על HEX1 שעולה פעם בעשר שניות והולכת 0 עד 5. כמו מד-קילומטר באוטו: כשהאחדות חוזרות מ-9
+      ל-0, העשרות עולות. מונה האחדות מודיע על זה ביציאת ה-<code>carry</code> שלו.</p>
+    <div class="vscode qq">
+      <div class="vscode-head">🛠️ <span lang="en">Now in Quartus</span><span lang="he">עכשיו ב-Quartus</span></div>
+      <div class="vscode-body">
+        <ol lang="en">
+          <li><b>counter.sv, TODO 2:</b> make <code>carry</code> 1 exactly when the counter is about to step from MAX to 0. Careful:
+            "the value is MAX" alone is true for a whole second (50 million clocks). It must also be a tick.</li>
+          <li><b>count_top.sv:</b> a second <code>counter</code>, with <code>MAX</code> 5, counting when <code>ones_carry</code> is 1
+            (that is its <code>en</code>), and a second <code>hex7seg</code> to show it on HEX1.</li>
+          <li>Remove the line that keeps HEX1 dark (one wire, one driver: lesson 2).</li>
+          <li>Save, compile, program. Wait for 10 seconds.</li>
+        </ol>
+        <ol lang="he">
+          <li><b>counter.sv, TODO 2:</b> גרמו ל-<code>carry</code> להיות 1 בדיוק כשהמונה עומד לעבור מ-MAX ל-0. זהירות: "הערך הוא
+            MAX" לבד נכון במשך שנייה שלמה (50 מיליון שעונים). זה צריך להיות גם תקתוק.</li>
+          <li><b>count_top.sv:</b> <code>counter</code> שני, עם <code>MAX</code> 5, שסופר כש-<code>ones_carry</code> הוא 1 (זה ה-<code>en</code>
+            שלו), ו-<code>hex7seg</code> שני שמראה אותו על HEX1.</li>
+          <li>מחקו את השורה שמשאירה את HEX1 כבוי (חוט אחד, מקור אחד: שיעור 2).</li>
+          <li>שמרו, קמפלו, צרבו. חכו 10 שניות.</li>
+        </ol>
+        <p><span lang="en">Works? Back to the chat:</span><span lang="he">עובד? חוזרים לצ'אט:</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span></p>
+      </div>
+    </div>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">This is what you are aiming for</span><span lang="he">לזה אתם מכוונים</span></div>
+      <div id="vb2"></div>
+      <p style="text-align:center"><button type="button" class="btn ghost" id="vb2-fast"></button>
+        <span class="muted" lang="en">KEY0 = start again</span><span class="muted" lang="he">KEY0 = מתחילים מחדש</span></p>
+    </div>
+    <details><summary><span lang="en">Why not just "carry = (value == MAX)"?</span><span lang="he">למה לא פשוט "carry = (value == MAX)"?</span></summary>
+      <p lang="en">Then carry stays 1 for the whole second the ones show 9: 50 million clocks. The tens counter, enabled by it,
+        would count at every one of them, far too fast to see. Counting <i>events</i> means one clock per event: that is why the
+        tick lasts one clock, and why the carry needs <code>en</code> too.</p>
+      <p lang="he">אז ה-carry נשאר 1 במשך כל השנייה שבה האחדות מראות 9: 50 מיליון שעונים. מונה העשרות, שמופעל על ידו, היה סופר
+        בכל אחד מהם, מהר מדי לראות. לספור <i>אירועים</i> פירושו שעון אחד לכל אירוע: לכן התקתוק נמשך שעון אחד, ולכן ה-carry צריך
+        גם את <code>en</code>.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============================================================ 9 quiz -->
+<section class="ch" id="quiz" data-en="Three questions" data-he="שלוש שאלות">
+  <div class="wrap">
+    <h2><span class="ch-num">9</span><span lang="en">Three questions, in the chat</span><span lang="he">שלוש שאלות, בצ'אט</span></h2>
+    <p lang="en">Back to the chat: <b>what now?</b> Answer in your own words; a hint is always OK.</p>
+    <p lang="he">חוזרים לצ'אט: <b>מה עכשיו?</b> ענו במילים שלכם; רמז זה תמיד בסדר.</p>
+    <ol class="quiz" lang="en">
+      <li>What does a register do that a gate cannot?</li>
+      <li>Why is the tick 1 for only one clock, and not for a whole second?</li>
+      <li>You used <code>counter</code> twice. What made the two copies different?</li>
+    </ol>
+    <ol class="quiz" lang="he">
+      <li>מה רגיסטר עושה ששער לא יכול?</li>
+      <li>למה התקתוק הוא 1 רק לשעון אחד, ולא לשנייה שלמה?</li>
+      <li>השתמשתם ב-<code>counter</code> פעמיים. מה עשה את שני העותקים שונים?</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ done -->
+<section class="ch" id="done" data-en="Done" data-he="סיום">
+  <div class="wrap">
+    <h2><span lang="en">🎉 The end of lesson 3</span><span lang="he">🎉 סוף שיעור 3</span></h2>
+    <ul class="learned" lang="en">
+      <li>The board's clock beats 50 million times a second; things happen at its rising edge.</li>
+      <li>A register (<code>always_ff @(posedge clk)</code>, <code>&lt;=</code>) takes its input at the edge and holds it: memory.</li>
+      <li>A register fed with itself plus one is a counter; counting 50 million clocks makes a one-second tick.</li>
+      <li>A design is built from blocks (modules), wired in a top module: a hierarchy you can see in the RTL Viewer.</li>
+      <li>A parameter builds different circuits from one file: <code>MAX</code> 9 and <code>MAX</code> 5.</li>
+      <li>Count events with one-clock pulses (the tick, the carry), never with levels that last.</li>
+    </ul>
+    <ul class="learned" lang="he">
+      <li>השעון של הלוח מתקתק 50 מיליון פעמים בשנייה; דברים קורים בעלייה שלו.</li>
+      <li>רגיסטר (<code>always_ff @(posedge clk)</code>, <code>&lt;=</code>) לוקח את הכניסה שלו בעלייה ומחזיק אותה: זיכרון.</li>
+      <li>רגיסטר שמוזן בעצמו ועוד אחד הוא מונה; ספירה של 50 מיליון שעונים יוצרת תקתוק של שנייה.</li>
+      <li>תכנון בנוי מבלוקים (מודולים), שמחוברים במודול עליון: היררכיה שרואים ב-RTL Viewer.</li>
+      <li>פרמטר בונה מעגלים שונים מקובץ אחד: <code>MAX</code> 9 ו-<code>MAX</code> 5.</li>
+      <li>סופרים אירועים עם פולסים של שעון אחד (התקתוק, ה-carry), לעולם לא עם רמות שנמשכות.</li>
+    </ul>
+    <p class="say" lang="en">Next: lesson 4, a state machine, and Signal Tap to watch signals inside the running chip.</p>
+    <p class="say" lang="he">הבא בתור: שיעור 4, מכונת מצבים, ו-Signal Tap כדי לראות אותות בתוך השבב בזמן שהוא רץ.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span lang="en">DE10-Lite FPGA BKM · the course · lesson 3.</span><span lang="he">DE10-Lite FPGA BKM · הקורס · שיעור 3.</span>
+    <button type="button" class="reset" id="reset"><span lang="en">Reset this page's progress</span><span lang="he">איפוס ההתקדמות בדף</span></button>
+  </div>
+</footer>
+
+<script>
+window.LESSON = {
+  id: 3,
+  IMG: {
+    proj: { src: "media/quartus_project.png", w: 1400, h: 1000, alt: "Quartus with the project count open" },
+    done: { src: "media/quartus_compiled.png", w: 1400, h: 1000, alt: "Quartus after a successful compile" },
+    edit: { src: "media/quartus_editor.png", w: 1400, h: 1000, alt: "counter.sv open in Quartus's editor, the hierarchy open" },
+    pgm: { src: "media/quartus_programmer.png", w: 1200, h: 705, alt: "The Programmer with count.sof" }
+  },
+  TOURS: {
+    burn: { title: ["Compile and program", "קימפול וצריבה"], steps: [
+      { img: "proj", r: [550, 62, 28, 26], en: "Start Compilation (the blue ▶, or Ctrl+L).", he: "Start Compilation (ה-▶ הכחול, או Ctrl+L)." },
+      { img: "done", r: [560, 330, 566, 44], en: "<b>48 logic elements</b> and <b>30 registers</b>: most of them (26) count clocks for the tick: the 26-bit counter of chapter 3.", he: "<b>48 אלמנטים לוגיים</b> ו-<b>30 רגיסטרים</b>: רובם (26) סופרים שעונים בשביל התקתוק: המונה בן 26 הביטים מפרק 3." },
+      { img: "done", r: [318, 398, 184, 22], en: "TimeQuest is <b>red</b>: only a warning that the switch and LED pins have no timing rules (they don't need any). The clock itself meets timing.", he: "TimeQuest <b>אדום</b>: רק אזהרה שלרגלי המתגים והנורות אין כללי תזמון (הם לא צריכים). השעון עצמו עומד בתזמון." },
+      { img: "done", r: [34, 882, 1340, 24], en: "<b>Full Compilation was successful</b>.", he: "<b>Full Compilation was successful</b>." },
+      { img: "done", r: [64, 750, 230, 26], en: "Double-click <b>Program Device</b>.", he: "לחיצה כפולה על <b>Program Device</b>." },
+      { img: "pgm", r: [18, 185, 102, 28], en: "count.sof is ticked, the USB-Blaster is there: <b>Start</b>. Then look at LEDR0 and HEX0.", he: "count.sof מסומן, ה-USB-Blaster שם: <b>Start</b>. ואז הסתכלו על LEDR0 ועל HEX0." } ] },
+    task1: { title: ["Find TODO 1", "מוצאים את TODO 1"], steps: [
+      { img: "edit", r: [10, 175, 20, 20], en: "Open the hierarchy: the arrow next to <b>count_top</b>. The three copies appear.", he: "פתחו את ההיררכיה: החץ ליד <b>count_top</b>. שלושת העותקים מופיעים." },
+      { img: "edit", r: [48, 221, 246, 20], en: "Double-click <b>counter:ones_counter</b>: counter.sv opens.", he: "לחיצה כפולה על <b>counter:ones_counter</b>: counter.sv נפתח." },
+      { img: "edit", r: [352, 324, 300, 84], en: "The register: at every edge, if reset go to 0, else if en (the tick) take one step.", he: "הרגיסטר: בכל עלייה, אם reset הולכים ל-0, אחרת אם en (התקתוק) עושים צעד." },
+      { img: "edit", r: [355, 376, 650, 16], en: "<b>TODO 1</b>: this line always adds 1. Change it: 0 when value is MAX, else value + 1.", he: "<b>TODO 1</b>: השורה הזאת תמיד מוסיפה 1. שנו אותה: 0 כש-value הוא MAX, אחרת value + 1." },
+      { img: "edit", r: [355, 415, 760, 16], en: "TODO 2 is for task 2; leave it for now.", he: "TODO 2 שייך למשימה 2; השאירו אותו בינתיים." },
+      { img: "edit", r: [550, 62, 28, 26], en: "Save (<b>Ctrl+S</b>), compile, program. Does it go 8, 9, 0?", he: "שמרו (<b>Ctrl+S</b>), קמפלו, צרבו. זה הולך 8, 9, 0?" } ] }
+  },
+  init: function (C) {
+    var $ = C.$, T = C.T, HEXON = C.HEXON;
+
+    /* chapter 1: a slow clock */
+    var svg = $("#clk-svg"), edges = 0, phase = 0, hist = [];
+    function drawClk() {
+      var d = "M0 70", x = 0, w = 40;
+      for (var i = 0; i < 16; i++) { var hi = hist[i]; d += "H" + x + "V" + (hi ? 20 : 70); x += w; d += "H" + x; }
+      var marks = "";
+      for (var j = 1; j < 16; j++) if (hist[j] && !hist[j - 1]) marks += "<path d='M" + (j * 40) + " 46l-6 8h12z' fill='var(--warm)'/>";
+      svg.innerHTML = "<path d='" + d + "' fill='none' stroke='var(--accent)' stroke-width='3'/>" + marks +
+        "<text x='4' y='14' style='font:12px Consolas;fill:var(--muted)'>MAX10_CLK1_50</text>";
+      $("#clk-n").textContent = edges;
+      $("#clk-txt").textContent = T("Slowed down 50 million times: here one beat is 1 second. On the board, 50,000,000 beats fit in that second.",
+                                    "מואט פי 50 מיליון: כאן פעימה אחת היא שנייה. על הלוח, 50,000,000 פעימות נכנסות בשנייה הזאת.");
+    }
+    for (var i = 0; i < 16; i++) hist.push(i % 2);
+    setInterval(function () { phase ^= 1; hist.shift(); hist.push(phase); if (phase) edges++; drawClk(); }, 500);
+
+    /* chapter 2: a flip-flop */
+    var d = 0, q = 0, ffmsg = "";
+    function drawFF() {
+      $("#ff-d").textContent = T("D = " + d + " (click to change)", "D = " + d + " (לחצו לשנות)");
+      $("#ff-dv").textContent = d; $("#ff-qv").textContent = q;
+      $("#ff-txt").textContent = ffmsg || T("Change D a few times: Q does not move. Then press the clock edge.", "שנו את D כמה פעמים: Q לא זז. ואז לחצו על עליית השעון.");
+    }
+    $("#ff-d").addEventListener("click", function () { d ^= 1; ffmsg = d === q ? "" : T("D changed, Q still holds " + q + ". It waits for the edge.", "D השתנה, Q עדיין מחזיק " + q + ". הוא מחכה לעלייה."); drawFF(); });
+    $("#ff-clk").addEventListener("click", function () { var old = q; q = d; ffmsg = old === q ? T("Edge: Q copied D, the same value. Held.", "עלייה: Q העתיק את D, אותו ערך. מוחזק.") : T("Edge! Q copied D and is now " + q + ".", "עלייה! Q העתיק את D ועכשיו הוא " + q + "."); drawFF(); });
+
+    /* chapter 3: bits to count a second */
+    function drawBits() {
+      var n = +$("#bits-r").value, max = Math.pow(2, n) - 1;
+      $("#bits-o").textContent = n + " bits → 0 .. " + max.toLocaleString("en-US");
+      var ok = max >= 49999999;
+      $("#bits-txt").innerHTML = ok ? (n === 26 ? T("✓ <b>26 bits</b> is the smallest that reaches 49,999,999. That is what tick_gen uses ($clog2).", "✓ <b>26 ביט</b> הוא הקטן ביותר שמגיע ל-49,999,999. בזה tick_gen משתמש ($clog2).")
+                                                 : T("Enough, but more than needed. Can you go lower?", "מספיק, אבל יותר מהנדרש. אפשר פחות?"))
+                                    : T("Too few: it would wrap around after " + (max / 5e7 * 1000).toFixed(max < 5e4 ? 4 : 1) + " ms.", "מעט מדי: הוא היה חוזר להתחלה אחרי " + (max / 5e7 * 1000).toFixed(max < 5e4 ? 4 : 1) + " אלפיות שנייה.");
+      if (n === 26) { C.state.won.bits = 1; C.save(); }
+    }
+    $("#bits-r").addEventListener("input", drawBits);
+
+    /* chapter 4: clickable blocks */
+    var INFO = {
+      tick: ["<b>tick_gen</b> (tick_gen.sv, complete): counts clocks 0 .. TICKS-1 and makes <code>tick</code> 1 for one clock each time it starts again. With TICKS = 50,000,000: one tick a second.",
+             "<b>tick_gen</b> (tick_gen.sv, גמור): סופר שעונים 0 .. TICKS-1 ומעלה את <code>tick</code> ל-1 לשעון אחד בכל פעם שהוא מתחיל מחדש. עם TICKS = 50,000,000: תקתוק אחד בשנייה."],
+      counter: ["<b>counter</b> (counter.sv, half done: your tasks): counts one step each time <code>en</code> is 1, 0 .. MAX, and says so on <code>carry</code> when it goes around.",
+                "<b>counter</b> (counter.sv, גמור בחצי: המשימות שלכם): סופר צעד אחד בכל פעם ש-<code>en</code> הוא 1, 0 .. MAX, ומודיע ב-<code>carry</code> כשהוא חוזר להתחלה."],
+      hex: ["<b>hex7seg</b> (hex7seg.sv): your decoder from lesson 2, bug fixed. Reused as it is: that is the point of blocks.",
+            "<b>hex7seg</b> (hex7seg.sv): המפענח שלכם משיעור 2, עם הבאג מתוקן. משתמשים בו כמו שהוא: זה הרעיון של בלוקים."]
+    };
+    var sel = "tick";
+    function drawBlk() {
+      C.$$(".blk", $("#blk-svg")).forEach(function (b) { b.classList.toggle("sel", b.getAttribute("data-b") === sel); });
+      $("#blk-info").innerHTML = T(INFO[sel][0], INFO[sel][1]);
+    }
+    C.$$(".blk", $("#blk-svg")).forEach(function (b) { b.addEventListener("click", function () { sel = b.getAttribute("data-b"); drawBlk(); }); });
+
+    /* chapters 5 and 8: virtual boards that run in time */
+    function runner(root, btn, hexN, wrap) {
+      var n = 0, blink = 0, fast = false, held = false, b;
+      b = C.virtualBoard(root, { hex: hexN, keys: true, sws: [], logic: function (sw, key) {
+        held = !key[0];
+        var ones = wrap ? n % 10 : n % 16, tens = Math.floor(n / 10) % 6;
+        return { ledr: [blink, 0, 0, 0, 0, 0, 0, 0, 0, 0], hex: hexN === 2 ? [HEXON[ones], HEXON[tens]] : [HEXON[ones]] };
+      } });
+      function label() { btn.textContent = fast ? T("Speed: 10× (click for real time)", "מהירות: פי 10 (לחצו לזמן אמת)") : T("Speed: real time (click for 10×)", "מהירות: זמן אמת (לחצו לפי 10)"); }
+      btn.addEventListener("click", function () { fast = !fast; label(); });
+      var t = 0;
+      setInterval(function () {
+        t++;
+        if (held) { n = 0; blink = 0; b.paint(); return; }
+        if (fast || t % 10 === 0) { n = wrap ? (n + 1) % 60 : (n + 1) % 16; blink ^= 1; b.paint(); }
+      }, 100);
+      C.onLang(label);
+    }
+    runner($("#vb1"), $("#vb1-fast"), 1, false);
+    runner($("#vb2"), $("#vb2-fast"), 2, true);
+
+    C.onLang(function () { drawClk(); drawFF(); drawBits(); drawBlk(); });
+  }
+};
+
+</script>
+<script>
+/* The shared script of the course's lesson pages (built by scripts/lesson_page/build.py). The lesson's own script
+   sets window.LESSON = { id, IMG, TOURS, init(C) } before this runs. localStorage only inside try {}. */
+(function () {
+  "use strict";
+  var L = window.LESSON || { id: 0, IMG: {}, TOURS: {} };
+  var KEY = "de10-course-lesson" + L.id;
+  var state = { lang: null, seen: {}, won: {} }, hooks = [];
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "{}"); state.lang = s.lang || null; state.seen = s.seen || {}; state.won = s.won || {}; } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function he() { return document.documentElement.getAttribute("data-lang") === "he"; }
+  function T(en, hb) { return he() ? hb : en; }
+
+  /* ---------- language ---------- */
+  function setLang(lang) {
+    var root = document.documentElement;
+    root.setAttribute("data-lang", lang); root.setAttribute("lang", lang); root.setAttribute("dir", lang === "he" ? "rtl" : "ltr");
+    $$("[data-set-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-set-lang") === lang)); });
+    state.lang = lang; save();
+    buildRail(); renderTours(); hooks.forEach(function (f) { f(); });
+  }
+  $$("[data-set-lang]").forEach(function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-set-lang")); }); });
+
+  /* ---------- chapter rail and progress ---------- */
+  var chapters = $$("main > section[id]");
+  function buildRail() {
+    var rail = $("#rail"); rail.innerHTML = "";
+    chapters.forEach(function (c) {
+      var li = document.createElement("li"), a = document.createElement("a");
+      a.href = "#" + c.id; a.textContent = c.getAttribute(he() ? "data-he" : "data-en");
+      li.appendChild(a); rail.appendChild(li);
+    });
+    markHere();
+  }
+  function markHere() {
+    var y = window.scrollY + 120, here = chapters[0];
+    chapters.forEach(function (c) { if (c.offsetTop <= y) here = c; });
+    if (!state.seen[here.id]) { state.seen[here.id] = 1; save(); }
+    $$("#rail a").forEach(function (a) {
+      var id = a.getAttribute("href").slice(1);
+      a.classList.toggle("here", id === here.id); a.classList.toggle("seen", !!state.seen[id]);
+    });
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    $("#bar").style.width = (max > 0 ? Math.min(100, 100 * window.scrollY / max) : 0) + "%";
+  }
+  window.addEventListener("scroll", function () { window.requestAnimationFrame(markHere); }, { passive: true });
+
+  /* ---------- step-by-step tours on real screenshots ---------- */
+  var tours = [];
+  function renderTours() { tours.forEach(function (f) { f(); }); }
+  $$(".tour").forEach(function (fig) {
+    var t = L.TOURS[fig.getAttribute("data-tour")], k = 0, timer = null;
+    fig.innerHTML = "<div class='tour-title'></div><div class='tour-stage'><img alt=''><div class='tour-hot'></div></div>" +
+      "<div class='tour-cap'><span class='tour-num'></span><span class='tour-txt'></span></div>" +
+      "<div class='tour-nav'><button type='button' class='btn ghost' data-a='prev'></button><span class='tour-dots'></span>" +
+      "<button type='button' class='btn ghost' data-a='play'></button><button type='button' class='btn' data-a='next'></button></div>";
+    var img = $("img", fig), hot = $(".tour-hot", fig);
+    function pct(v, all) { return (100 * v / all) + "%"; }
+    function render() {
+      var st = t.steps[k], r = st.r, im = L.IMG[st.img];
+      if (img.getAttribute("src") !== im.src) { img.src = im.src; img.alt = im.alt; }
+      $(".tour-title", fig).textContent = he() ? t.title[1] : t.title[0];
+      hot.style.left = pct(r[0], im.w); hot.style.top = pct(r[1], im.h); hot.style.width = pct(r[2], im.w); hot.style.height = pct(r[3], im.h);
+      $(".tour-num", fig).textContent = (k + 1) + " / " + t.steps.length;
+      $(".tour-txt", fig).innerHTML = he() ? st.he : st.en;
+      $(".tour-dots", fig).innerHTML = t.steps.map(function (x, i) { return "<i class='" + (i === k ? "on" : "") + "'></i>"; }).join("");
+      $("[data-a=prev]", fig).textContent = T("◀ Back", "הקודם ▶"); $("[data-a=next]", fig).textContent = T("Next ▶", "◀ הבא");
+      $("[data-a=play]", fig).textContent = timer ? T("■ Stop", "■ עצור") : T("▶ Play", "▶ נגן");
+      $("[data-a=prev]", fig).disabled = k === 0;
+    }
+    function go(n) { k = Math.max(0, Math.min(t.steps.length - 1, n)); render(); }
+    function stop() { clearInterval(timer); timer = null; render(); }
+    $("[data-a=prev]", fig).addEventListener("click", function () { stop(); go(k - 1); });
+    $("[data-a=next]", fig).addEventListener("click", function () { stop(); go(k + 1 >= t.steps.length ? 0 : k + 1); });
+    $("[data-a=play]", fig).addEventListener("click", function () {
+      if (timer) { stop(); return; }
+      if (k >= t.steps.length - 1) k = 0;
+      timer = setInterval(function () { if (k >= t.steps.length - 1) stop(); else go(k + 1); }, 4200); render();
+    });
+    tours.push(render);
+  });
+
+  /* ---------- 7-segment digits: on = [a, b, c, d, e, f, g], 1 = lit ---------- */
+  var SEGS = { a: "M10 4h26l-4 6H14z", b: "M38 6l4 4v24l-4 4-4-4V12z", c: "M38 42l4 4v24l-4 4-4-4V48z", d: "M10 76h26l-4-6H14z",
+               e: "M8 42l4 4v20l-4 6-4-4V46z", f: "M8 6l4 6v22l-4 4-4-4V10z", g: "M12 40l4-4h14l4 4-4 4H16z" };
+  function segSvg(cls) {
+    return "<svg viewBox='0 0 46 80' class='" + (cls || "") + "'>" + "abcdefg".split("").map(function (s) {
+      return "<path class='sg' data-s='" + s + "' d='" + SEGS[s] + "'/>"; }).join("") + "</svg>";
+  }
+  function paintSeg(svg, on) { "abcdefg".split("").forEach(function (s, i) { $("[data-s=" + s + "]", svg).classList.toggle("on", !!on[i]); }); }
+  /* the right segments for 0-F, a..g */
+  var HEXON = ["1111110", "0110000", "1101101", "1111001", "0110011", "1011011", "1011111", "1110000",
+               "1111111", "1111011", "1110111", "0011111", "1001110", "0111101", "1001111", "1000111"]
+              .map(function (b) { return b.split("").map(Number); });
+
+  /* ---------- a virtual DE10-Lite: switches, keys, LEDs, 7-segment digits ---------- */
+  function virtualBoard(root, o) {
+    var sw = [0,0,0,0,0,0,0,0,0,0], key = [1, 1], ledEls = [], hexEls = [];
+    root.classList.add("board");
+    var col = document.createElement("div"); col.className = "board-col"; root.appendChild(col);
+    if (o.hex) {
+      var hr = document.createElement("div"); hr.className = "hex-row"; col.appendChild(hr);
+      for (var h = o.hex - 1; h >= 0; h--) (function (h) {
+        var w = document.createElement("div"); w.innerHTML = segSvg("hex") + "<div class='hex-lab'>HEX" + h + "</div>"; hr.appendChild(w); hexEls[h] = $("svg", w);
+      })(h);
+    }
+    if (o.leds !== false) {
+      var lr = document.createElement("div"); lr.className = "led-row"; col.appendChild(lr);
+      for (var n = 9; n >= 0; n--) (function (n) { var l = document.createElement("div"); l.className = "led"; l.innerHTML = "<i></i>" + n; lr.appendChild(l); ledEls[n] = l; })(n);
+    }
+    var bottom = document.createElement("div"); bottom.style.display = "flex"; bottom.style.gap = "26px"; bottom.style.alignItems = "center"; bottom.style.direction = "ltr"; col.appendChild(bottom);
+    var sr = document.createElement("div"); sr.className = "sw-row"; bottom.appendChild(sr);
+    for (var m = 9; m >= 0; m--) (function (m) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "sw"; b.setAttribute("aria-pressed", "false");
+      b.innerHTML = "<span class='lever'></span><span class='lab'>SW" + m + "</span>";
+      if (o.sws && o.sws.indexOf(m) < 0) b.style.opacity = ".35";
+      b.addEventListener("click", function () { sw[m] ^= 1; b.setAttribute("aria-pressed", String(!!sw[m])); paint(); });
+      sr.appendChild(b);
+    })(m);
+    if (o.keys) {
+      var kr = document.createElement("div"); kr.className = "key-row"; bottom.appendChild(kr);
+      [1, 0].forEach(function (k) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "keybtn"; b.textContent = "KEY" + k;
+        function dn(e) { e.preventDefault(); key[k] = 0; b.classList.add("down"); paint(); if (o.press) o.press(k, sw); paint(); }
+        function up() { if (!key[k]) { key[k] = 1; b.classList.remove("down"); paint(); } }
+        b.addEventListener("mousedown", dn); b.addEventListener("touchstart", dn); b.addEventListener("mouseup", up);
+        b.addEventListener("mouseleave", up); b.addEventListener("touchend", up);
+        b.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") dn(e); });
+        b.addEventListener("keyup", up);
+        kr.appendChild(b);
+      });
+    }
+    function paint() {
+      var out = o.logic(sw, key) || {};
+      if (out.ledr) for (var n = 0; n < 10; n++) if (ledEls[n]) ledEls[n].classList.toggle("on", !!out.ledr[n]);
+      if (out.hex) for (var h = 0; h < hexEls.length; h++) paintSeg(hexEls[h], out.hex[h] || [0,0,0,0,0,0,0]);
+    }
+    paint();
+    return { paint: paint, sw: sw, key: key };
+  }
+
+  /* ---------- start ---------- */
+  var C = { $: $, $$: $$, T: T, he: he, state: state, save: save, onLang: function (f) { hooks.push(f); },
+            virtualBoard: virtualBoard, segSvg: segSvg, paintSeg: paintSeg, HEXON: HEXON };
+  if (L.init) L.init(C);
+  $("#reset").addEventListener("click", function () { state.seen = {}; state.won = {}; save(); buildRail(); hooks.forEach(function (f) { f(); }); });
+  load();
+  var asked = (location.search.match(/[?&]lang=(en|he)/) || [])[1];
+  setLang(asked || state.lang || "en");
+})();
+</script>
+</body>
+</html>

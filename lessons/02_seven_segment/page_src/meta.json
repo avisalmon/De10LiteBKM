@@ -1,0 +1,2 @@
+{"id": 2, "title_en": "The 7-segment display: find the bug", "title_he": "תצוגת 7 מקטעים: מוצאים את הבאג",
+ "description": "Lesson 2 of the DE10-Lite course: how a 7-segment digit works, a decoder written as a table, a real bug to find on the board and fix in Quartus, and a second display."}

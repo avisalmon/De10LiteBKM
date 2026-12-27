@@ -5,10 +5,61 @@ Verilog with the AI as a mentor. Every lesson gets its own HTML tutorial page an
 nature of the practice differs per lesson). The DE10-Lite and its shield are assumed throughout. Lessons marked
 `+` are board-specific additions to the nand2tetris projects.
 
-Status: lesson 0 built (`lessons/00_setup/`, verified on the board 2026-10-24). Lesson 1 (= 0.1, folder
+Status (history; the current state is in "The current model" below): lesson 0 built (`lessons/00_setup/`, verified on the board 2026-10-24). Lesson 1 (= 0.1, folder
 `01_what_is_fpga/`) built 2026-10-24: slides, the board hunt (13 challenges, checked by the board) and a quiz in the
 chat; no design task. Part 0's lessons 0.1-0.5 live in folders `01`-`05`. The Quartus-by-hand lesson 2 (`02_first_project/`) was built 2026-10-25 and deleted the same day (no Quartus window in the course; it is in git history). Lesson 2 (= 0.3, `02_first_simulation/`, the door alarm) built 2026-10-25 as lesson 3 with ModelSim by hand, then reworked the same day under the no-windows rule: a buggy door alarm (`armed & door | window`, an operator-precedence bug); the chat runs every simulation (`sim.py`) and opens only ModelSim's wave view (`sim.py --gui`), where the student finds the wrong moment; they fix the design in VS Code, then add the 2 missing truth-table rows to the testbench (a checker runs it against 2 wrong designs only those rows catch), then the board (SW2/SW1/SW0 -> LEDR0, built and loaded by the chat) and a quiz. It also introduces the loop every later lesson uses: write, simulate, build and load, try it. The rest is the agreed topic list;
 each lesson is discussed with Avi before it is built.
+
+## The current model (decided with Avi, 2026-12-18 and 2026-12-27)
+
+This replaces the older models below wherever they disagree.
+
+- **The page leads, the chat coaches (2026-12-18).** Each lesson is an external, interactive, scrolling HTML page
+  in the browser (`lesson.py open N [chapter] --lang he|en`): theory, animated illustrations, clickable demos,
+  Hebrew and English with a switch (code and commands always English). At a task the page shows a "Now in VS Code"
+  card with the words to tell the chat. The chat never writes the student's code: hints only.
+- **The first four lessons are done in the Quartus window (2026-12-27).** Lesson 1 was tried with the chat running
+  every tool: it worked, but the student never saw what simulate / compile / program mean. So lessons 1-4 are
+  "old school": each one has a **ready, working starter project** (a folder with its `.qpf`, copied by
+  `lesson.py start N`; no `.qar` to restore, no new-project wizard, no device or pin setup). The student
+  double-clicks the `.qpf`, **edits the code in Quartus's own editor**, presses Compile, looks at the RTL Viewer,
+  and programs the board with the Programmer, by hand. The chat stands beside them: explains each window, reads
+  Quartus's reports and messages from disk when something fails, checks the saved file with the lesson's checker.
+  First burn the starter as it is (it works), then make the change that teaches the idea.
+  1. **Switches, LEDs and gates.** Starter: 10 wires, SW -> LEDR. Change: AND, OR, XOR, NOT and a 2:1 mux.
+  2. **The 7-segment display.** Starter: a 4-switch to 7-segment decoder with one small, visible bug (one wrong
+     row in the `case`). Find the broken digit on the board and fix it.
+  3. **A one-second tick and a counter on the 7-segment display.** Several blocks (tick, counter, decoder) in a
+     hierarchy, some complete, some for the student to finish. A page explains each part. Ideas: counters,
+     counting clock cycles, hierarchical design.
+  4. **A state machine, and Signal Tap.** How to teach a state machine, plus Signal Tap: how to debug and follow
+     signals inside the running chip.
+  After lesson 4 the course moves to text: from here the chat runs the tools (`sim.py`, `new_project.py`,
+  `de10.py`), explaining the project's structure and files (`src/`, `sim/`, `.qpf`/`.qsf`, the pin table) as it goes.
+  The door-alarm simulation lesson fits there as the first text lesson.
+- **Built 2026-12-27 (overnight), status:**
+  * `01_what_is_fpga/` (project `first`): rebuilt for Quartus by hand, burned and checked on the board in the GUI.
+  * `02_seven_segment/` (project `seg`): `hex7seg.sv` with digit 6 missing segment a (it looks like b); task 1 find it on
+    the board and fix it, task 2 a second `hex7seg` copy for SW[7:4] on HEX1 (the multiple-driver trap). Checker
+    `check_seg.py --fix|--hex1`. The buggy starter was compiled and programmed through the GUI.
+  * `03_counter/` (project `count`): `tick_gen` (complete), `counter` (counts but never wraps; carry stuck at 0),
+    `hex7seg`, `count_top`; task 1 wrap at MAX, task 2 the carry (`en && value == MAX`) and a tens counter (MAX 5) on
+    HEX1 = 00..59. Checker `check_count.py --wrap|--tens` (TICKS = 4 in simulation; catches a carry without `en`). The
+    starter and the answer both compile; the starter was programmed but nobody has looked at the board yet.
+  * `04_fsm/` (project `lock`): a combination lock 3 1 4 whose state machine is right but `enter = ~KEY[1]` is a level,
+    so it steps every clock while KEY1 is held; Signal Tap is ready in the project (`lock.stp`: KEY[1], SW[3:0], the four
+    state bits; trigger KEY[1] falling). Task 1 `press_detect` (sync, debounce, edge; provided), task 2 a fourth digit
+    (3 1 4 1). Checker `check_lock.py --edge|--four`. The starter and the answer compile with Signal Tap connected.
+    **Still to do with a person at the board:** a real Signal Tap capture of a KEY1 press (the page shows a drawing
+    meanwhile) and a State Machine Viewer screenshot; trying lessons 3 and 4 on the board.
+  * The door alarm became lesson 5, `05_first_simulation/` (its coach has a header saying so).
+  * Pages are generated: `python scripts/lesson_page/build.py lessons/NN_x` from `page_src/` (meta.json, body.html,
+    lesson.js) with the shared `scripts/lesson_page/base.css|base.js`; `node scripts/page_check.mjs <page> --lang he|en`
+    steps every tour in headless Edge. Screenshots: `scripts/gui_drive.ps1` (real mouse/keys, PrintWindow captures).
+- **No magic phrases (2026-12-27).** A student won't know what to tell the chat: they say "what now?", "done", "it
+  doesn't work", or ask anything. Pages say only "back to the chat: *what now?*". Each `coach.md` has a "Where is the
+  student?" table: the chat reads the evidence on disk (work folder exists, `.sof` newer than the source, the source
+  changed from the starter, the checks passed) and leads from there, saying in one line what it saw.
 
 ## How a lesson works (agreed 2026-10-24, reshaped 2026-10-25)
 

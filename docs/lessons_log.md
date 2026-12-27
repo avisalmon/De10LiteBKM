@@ -3,6 +3,23 @@
 The short version of every lesson added to this guide, newest first. Each line points to where the full rule lives.
 They come from real sessions; most of them came from something going wrong.
 
+## 2026-12-27
+
+- **Lessons 1-4 are done by hand in the Quartus window.** The chat running every tool worked, but the student never saw
+  what compile and program mean. Now each of the first four lessons is a ready project the student opens, edits in
+  Quartus's editor, compiles and programs; the web page shows every click on real screenshots (step-by-step tours).
+  Lesson 2 hides a bug in the 7-segment decoder (find it on the board), lesson 3 builds a seconds counter from blocks
+  (finish a half-done counter, then a carry), lesson 4 is a combination lock that won't open: Signal Tap shows the
+  state changing at every clock while the key is held (a level, not an event). The door alarm became lesson 5, the first
+  text lesson. [stage2_lessons.md](stage2_lessons.md)
+- **No magic phrases; understanding is recorded.** Students say "what now?": each coach.md reads the evidence on disk to
+  know where they are. The chat asks one question per moment and records every answer (`lesson.py ask` / `note`) in
+  a git-ignored learning log that `lesson.py status` shows. [lesson-coach](../.claude/skills/lesson-coach/SKILL.md)
+- **Lesson pages are generated, tours checked headless, screenshots taken by driving the GUI.**
+  `scripts/lesson_page/build.py`, `scripts/page_check.mjs`, `scripts/gui_drive.ps1`. [build-lesson](../.claude/skills/build-lesson/SKILL.md),
+  [gotchas 59-61](gotchas.md)
+- **`de10.py build` no longer says "timing: FAIL: worst slack None"** for a design without a clock.
+
 ## 2026-12-18
 
 - **A local Altera knowledge base: look it up, don't guess.** Altera's QuartusIQ (Oct 2026) adds an AI with
@@ -110,7 +127,7 @@ They come from real sessions; most of them came from something going wrong.
 
 - **Course lesson 2: your first simulation.** A buggy door alarm: the chat simulates, the wave view shows the wrong
   moment, the student fixes it in VS Code, then makes the testbench good enough to catch two hidden mistakes, and the
-  board. (Built as lesson 3 with ModelSim by hand, reworked under the no-windows rule.) [lesson 2](../lessons/02_first_simulation/index.html)
+  board. (Built as lesson 3 with ModelSim by hand, reworked under the no-windows rule.) [lesson 2](../lessons/05_first_simulation/index.html)
 - **`sim.py --gui` shows only the wave window** and turns off ModelSim's blocking welcome notice (registry value
   `noWelcomeVersion`, found by diffing the registry). [gotcha 24](gotchas.md)
 - **ModelSim's window asks "Are you sure you want to finish?" at `$finish`**: testbenches meant for the window end with

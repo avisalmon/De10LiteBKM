@@ -1,651 +1,976 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson 1 · What Is an FPGA</title>
-<meta name="description" content="DE10-Lite course, lesson 1: what an FPGA is, what a LUT is, and a hands-on hunt through every input on the board and the shield.">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 1 · What is an FPGA? Your first circuit · DE10-Lite course</title>
+<meta name="description" content="Lesson 1 of the DE10-Lite course: what an FPGA is, what a LUT is, your board, and your first circuit in Verilog: switches, LEDs and gates, running on the board.">
 <style>
   :root {
-    --bg: #eef1f6;
-    --slide: #ffffff;
-    --ink: #17202e;
-    --muted: #556173;
-    --line: #dfe4ec;
-    --accent: #0a7f8f;
-    --accent-ink: #ffffff;
-    --accent-soft: #e2f4f6;
-    --warm: #b4580c;
-    --warm-soft: #fdf0e3;
-    --ok: #1f8a4c;
-    --ok-soft: #e3f5ea;
-    --code-bg: #101722;
-    --code-ink: #e6edf5;
-    --pcb: #1d5c3a;
-    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 28px rgba(16, 24, 40, .08);
+    --bg: #f7f8fb; --panel: #ffffff; --ink: #17202e; --muted: #556173; --line: #dfe4ec;
+    --accent: #0a7f8f; --accent-ink: #ffffff; --accent-soft: #e2f4f6;
+    --warm: #b4580c; --warm-soft: #fdf0e3; --bad: #c62f3b; --bad-soft: #fbe7e9; --good: #18804a; --good-soft: #e3f4ea;
+    --code-bg: #101722; --code-ink: #e6edf5; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06);
+    --wire: #8a96a8; --hi: #0a7f8f; --lo: #b9c2cf;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0b1017; --slide: #161d28; --ink: #e9eef5; --muted: #a3afc0; --line: #273142;
+    :root {
+      --bg: #0e131b; --panel: #161d28; --ink: #e9eef5; --muted: #a3afc0; --line: #273142;
       --accent: #4cc9d9; --accent-ink: #062228; --accent-soft: #11303a; --warm: #f2a65a; --warm-soft: #33251a;
-      --ok: #5fd08f; --ok-soft: #13301f; --code-bg: #0a0f16; --pcb: #1f6b43; --shadow: none;
+      --bad: #ff6b76; --bad-soft: #3a1c21; --good: #5fd39a; --good-soft: #15301f;
+      --code-bg: #0a0f16; --shadow: none; --wire: #66758a; --hi: #4cc9d9; --lo: #3a4657;
     }
   }
-  :root[data-theme="dark"] {
-    --bg: #0b1017; --slide: #161d28; --ink: #e9eef5; --muted: #a3afc0; --line: #273142;
-    --accent: #4cc9d9; --accent-ink: #062228; --accent-soft: #11303a; --warm: #f2a65a; --warm-soft: #33251a;
-    --ok: #5fd08f; --ok-soft: #13301f; --code-bg: #0a0f16; --pcb: #1f6b43; --shadow: none;
-  }
-
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
-  body {
-    background: var(--bg); color: var(--ink);
-    font-family: "Segoe UI", system-ui, Arial, sans-serif; font-size: 18px; line-height: 1.6;
-    display: flex; flex-direction: column;
-  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--ink); font-family: "Segoe UI", system-ui, Arial, sans-serif;
+         font-size: 18px; line-height: 1.7; }
+  html[data-lang="en"] body [lang="he"], html[data-lang="he"] body [lang="en"] { display: none !important; }
+  html[data-lang="he"] body { font-family: "Segoe UI", "Arial Hebrew", Arial, sans-serif; }
+  code, pre, .term, .mono { font-family: Consolas, "Cascadia Mono", monospace; direction: ltr; unicode-bidi: isolate; }
+  code { background: var(--accent-soft); color: var(--ink); padding: 1px 6px; border-radius: 6px; font-size: .92em; }
   a { color: var(--accent); }
-  code, kbd, .mono { font-family: Consolas, "Cascadia Mono", monospace; }
-  code { background: var(--accent-soft); border-radius: 4px; padding: 0 5px; font-size: .92em; }
-  kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font-size: .85em; background: var(--bg); }
+  button { font: inherit; cursor: pointer; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 22px; }
 
   /* top bar */
-  .bar { display: flex; align-items: center; gap: 16px; padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--slide); }
-  .bar .course { font-weight: 700; white-space: nowrap; }
-  .bar .course span { color: var(--muted); font-weight: 400; }
-  .progress { flex: 1; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
-  .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
-  .count { color: var(--muted); font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
+         backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .top .wrap { max-width: 1180px; display: flex; align-items: center; gap: 14px; height: 56px; }
+  .brand { font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .brand-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
+  .top .title { color: var(--muted); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .langs { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex: none; }
+  .langs button { border: 0; background: transparent; color: var(--muted); padding: 4px 14px; font-size: 15px; min-height: 34px; }
+  .langs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .bar { position: absolute; inset-inline-start: 0; bottom: -1px; height: 3px; background: var(--accent); width: 0; transition: width .2s; }
 
-  /* the deck */
-  .deck { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px; min-height: 0; }
-  .slide {
-    display: none; width: min(1100px, 100%); min-height: min(640px, 100%); max-height: 100%; overflow-y: auto;
-    background: var(--slide); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
-    padding: 32px 48px;
-  }
-  .slide.on { display: block; }
-  .tag { display: inline-block; font-size: 14px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 99px; padding: 2px 12px; margin-bottom: 10px; }
-  .tag.web { color: var(--warm); background: var(--warm-soft); }
-  h1 { font-size: clamp(30px, 4.6vw, 48px); line-height: 1.15; margin-bottom: 14px; }
-  h2 { font-size: clamp(24px, 3.2vw, 34px); line-height: 1.2; margin-bottom: 14px; }
-  h3 { font-size: 19px; margin: 14px 0 4px; }
-  p + p { margin-top: 10px; }
-  .lead { font-size: 21px; color: var(--muted); max-width: 40em; }
+  /* chapter rail */
+  .rail { position: fixed; top: 90px; inset-inline-start: 18px; z-index: 10; display: none; list-style: none; }
+  @media (min-width: 1240px) { .rail { display: block; } }
+  .rail a { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--muted); font-size: 14px; padding: 3px 0; }
+  .rail a::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+  .rail a.seen::before { background: var(--accent-soft); border-color: var(--accent); }
+  .rail a.here { color: var(--ink); font-weight: 600; }
+  .rail a.here::before { background: var(--accent); border-color: var(--accent); }
+
+  /* hero */
+  .hero { padding: 56px 0 36px; }
+  .eyebrow { color: var(--accent); font-weight: 600; font-size: 15px; letter-spacing: .02em; }
+  h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.15; margin: 8px 0 14px; }
+  .lead { color: var(--muted); font-size: 20px; max-width: 36em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; font-size: 15px; color: var(--muted); }
+
+  /* chapters */
+  .ch { padding: 56px 0; scroll-margin-top: 56px; border-top: 1px solid var(--line); }
+  .ch-num { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft);
+            color: var(--accent); font-weight: 700; font-size: 16px; margin-inline-end: 10px; vertical-align: 4px; }
+  h2 { font-size: clamp(26px, 3.6vw, 34px); line-height: 1.25; margin-bottom: 12px; }
+  h3 { font-size: 20px; margin: 22px 0 6px; }
+  p { margin: 10px 0; }
   .muted { color: var(--muted); }
-  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: center; margin-top: 18px; }
-  .cols.top { align-items: start; }
-  ol.steps, ul.list { padding-left: 24px; margin-top: 8px; }
-  ol.steps li, ul.list li { margin-top: 8px; }
-  .box { background: var(--accent-soft); border-radius: 10px; padding: 14px 18px; margin-top: 16px; }
-  .box.warm { background: var(--warm-soft); }
-  .box.ok { background: var(--ok-soft); }
-  .box b.t { display: block; margin-bottom: 2px; }
-  .say { margin-top: 18px; background: var(--accent-soft); border-left: 6px solid var(--accent); border-radius: 10px; padding: 18px 22px; font-size: 30px; font-weight: 700; }
-  .term { background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 16px 18px; font-size: 15px; line-height: 1.7; overflow-x: auto; white-space: pre; }
-  .term .ok { color: #5fd08f; } .term .dim { color: #8b98aa; }
-  .figure { width: 100%; }
-  .figure svg { width: 100%; height: auto; display: block; }
-  .shot { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
-  .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
-  .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-  .card svg { width: 100%; height: 90px; display: block; margin-bottom: 8px; }
-  .card h3 { margin-top: 0; font-size: 17px; }
-  .card p { font-size: 15px; color: var(--muted); }
-  table { border-collapse: collapse; margin-top: 8px; }
-  th, td { border: 1px solid var(--line); padding: 4px 16px; text-align: center; font-family: Consolas, monospace; }
-  th { background: var(--accent-soft); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; box-shadow: var(--shadow); }
+  .card h3 { margin-top: 0; }
+  .card.bad { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+  .card.good { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
+  .say { font-size: 22px; font-weight: 600; border-inline-start: 4px solid var(--accent); padding: 4px 0 4px 16px; margin: 22px 0; }
+  html[dir="rtl"] .say { padding: 4px 16px 4px 0; }
+  .note { background: var(--warm-soft); border-radius: 12px; padding: 12px 16px; margin: 16px 0; font-size: 16px; }
+  .widget { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; margin: 22px 0; box-shadow: var(--shadow); }
+  .widget-title { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
 
-  /* "I did it" ticks, saved in this browser */
-  .tick { display: flex; gap: 10px; align-items: center; margin-top: 18px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 10px; cursor: pointer; width: fit-content; }
-  .tick input { width: 22px; height: 22px; accent-color: var(--ok); }
-  .tick:has(input:checked) { border-style: solid; border-color: var(--ok); background: var(--ok-soft); }
+  /* code */
+  pre.code { background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 16px 18px; overflow-x: auto;
+             font-size: 15px; line-height: 1.55; margin: 14px 0; text-align: left; }
+  pre.code .c { color: #7f8ea3; }
+  pre.code .k { color: #79c0ff; }
+  pre.code .hl { background: rgba(242,166,90,.18); outline: 1px dashed #f2a65a; border-radius: 4px; }
+  .term { background: var(--code-bg); color: var(--code-ink); border-radius: 12px; padding: 14px 18px; font-size: 14.5px;
+          line-height: 1.6; white-space: pre; overflow-x: auto; margin: 14px 0; text-align: left; min-height: 3em; }
+  .term .ok { color: #5fd39a; } .term .bad { color: #ff6b76; } .term .dim { color: #7f8ea3; }
 
-  .btn { font: inherit; font-weight: 600; border: 1px solid var(--accent); border-radius: 10px; padding: 10px 20px; cursor: pointer; background: var(--accent); color: var(--accent-ink); min-height: 44px; }
+  /* the VS Code card */
+  .vscode { border: 2px solid var(--accent); border-radius: 16px; margin: 26px 0; overflow: hidden; background: var(--panel); box-shadow: var(--shadow); }
+  .vscode-head { background: var(--accent); color: var(--accent-ink); padding: 10px 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .vscode-body { padding: 16px 22px 18px; }
+  .tell { display: inline-block; font-size: 20px; font-weight: 700; background: var(--accent-soft); color: var(--ink);
+          border-radius: 10px; padding: 4px 14px; margin: 2px 0; }
+  .vscode ol { padding-inline-start: 22px; }
+  .vscode li { margin: 6px 0; }
+
+  /* switches (toggle buttons) */
+  .sw { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--ink); min-width: 74px; }
+  .sw .lever { width: 34px; height: 58px; border-radius: 8px; background: #2a3342; position: relative; box-shadow: inset 0 2px 6px rgba(0,0,0,.4); }
+  .sw .lever::after { content: ""; position: absolute; left: 4px; right: 4px; height: 24px; bottom: 4px; border-radius: 5px;
+                      background: #d9dee6; transition: bottom .15s; box-shadow: 0 2px 0 #9aa4b3; }
+  .sw[aria-pressed="true"] .lever::after { bottom: 30px; background: #fff; }
+  .sw .lab { font-size: 14px; font-weight: 600; }
+  .sw .val { font-family: Consolas, monospace; font-size: 15px; color: var(--muted); }
+  .sw[aria-pressed="true"] .val { color: var(--accent); font-weight: 700; }
+
+  /* the house */
+  .house-wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 24px; align-items: center; }
+  @media (max-width: 760px) { .house-wrap { grid-template-columns: 1fr; } }
+  svg { max-width: 100%; height: auto; display: block; }
+  .h-wall { fill: var(--panel); stroke: var(--ink); stroke-width: 3; }
+  .h-roof { fill: var(--accent-soft); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+  .h-frame { fill: #bfe3ff; stroke: var(--ink); stroke-width: 3; }
+  .h-door { fill: #c98b4f; stroke: var(--ink); stroke-width: 3; transform-box: fill-box; transform-origin: left center; transition: transform .35s; }
+  .open .h-door { transform: perspective(300px) rotateY(62deg); }
+  .h-pane { fill: #e8f5ff; stroke: var(--ink); stroke-width: 2.5; transform-box: fill-box; transition: transform .35s; }
+  .h-pane.l { transform-origin: left center; } .h-pane.r { transform-origin: right center; }
+  .wopen .h-pane.l { transform: scaleX(.25); } .wopen .h-pane.r { transform: scaleX(.25); }
+  .siren { fill: var(--lo); stroke: var(--ink); stroke-width: 2.5; }
+  .ringing .siren { fill: #ff3b48; animation: flash .5s steps(2) infinite; }
+  .waves { opacity: 0; stroke: #ff3b48; stroke-width: 3; fill: none; stroke-linecap: round; }
+  .ringing .waves { opacity: 1; animation: pulse 1s infinite; }
+  .panel-led { fill: var(--lo); }
+  .armed .panel-led { fill: #18c76f; }
+  @keyframes flash { 50% { fill: #ffd0d3; } }
+  @keyframes pulse { 0% { opacity: .2; } 50% { opacity: 1; } 100% { opacity: .2; } }
+  @media (prefers-reduced-motion: reduce) { .ringing .siren, .ringing .waves { animation: none; } }
+
+  /* truth table */
+  table.tt { border-collapse: collapse; font-family: Consolas, monospace; font-size: 16px; margin: 8px auto; direction: ltr; }
+  .tt th, .tt td { padding: 4px 14px; text-align: center; border-bottom: 1px solid var(--line); }
+  .tt th { font-family: "Segoe UI", sans-serif; font-size: 14px; color: var(--muted); }
+  .tt td.out { font-weight: 700; }
+  .tt tr.cur td { background: var(--accent-soft); }
+  .tt tr.cur td.out { color: var(--accent); }
+
+  /* the alarm light */
+  .lamp { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
+  .lamp i { width: 22px; height: 22px; border-radius: 50%; background: var(--lo); display: inline-block; border: 2px solid var(--line); }
+  .lamp.on i { background: #ff3b48; box-shadow: 0 0 14px #ff3b48; border-color: #ff3b48; }
+
+  /* the waveform */
+  .wave svg { width: 100%; touch-action: none; cursor: crosshair; user-select: none; }
+  .wv-name { fill: var(--ink); font: 600 14px Consolas, monospace; }
+  .wv-val { fill: var(--accent); font: 700 14px Consolas, monospace; }
+  .wv-sig { fill: none; stroke: var(--hi); stroke-width: 2.5; }
+  .wv-sig.out { stroke: var(--warm); }
+  .wv-grid { stroke: var(--line); stroke-width: 1; }
+  .wv-time { fill: var(--muted); font: 12px Consolas, monospace; }
+  .wv-cur { stroke: #e3b400; stroke-width: 2; }
+  .wv-curlab { fill: #e3b400; font: 700 13px Consolas, monospace; }
+  .wv-bus { fill: none; stroke: var(--hi); stroke-width: 2; }
+  .wv-busv { fill: var(--ink); font: 12px Consolas, monospace; }
+  .found { display: none; margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: var(--good-soft); color: var(--ink); font-weight: 600; }
+  .found.show { display: block; }
+
+  /* precedence */
+  .prec { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font: 700 28px Consolas, monospace; direction: ltr; justify-content: center; margin: 10px 0; }
+  .prec .grp { border-radius: 10px; padding: 2px 8px; transition: background .2s; }
+  .prec .grp.first { background: var(--warm-soft); outline: 2px solid var(--warm); }
+  .prec .eq { color: var(--accent); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; background: var(--panel); color: var(--ink); padding: 8px 16px; min-height: 42px; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+  /* circuits */
+  .gate { fill: var(--panel); stroke: var(--ink); stroke-width: 2.5; }
+  .wire { stroke: var(--wire); stroke-width: 3; fill: none; }
+  .wire.on { stroke: var(--hi); }
+  .ctxt { fill: var(--ink); font: 600 14px "Segoe UI", sans-serif; }
+  .cval { font: 700 15px Consolas, monospace; fill: var(--muted); }
+  .cval.on { fill: var(--accent); }
+
+  /* the test lab */
+  .lab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 760px) { .lab-grid { grid-template-columns: 1fr; } }
+  .cases label { display: flex; align-items: center; gap: 10px; font: 15px Consolas, monospace; padding: 3px 6px; border-radius: 8px; cursor: pointer; direction: ltr; }
+  .cases label:hover { background: var(--accent-soft); }
+  .cases input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .designs { display: grid; gap: 10px; }
+  .design { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .design small { color: var(--muted); display: block; font-size: 13px; }
+  .verdict { font: 700 15px Consolas, monospace; padding: 2px 10px; border-radius: 8px; min-width: 64px; text-align: center; }
+  .verdict.pass { background: var(--good-soft); color: var(--good); }
+  .verdict.fail { background: var(--bad-soft); color: var(--bad); }
+  .lab-msg { margin-top: 14px; font-weight: 600; min-height: 1.7em; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; border-radius: 10px; padding: 9px 18px;
+         border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); min-height: 44px; }
   .btn.ghost { background: transparent; color: var(--accent); }
-  .msg { margin-top: 10px; font-weight: 600; min-height: 1.6em; }
-  .msg.bad { color: var(--warm); } .msg.good { color: var(--ok); }
 
-  /* bottom navigation */
-  .nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px 14px; }
-  .dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-  .dots button { width: 12px; height: 12px; border-radius: 50%; border: 0; background: var(--line); cursor: pointer; padding: 0; }
-  .dots button.seen { background: color-mix(in srgb, var(--accent) 40%, var(--line)); }
-  .dots button.cur { background: var(--accent); transform: scale(1.3); }
+  /* the board */
+  .board { background: #1d5f3a; border-radius: 16px; padding: 22px; display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-end; justify-content: center; }
+  .board .sw { color: #f0f4f0; }
+  .board .sw .val { color: #bfe3c8; }
+  .board .sw .lab { color: #fff; }
+  .led { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; font: 600 14px "Segoe UI", sans-serif; margin-inline-start: 20px; }
+  .led i { width: 18px; height: 30px; border-radius: 4px; background: #5a2a2a; display: block; }
+  .led.on i { background: #ff2b38; box-shadow: 0 0 18px 4px #ff2b38; }
 
-  /* SVG drawing classes */
-  .s-line { stroke: var(--muted); fill: none; stroke-width: 2; }
-  .s-acc { stroke: var(--accent); fill: none; stroke-width: 3; }
-  .s-box { fill: var(--slide); stroke: var(--line); stroke-width: 2; }
-  .s-soft { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-  .s-txt { fill: var(--ink); font: 600 15px "Segoe UI", sans-serif; }
-  .s-small { fill: var(--muted); font: 13px "Segoe UI", sans-serif; }
-  .s-pcb { fill: var(--pcb); }
+  /* the loop */
+  .loop { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0; counter-reset: s; }
+  @media (max-width: 720px) { .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .loop div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; position: relative; }
+  .loop div::before { counter-increment: s; content: counter(s); position: absolute; top: -12px; inset-inline-start: 14px; background: var(--accent);
+                      color: var(--accent-ink); border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-weight: 700; font-size: 14px; direction: ltr; }
+  .loop b { display: block; margin-top: 6px; }
+  .loop span { color: var(--muted); font-size: 15px; }
+  .who { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
 
-  /* lesson 1: the LUT demo, the part explorers, chip numbers */
-  .lut { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 18px; }
-  .lut-in { display: flex; flex-direction: column; gap: 12px; }
-  .bit { font: inherit; font-family: Consolas, monospace; font-weight: 700; border: 2px solid var(--line); border-radius: 8px; background: var(--slide); color: var(--ink); cursor: pointer; min-width: 44px; min-height: 40px; padding: 4px 12px; }
-  .bit.in[aria-pressed="true"], .bit.store.one { border-color: var(--accent); background: var(--accent-soft); }
-  .lut-table td, .lut-table th { padding: 4px 14px; }
-  .lut-table tr.pick td { background: var(--warm-soft); }
-  .lamp { font: 700 28px Consolas, monospace; border-radius: 12px; padding: 14px 20px; border: 2px solid var(--line); width: fit-content; }
-  .lamp.lit { border-color: #e33; background: #ffe3e0; color: #b00; box-shadow: 0 0 18px rgba(230, 50, 50, .45); }
-  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-  .presets .btn { padding: 6px 14px; min-height: 38px; }
-  .parts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-  .part { font: inherit; font-weight: 600; border: 2px solid var(--line); border-radius: 99px; padding: 8px 16px; background: var(--slide); color: var(--ink); cursor: pointer; min-height: 44px; }
-  .part.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-  .info { margin-top: 18px; background: var(--accent-soft); border-left: 6px solid var(--accent); border-radius: 10px; padding: 18px 22px; font-size: 20px; min-height: 5.5em; }
-  .stat b { display: block; font-size: 30px; color: var(--accent); }
-  .stat span { color: var(--muted); font-size: 15px; }
-  .usage { display: grid; grid-template-columns: 220px minmax(0, 1fr) 110px; gap: 14px; align-items: center; margin-top: 10px; }
-  .meter { height: 16px; background: var(--line); border-radius: 99px; overflow: hidden; }
-  .meter i { display: block; height: 100%; background: var(--accent); }
-  .quiz li { font-size: 21px; margin-top: 14px; }
-  @media (max-width: 760px) {
-    .lut { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .lut-in { flex-direction: row; }
-    .usage { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-    .info { font-size: 17px; }
-  }
+  .shot { border-radius: 12px; border: 1px solid var(--line); margin: 14px 0; max-width: 100%; }
+  details { margin: 12px 0; } summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .quiz li { margin: 14px 0; font-size: 20px; font-weight: 600; }
+  ul.learned li { margin: 8px 0; }
+  footer { padding: 40px 0 60px; color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); }
+  .reset { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 4px 12px; font-size: 14px; }
 
-  @media (max-width: 760px) {
-    body { font-size: 16px; }
-    .bar .course span { display: none; }
-    .deck { padding: 10px 16px; }
-    .slide { padding: 24px 20px; }
-    .cols { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-    .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .say { font-size: 22px; }
-    .nav { padding: 8px 16px 12px; }
-    .nav .btn { padding: 8px 12px; white-space: nowrap; }
-    .count { display: none; }
-    .lead { font-size: 18px; }
-  }
+  /* Quartus cards, step-by-step tours on real screenshots, the gate lab and the mux */
+  .vscode.qq { border-color: var(--warm); }
+  .vscode.qq .vscode-head { background: var(--warm); color: #fff; }
+  .tour { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 22px 0; box-shadow: var(--shadow); }
+  .tour-title { font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin: 0 4px 10px; }
+  .tour-stage { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .tour-stage img { display: block; width: 100%; height: auto; }
+  .tour-hot { position: absolute; border: 3px solid #ff3b6b; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(10,16,26,.38);
+              transition: left .5s ease, top .5s ease, width .5s ease, height .5s ease; pointer-events: none; }
+  .tour-hot::after { content: ""; position: absolute; inset: -9px; border: 3px solid #ff3b6b; border-radius: 12px; animation: ring 1.4s ease-out infinite; }
+  @keyframes ring { 0% { opacity: .9; transform: scale(.92); } 100% { opacity: 0; transform: scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { .tour-hot::after { animation: none; } .tour-hot { transition: none; } }
+  .tour-mark { position: absolute; transform: translate(-50%, -50%) scale(.4); color: #12a150; font-weight: 900; font-size: 20px;
+               opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; text-shadow: 0 0 3px #fff; }
+  .tour-mark.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .tour-cap { display: flex; gap: 12px; align-items: flex-start; padding: 14px 4px 4px; font-size: 18px; min-height: 64px; }
+  .tour-num { flex: none; min-width: 44px; height: 30px; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+              display: grid; place-items: center; font-weight: 700; font-size: 14px; direction: ltr; }
+  .tour-nav { display: flex; gap: 8px; justify-content: center; padding-top: 8px; flex-wrap: wrap; }
+  .tour-dots { display: flex; gap: 6px; align-items: center; }
+  .tour-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  .tour-dots i.on { background: var(--accent); }
+  .rtl-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .rtl-pair figure { margin: 0; }
+  .rtl-pair figcaption { font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
+  @media (max-width: 760px) { .rtl-pair { grid-template-columns: 1fr; } }
+  .glab, .mux-wrap { display: flex; gap: 26px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .glab-in { display: flex; gap: 10px; }
+  .glab-t { border-collapse: collapse; font-size: 16px; }
+  .glab-t td { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .gv { font: 700 20px Consolas, monospace; width: 44px; text-align: center; border-radius: 8px; }
+  .gv.one { background: var(--good-soft); color: var(--good); }
+  .mux { width: 360px; max-width: 100%; }
+  .mx-w { stroke: var(--muted); stroke-width: 4; transition: stroke .2s; }
+  .mx-w.hot { stroke: var(--accent); stroke-width: 7; }
+  .mx-box { fill: var(--accent-soft); stroke: var(--ink); stroke-width: 3; }
+  .mx-led { fill: var(--line); stroke: var(--ink); stroke-width: 2; transition: fill .2s; }
+  .mx-led.on { fill: #ff3b3b; }
+  .task-t { border-collapse: collapse; margin: 10px 0 16px; font-size: 17px; }
+  .task-t td { padding: 6px 14px; border-bottom: 1px solid var(--line); }
+</style>
+<style>
+  /* lesson 1 only */
+  .cpu-fpga { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; }
+  @media (max-width: 760px) { .cpu-fpga { grid-template-columns: 1fr; } }
+  .recipe { list-style: none; font: 15px Consolas, monospace; direction: ltr; text-align: left; }
+  .recipe li { padding: 4px 10px; border-radius: 8px; transition: background .2s; }
+  .recipe li.now { background: var(--accent); color: var(--accent-ink); }
+  .fp-cell { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+  .fp-on .fp-cell { animation: glow 1.2s ease-in-out infinite; }
+  @keyframes glow { 50% { fill: var(--accent); } }
+  @media (prefers-reduced-motion: reduce) { .fp-on .fp-cell { animation: none; fill: var(--accent); } }
+  .lut-grid { display: grid; grid-template-columns: auto auto auto; gap: 6px 18px; align-items: center; justify-content: center; direction: ltr; font: 16px Consolas, monospace; }
+  .lut-grid .hd { font: 600 13px "Segoe UI", sans-serif; color: var(--muted); }
+  .lut-grid .r { padding: 4px 10px; border-radius: 8px; }
+  .lut-grid .r.cur { background: var(--accent-soft); }
+  .bit { width: 46px; height: 40px; border-radius: 8px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 700 18px Consolas, monospace; }
+  .bit.one { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .lut-out { font: 700 26px Consolas, monospace; text-align: center; margin: 10px 0; direction: ltr; }
+  .lut-name { text-align: center; font-weight: 700; font-size: 20px; min-height: 1.6em; }
+  .challenges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+  .challenge { border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 15px; color: var(--muted); }
+  .challenge.won { background: var(--good-soft); color: var(--good); border-color: var(--good); font-weight: 600; }
+  .part { cursor: pointer; }
+  .part rect, .part circle, .part path { transition: stroke .15s; }
+  .part:hover > :first-child, .part.sel > :first-child { stroke: #ffd24a !important; stroke-width: 4 !important; }
+  .part:focus { outline: none; } .part:focus-visible > :first-child { stroke: #ffd24a !important; stroke-width: 4 !important; }
+  .info { min-height: 5.5em; }
+  .flow { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; align-items: stretch; margin: 18px 0; direction: ltr; }
+  @media (max-width: 760px) { .flow { grid-template-columns: 1fr; } }
+  .flow div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: center; position: relative; }
+  .flow b { display: block; } .flow span { color: var(--muted); font-size: 14px; }
+  .flow div.lit { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .board .led-row { display: flex; gap: 12px; direction: ltr; }
+  .board .sw-row { display: flex; gap: 6px; direction: ltr; }
+  .board .sw { min-width: 46px; }
+  .board .sw .lever { width: 26px; height: 46px; }
+  .board .sw .lever::after { height: 18px; }
+  .board .sw[aria-pressed="true"] .lever::after { bottom: 24px; }
+  .board-col { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .seg-tabs { margin-bottom: 12px; }
 </style>
 </head>
 <body>
-
-<header class="bar">
-  <div class="course">DE10-Lite Course <span>· Lesson 1 · What is an FPGA</span></div>
-  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
-  <div class="count" id="count">1 / 13</div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../index.html"><span class="brand-dot" aria-hidden="true"></span>DE10-Lite</a>
+    <span class="title"><span lang="en">Lesson 1 · What is an FPGA? Your first circuit</span><span lang="he">שיעור 1 · מה זה FPGA? המעגל הראשון שלכם</span></span>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-set-lang="he" aria-pressed="false">עברית</button>
+    </div>
+  </div>
+  <div class="bar" id="bar"></div>
 </header>
 
-<main class="deck" id="deck">
+<nav aria-label="Chapters"><ol class="rail" id="rail"></ol></nav>
 
-<!-- 1 -->
-<section class="slide" data-title="Welcome">
-  <span class="tag">Lesson 1</span>
-  <h1>What is an FPGA?</h1>
-  <p class="lead">Your board's big black chip is an FPGA. Today you find out what's inside it, why it's so different from
-  the processor in your phone, and you meet every switch, button and knob you will use in this course.</p>
-  <div class="cols">
-    <div>
-      <h3>By the end of this lesson you can</h3>
-      <ul class="list">
-        <li>explain the difference between a CPU and an FPGA,</li>
-        <li>explain what a LUT is (the FPGA's basic building block),</li>
-        <li>find every input on the board and the shield.</li>
-      </ul>
-      <p class="muted" style="margin-top:12px">No circuit design today: that starts in lesson 2. About 45 minutes.</p>
+<main>
+<!-- ============================================================ welcome -->
+<section class="hero" id="welcome" data-en="Welcome" data-he="ברוכים הבאים">
+  <div class="wrap">
+    <div class="eyebrow"><span lang="en">Lesson 1 · Part 0: tools and the board</span><span lang="he">שיעור 1 · חלק 0: הכלים והלוח</span></div>
+    <h1><span lang="en">What is an FPGA? And your first circuit</span><span lang="he">מה זה FPGA? והמעגל הראשון שלכם</span></h1>
+    <p class="lead" lang="en">The big black chip on your board is an FPGA. Today you find out what's inside it and why it is so different
+      from the processor in your phone. Then you write your first lines of Verilog, and your own circuit runs on the board:
+      switches in, lights out.</p>
+    <p class="lead" lang="he">השבב השחור הגדול על הלוח שלכם הוא FPGA. היום תגלו מה יש בתוכו ולמה הוא כל כך שונה מהמעבד
+      שבטלפון שלכם. אחר כך תכתבו את השורות הראשונות שלכם ב-Verilog, והמעגל שלכם ירוץ על הלוח: מתגים נכנסים, נורות נדלקות.</p>
+    <div class="chips">
+      <span class="chip"><span lang="en">⏱ about 45 minutes</span><span lang="he">⏱ כ-45 דקות</span></span>
+      <span class="chip"><span lang="en">📖 read and play here</span><span lang="he">📖 קוראים ומשחקים כאן</span></span>
+      <span class="chip"><span lang="en">🛠️ real work in Quartus, the engineers' tool</span><span lang="he">🛠️ עבודה אמיתית ב-Quartus, הכלי של המהנדסים</span></span>
+      <span class="chip"><span lang="en">🟢 your circuit on the board</span><span lang="he">🟢 המעגל שלכם על הלוח</span></span>
     </div>
-    <div class="figure" aria-label="A chip drawn as a grid of small logic blocks.">
-      <svg viewBox="0 0 320 220" role="img">
-        <title>An FPGA: a grid of logic blocks</title>
-        <rect x="40" y="20" width="240" height="180" rx="10" fill="#222"/>
-        <g fill="#333" stroke="#4cc9d9" stroke-width="1.5">
-          <rect x="62" y="42" width="34" height="28" rx="3"/><rect x="108" y="42" width="34" height="28" rx="3"/><rect x="154" y="42" width="34" height="28" rx="3"/><rect x="200" y="42" width="34" height="28" rx="3"/>
-          <rect x="62" y="82" width="34" height="28" rx="3"/><rect x="108" y="82" width="34" height="28" rx="3"/><rect x="154" y="82" width="34" height="28" rx="3"/><rect x="200" y="82" width="34" height="28" rx="3"/>
-          <rect x="62" y="122" width="34" height="28" rx="3"/><rect x="108" y="122" width="34" height="28" rx="3"/><rect x="154" y="122" width="34" height="28" rx="3"/><rect x="200" y="122" width="34" height="28" rx="3"/>
-          <rect x="62" y="162" width="34" height="18" rx="3"/><rect x="108" y="162" width="34" height="18" rx="3"/><rect x="154" y="162" width="34" height="18" rx="3"/><rect x="200" y="162" width="34" height="18" rx="3"/>
-        </g>
-        <g fill="#999"><rect x="20" y="40" width="20" height="6"/><rect x="20" y="70" width="20" height="6"/><rect x="20" y="100" width="20" height="6"/><rect x="20" y="130" width="20" height="6"/><rect x="20" y="160" width="20" height="6"/>
-        <rect x="280" y="40" width="20" height="6"/><rect x="280" y="70" width="20" height="6"/><rect x="280" y="100" width="20" height="6"/><rect x="280" y="130" width="20" height="6"/><rect x="280" y="160" width="20" height="6"/></g>
-      </svg>
-    </div>
+    <div class="note" lang="en"><b>How this works:</b> read and play on this page at your own pace. The real work happens in
+      <b>Quartus</b>, the program FPGA engineers use: this page shows you every click, step by step, on real screenshots.
+      The chat in VS Code is beside you the whole time: whenever you finish a step or get stuck, switch to it and say <b>what now?</b> (or ask anything). It looks at your files, knows where you are, and leads you on. The chat explains,
+      checks your work and reads Quartus's messages with you, and gives hints, never the answer.</div>
+    <div class="note" lang="he"><b>איך זה עובד:</b> קוראים ומשחקים בדף הזה בקצב שלכם. העבודה האמיתית קורית ב-<b>Quartus</b>,
+      התוכנה שמהנדסי FPGA עובדים איתה: הדף הזה מראה לכם כל לחיצה, צעד אחרי צעד, על צילומי מסך אמיתיים.
+      הצ'אט ב-VS Code לידכם כל הזמן: בכל פעם שסיימתם צעד או נתקעתם, עברו אליו ואמרו <b>מה עכשיו?</b> (או שאלו כל דבר). הוא מסתכל בקבצים שלכם, יודע איפה אתם, ומוביל אתכם הלאה. הצ'אט מסביר,
+      בודק את העבודה שלכם וקורא איתכם את ההודעות של Quartus, ונותן רמזים, אף פעם לא את התשובה.</div>
   </div>
 </section>
 
-<!-- 2 -->
-<section class="slide" data-title="CPU or FPGA">
-  <span class="tag">Lesson 1 · the big idea</span>
-  <h2>Two ways to make a chip do a job</h2>
-  <div class="cols top">
-    <div class="card">
-      <svg viewBox="0 0 300 150" style="height:150px" role="img" aria-label="A CPU reads a list of instructions one by one.">
-        <title>A CPU: one instruction after another</title>
-        <rect class="s-soft" x="10" y="45" width="90" height="60" rx="8"/><text class="s-txt" x="34" y="80">CPU</text>
-        <g class="s-small"><text x="150" y="30">1. read A</text><text x="150" y="55">2. read B</text><text x="150" y="80">3. add</text><text x="150" y="105">4. store</text><text x="150" y="130">5. go to 1</text></g>
-        <path class="s-acc" d="M100 75 H140"/>
-      </svg>
-      <h3>A CPU follows a recipe</h3>
-      <p>A processor (CPU) reads <b>instructions</b> from memory and does them <b>one after another</b>, very fast.
-      To change what it does, you change the list of instructions: the software. Your phone and laptop work like this.</p>
+<!-- ============================================================ 1 cpu vs fpga -->
+<section class="ch" id="idea" data-en="CPU or FPGA" data-he="מעבד או FPGA">
+  <div class="wrap">
+    <h2><span class="ch-num">1</span><span lang="en">Two ways to make a chip do a job</span><span lang="he">שתי דרכים לגרום לשבב לעשות עבודה</span></h2>
+    <p lang="en">Press play and watch both chips add up numbers.</p>
+    <p lang="he">לחצו על הפעלה ותראו את שני השבבים מחברים מספרים.</p>
+    <div class="widget">
+      <div class="cpu-fpga">
+        <div class="card">
+          <h3><span lang="en">A CPU follows a recipe</span><span lang="he">מעבד עוקב אחרי מתכון</span></h3>
+          <ol class="recipe" id="recipe"><li>1. read A</li><li>2. read B</li><li>3. add</li><li>4. store</li><li>5. go to 1</li></ol>
+          <p class="muted" lang="en">One instruction after another, very fast. To change what it does, you change the list: the software.
+            Your phone works like this.</p>
+          <p class="muted" lang="he">פקודה אחרי פקודה, מהר מאוד. כדי לשנות מה הוא עושה, משנים את הרשימה: התוכנה.
+            הטלפון שלכם עובד ככה.</p>
+        </div>
+        <div class="card">
+          <h3><span lang="en">An FPGA becomes the circuit</span><span lang="he">FPGA הופך להיות המעגל</span></h3>
+          <svg viewBox="0 0 300 120" id="fpga-anim" aria-hidden="true">
+            <g><rect class="fp-cell" x="10" y="10" width="60" height="40" rx="6"/><rect class="fp-cell" x="80" y="10" width="60" height="40" rx="6"/>
+            <rect class="fp-cell" x="150" y="10" width="60" height="40" rx="6"/><rect class="fp-cell" x="220" y="10" width="60" height="40" rx="6"/>
+            <rect class="fp-cell" x="10" y="65" width="60" height="40" rx="6"/><rect class="fp-cell" x="80" y="65" width="60" height="40" rx="6"/>
+            <rect class="fp-cell" x="150" y="65" width="60" height="40" rx="6"/><rect class="fp-cell" x="220" y="65" width="60" height="40" rx="6"/></g>
+          </svg>
+          <p class="muted" lang="en">No list of instructions. You describe a circuit and the chip wires itself into it. Every part works
+            at the same time, all the time.</p>
+          <p class="muted" lang="he">אין רשימת פקודות. מתארים מעגל, והשבב מחווט את עצמו להיות המעגל. כל החלקים עובדים
+            באותו זמן, כל הזמן.</p>
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:14px"><button type="button" class="btn" id="play-idea"><span lang="en">▶ Play</span><span lang="he">▶ הפעלה</span></button></div>
     </div>
-    <div class="card">
-      <svg viewBox="0 0 300 150" style="height:150px" role="img" aria-label="An FPGA is wired as several circuits that all work at the same time.">
-        <title>An FPGA: the circuit itself, all at once</title>
-        <g class="s-soft"><rect x="20" y="20" width="70" height="40" rx="6"/><rect x="115" y="20" width="70" height="40" rx="6"/><rect x="210" y="20" width="70" height="40" rx="6"/>
-        <rect x="20" y="90" width="70" height="40" rx="6"/><rect x="115" y="90" width="70" height="40" rx="6"/><rect x="210" y="90" width="70" height="40" rx="6"/></g>
-        <path class="s-acc" d="M90 40 H115 M185 40 H210 M90 110 H115 M185 110 H210 M150 60 V90"/>
-      </svg>
-      <h3>An FPGA becomes the circuit</h3>
-      <p>An FPGA has no list of instructions. You describe a <b>circuit</b>, and the chip <b>wires itself</b> into that
-      circuit. Every part of it works <b>at the same time</b>, all the time.</p>
-    </div>
-  </div>
-  <div class="box"><b class="t">That's why we use one</b>When you build a circuit, you want to see your circuit. An FPGA lets you build any
-  digital circuit you can describe, from one gate to a whole computer, and change it as often as you like.</div>
-</section>
-
-<!-- 3 -->
-<section class="slide" data-title="The name">
-  <span class="tag">Lesson 1 · the name</span>
-  <h2>Field-Programmable Gate Array</h2>
-  <div class="cols">
-    <div>
-      <ul class="list">
-        <li><b>Gate Array</b>: the chip is a big grid (an <i>array</i>) of small logic blocks that can act like logic gates.</li>
-        <li><b>Programmable</b>: what each block does, and how the blocks are wired to each other, is set by a file you load.</li>
-        <li><b>Field</b>: you do it yourself, at your desk ("in the field"), not in a chip factory.</li>
-      </ul>
-      <div class="box"><b class="t">Think of it as</b>a huge breadboard full of tiny parts, where the wires are not wires but switches
-      inside the chip. Loading a file flips all the switches at once.</div>
-    </div>
-    <div class="figure">
-      <svg viewBox="0 0 360 240" role="img" aria-label="A file goes into the chip and sets the switches between blocks.">
-        <title>A file sets every switch</title>
-        <path d="M20 30 h70 l20 20 v80 h-90 z" fill="var(--warm-soft)" stroke="var(--warm)" stroke-width="2"/>
-        <text class="s-small" x="30" y="90">design</text><text class="s-small" x="30" y="108">file</text>
-        <path class="s-acc" d="M110 90 H150"/>
-        <rect x="150" y="20" width="200" height="200" rx="10" fill="#222"/>
-        <g fill="#333" stroke="#4cc9d9" stroke-width="1.5"><rect x="170" y="40" width="50" height="40" rx="4"/><rect x="280" y="40" width="50" height="40" rx="4"/><rect x="170" y="160" width="50" height="40" rx="4"/><rect x="280" y="160" width="50" height="40" rx="4"/></g>
-        <g stroke="#f2a65a" stroke-width="3"><path d="M220 60 H280"/><path d="M195 80 V160"/></g>
-        <g stroke="#555" stroke-width="3" stroke-dasharray="4 4"><path d="M220 180 H280"/><path d="M305 80 V160"/></g>
-        <text x="228" y="125" fill="#ccc" font-size="12">on / off</text>
-      </svg>
-    </div>
+    <p class="say" lang="en">A CPU runs a program. An FPGA <i>is</i> the circuit.</p>
+    <p class="say" lang="he">מעבד מריץ תוכנה. FPGA <i>הוא</i> המעגל.</p>
   </div>
 </section>
 
-<!-- 4 -->
-<section class="slide" data-title="Inside the chip">
-  <span class="tag">Lesson 1 · inside the chip</span>
-  <h2>What's inside an FPGA</h2>
-  <div class="cols">
-    <div class="figure">
-      <svg viewBox="0 0 400 300" role="img" aria-label="The chip: I/O pins around the edge, a grid of logic elements, columns of block memory and multipliers, and a PLL in the corner.">
-        <title>Parts of an FPGA</title>
-        <rect x="20" y="20" width="360" height="260" rx="12" fill="#222"/>
-        <g fill="#f2a65a"><rect x="30" y="30" width="340" height="10"/><rect x="30" y="260" width="340" height="10"/><rect x="30" y="40" width="10" height="220"/><rect x="360" y="40" width="10" height="220"/></g>
-        <g fill="#333" stroke="#4cc9d9" stroke-width="1"><rect x="56" y="56" width="26" height="22"/><rect x="88" y="56" width="26" height="22"/><rect x="56" y="84" width="26" height="22"/><rect x="88" y="84" width="26" height="22"/><rect x="56" y="112" width="26" height="22"/><rect x="88" y="112" width="26" height="22"/><rect x="56" y="140" width="26" height="22"/><rect x="88" y="140" width="26" height="22"/><rect x="56" y="168" width="26" height="22"/><rect x="88" y="168" width="26" height="22"/><rect x="56" y="196" width="26" height="22"/><rect x="88" y="196" width="26" height="22"/>
-        <rect x="186" y="56" width="26" height="22"/><rect x="218" y="56" width="26" height="22"/><rect x="186" y="84" width="26" height="22"/><rect x="218" y="84" width="26" height="22"/><rect x="186" y="112" width="26" height="22"/><rect x="218" y="112" width="26" height="22"/><rect x="186" y="140" width="26" height="22"/><rect x="218" y="140" width="26" height="22"/><rect x="186" y="168" width="26" height="22"/><rect x="218" y="168" width="26" height="22"/><rect x="186" y="196" width="26" height="22"/><rect x="218" y="196" width="26" height="22"/></g>
-        <rect x="128" y="56" width="20" height="162" fill="#3a5f9a"/>
-        <rect x="156" y="56" width="20" height="162" fill="#9a3a7a"/>
-        <rect x="262" y="56" width="20" height="162" fill="#3a5f9a"/>
-        <rect x="300" y="190" width="46" height="46" rx="4" fill="#3a8a4a"/>
-        <text x="306" y="218" fill="#fff" font-size="13">PLL</text>
-      </svg>
+<!-- ============================================================ 2 name and inside -->
+<section class="ch" id="inside" data-en="Inside the chip" data-he="בתוך השבב">
+  <div class="wrap">
+    <h2><span class="ch-num">2</span><span lang="en">Field-Programmable Gate Array</span><span lang="he">Field-Programmable Gate Array: מערך שערים שמתכנתים בשטח</span></h2>
+    <div class="grid2">
+      <div class="card"><h3>Gate Array</h3><p class="muted" lang="en">A big grid of small logic blocks, each able to act like logic gates.</p><p class="muted" lang="he">רשת גדולה של בלוקים לוגיים קטנים, שכל אחד מהם יכול להתנהג כמו שערים לוגיים.</p></div>
+      <div class="card"><h3>Programmable · Field</h3><p class="muted" lang="en">What each block does, and how they are wired, is set by a file you load, yourself, at your desk.</p><p class="muted" lang="he">מה כל בלוק עושה ואיך הבלוקים מחוברים נקבע על ידי קובץ שאתם טוענים, בעצמכם, ליד השולחן.</p></div>
     </div>
-    <ul class="list" style="margin-top:0">
-      <li><b style="color:#4cc9d9">Logic elements</b>: tens of thousands of small blocks. Each one can be any small piece of logic. This is where your circuits live.</li>
-      <li><b>Wiring</b> (routing): switchable connections between all the blocks.</li>
-      <li><b style="color:var(--warm)">I/O pins</b>: around the edge, connected to the switches, LEDs, screen and so on.</li>
-      <li><b style="color:#6a8fd0">Block memory</b>: ready-made memory, for pictures, text and later your CPU's RAM.</li>
-      <li><b style="color:#c06aa0">Multipliers</b>: fast ready-made math.</li>
-      <li><b style="color:#5aaa6a">PLL</b>: makes new clock speeds from the board's clock.</li>
-    </ul>
-  </div>
-</section>
-
-<!-- 5 -->
-<section class="slide" data-title="The LUT">
-  <span class="tag">Lesson 1 · the key idea</span>
-  <h2>A logic element = a LUT + a flip-flop</h2>
-  <div class="cols">
-    <div>
-      <p>The heart of every logic element is a <b>LUT</b>, a <i>Look-Up Table</i>. A LUT is a tiny memory that holds
-      a <b>truth table</b>: for every combination of inputs, the output you want.</p>
-      <p>The inputs pick a row. The bit stored in that row comes out. That's all.</p>
-      <p>So one LUT can be <b>any</b> gate: store the AND truth table and it's an AND gate. Store the XOR table and the
-      same LUT is an XOR gate. Our chip's LUTs have 4 inputs, so each can be any function of 4 signals.</p>
-      <div class="box"><b class="t">And the flip-flop?</b>It remembers one bit from one clock tick to the next. You'll meet it in Part 3,
-      when circuits start to remember.</div>
-    </div>
-    <div class="figure">
-      <svg viewBox="0 0 360 260" role="img" aria-label="A 2-input LUT: inputs a and b select one of four stored bits, which becomes the output y.">
-        <title>Inside a 2-input LUT</title>
-        <rect class="s-soft" x="90" y="30" width="170" height="200" rx="10"/>
-        <text class="s-txt" x="140" y="22">LUT</text>
-        <g class="s-txt"><text x="110" y="70">a=0 b=0</text><text x="110" y="115">a=0 b=1</text><text x="110" y="160">a=1 b=0</text><text x="110" y="205">a=1 b=1</text></g>
-        <g><rect x="210" y="52" width="28" height="28" rx="4" class="s-box"/><rect x="210" y="97" width="28" height="28" rx="4" class="s-box"/><rect x="210" y="142" width="28" height="28" rx="4" class="s-box"/><rect x="210" y="187" width="28" height="28" rx="4" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="2"/></g>
-        <g class="s-txt"><text x="219" y="72">0</text><text x="219" y="117">0</text><text x="219" y="162">0</text><text x="219" y="207">1</text></g>
-        <path class="s-line" d="M20 90 H90 M20 170 H90"/><text class="s-txt" x="24" y="84">a</text><text class="s-txt" x="24" y="164">b</text>
-        <path class="s-acc" d="M260 130 H340"/><text class="s-txt" x="300" y="122">y</text>
-        <text class="s-small" x="96" y="250">stored bits 0 0 0 1 = AND</text>
-      </svg>
-    </div>
-  </div>
-</section>
-
-<!-- 6 -->
-<section class="slide" data-title="Try a LUT">
-  <span class="tag">Lesson 1 · try it</span>
-  <h2>Program a LUT yourself</h2>
-  <p>Click the <b>stored bits</b> to change what the LUT does. Click <b>a</b> and <b>b</b> to change the inputs.
-  Can you make an OR gate? An XOR gate? A gate that ignores <b>a</b> and just copies <b>b</b>?</p>
-  <div class="lut" id="lut">
-    <div class="lut-in">
-      <button type="button" class="bit in" data-in="a" aria-pressed="false">a = <span>0</span></button>
-      <button type="button" class="bit in" data-in="b" aria-pressed="false">b = <span>0</span></button>
-    </div>
-    <table class="lut-table" aria-label="The LUT's truth table">
-      <tr><th>a</th><th>b</th><th>stored bit (click)</th></tr>
-      <tr data-row="0"><td>0</td><td>0</td><td><button type="button" class="bit store">0</button></td></tr>
-      <tr data-row="1"><td>0</td><td>1</td><td><button type="button" class="bit store">0</button></td></tr>
-      <tr data-row="2"><td>1</td><td>0</td><td><button type="button" class="bit store">0</button></td></tr>
-      <tr data-row="3"><td>1</td><td>1</td><td><button type="button" class="bit store">1</button></td></tr>
-    </table>
-    <div class="lut-out">
-      <div class="lamp" id="lamp" aria-live="polite">y = 0</div>
-      <div class="muted" id="lut-name">This LUT is an <b>AND</b> gate</div>
-      <div class="presets">
-        <button type="button" class="btn ghost" data-preset="0001">AND</button>
-        <button type="button" class="btn ghost" data-preset="0111">OR</button>
-        <button type="button" class="btn ghost" data-preset="0110">XOR</button>
-        <button type="button" class="btn ghost" data-preset="1110">NAND</button>
+    <p lang="en">Think of a huge breadboard full of tiny parts, where the wires are switches inside the chip. Loading a file flips all of them at once.
+      Click a part of the chip:</p>
+    <p lang="he">תחשבו על מטריצה ענקית מלאה ברכיבים זעירים, שבה החוטים הם מתגים בתוך השבב. טעינת קובץ מזיזה את כולם בבת אחת.
+      לחצו על חלק של השבב:</p>
+    <div class="widget">
+      <div class="house-wrap">
+        <svg viewBox="0 0 400 300" id="chip" role="img" aria-label="A map of the FPGA: logic elements, wiring, I/O pins, memory, multipliers and PLLs">
+          <rect x="10" y="10" width="380" height="280" rx="14" fill="#1b2330" stroke="#3a4658" stroke-width="3"/>
+          <g class="part" tabindex="0" data-part="io"><rect x="22" y="22" width="356" height="256" rx="10" fill="none" stroke="#8aa0b8" stroke-width="10" stroke-dasharray="4 8"/></g>
+          <g class="part" tabindex="0" data-part="le"><rect x="50" y="50" width="200" height="200" rx="6" fill="#20424a" stroke="#4cc9d9" stroke-width="2"/>
+            <g fill="#4cc9d9" opacity=".7"><rect x="62" y="62" width="34" height="34"/><rect x="108" y="62" width="34" height="34"/><rect x="154" y="62" width="34" height="34"/><rect x="200" y="62" width="34" height="34"/>
+            <rect x="62" y="108" width="34" height="34"/><rect x="108" y="108" width="34" height="34"/><rect x="154" y="108" width="34" height="34"/><rect x="200" y="108" width="34" height="34"/>
+            <rect x="62" y="154" width="34" height="34"/><rect x="108" y="154" width="34" height="34"/><rect x="154" y="154" width="34" height="34"/><rect x="200" y="154" width="34" height="34"/>
+            <rect x="62" y="200" width="34" height="34"/><rect x="108" y="200" width="34" height="34"/><rect x="154" y="200" width="34" height="34"/><rect x="200" y="200" width="34" height="34"/></g></g>
+          <g class="part" tabindex="0" data-part="mem"><rect x="268" y="50" width="40" height="200" rx="6" fill="#3a2d4f" stroke="#b48cff" stroke-width="2"/><text x="288" y="155" fill="#e5d8ff" font-size="12" text-anchor="middle" transform="rotate(-90 288 150)">memory</text></g>
+          <g class="part" tabindex="0" data-part="mul"><rect x="318" y="50" width="34" height="140" rx="6" fill="#4a3a1d" stroke="#f2a65a" stroke-width="2"/><text x="335" y="125" fill="#ffe2c2" font-size="12" text-anchor="middle" transform="rotate(-90 335 120)">× × ×</text></g>
+          <g class="part" tabindex="0" data-part="pll"><circle cx="335" cy="225" r="20" fill="#1d4a33" stroke="#5fd39a" stroke-width="2"/><text x="335" y="230" fill="#d4ffe6" font-size="12" text-anchor="middle">PLL</text></g>
+        </svg>
+        <div class="card info" id="chip-info"></div>
       </div>
     </div>
   </div>
-  <p class="muted" style="margin-top:14px">The highlighted row is the one the inputs pick right now. Quartus does exactly this for you: it
-  fills thousands of LUTs with the right bits for your circuit.</p>
 </section>
 
-<!-- 7 -->
-<section class="slide" data-title="Our chip">
-  <span class="tag">Lesson 1 · our chip</span>
-  <h2>Your chip: Intel MAX 10 (10M50)</h2>
-  <div class="grid4">
-    <div class="card stat"><b>49,760</b><span>logic elements</span></div>
-    <div class="card stat"><b>1.6 Mbit</b><span>block memory</span></div>
-    <div class="card stat"><b>144</b><span>hardware multipliers (18&times;18)</span></div>
-    <div class="card stat"><b>4</b><span>PLLs (clock makers)</span></div>
-  </div>
-  <h3 style="margin-top:22px">How much of it did we use?</h3>
-  <div class="usage"><span>Lesson 0: the READY test</span><div class="meter"><i style="width:2%"></i></div><b>987 (2%)</b></div>
-  <div class="usage"><span>This lesson's board hunt</span><div class="meter"><i style="width:11%"></i></div><b>5,499 (11%)</b></div>
-  <p style="margin-top:14px">The hunt you'll play in a minute draws text on the screen, reads 20 inputs, beeps, and talks to the
-  computer, and it fills only a tenth of the chip. A complete computer (your CPU at the end of Path A) fits easily.</p>
-  <p class="muted">Quartus prints these numbers after every build; the chat shows them to you.</p>
-</section>
-
-<!-- 8 -->
-<section class="slide" data-title="From code to chip">
-  <span class="tag">Lesson 1 · from code to chip</span>
-  <h2>From your Verilog to a working chip</h2>
-  <div class="figure" style="margin-top:6px">
-    <svg viewBox="0 0 1000 150" role="img" aria-label="Verilog goes through synthesis, the fitter and the assembler to a file that is loaded into the chip over USB.">
-      <title>The build flow</title>
-      <g class="s-soft"><rect x="10" y="40" width="150" height="64" rx="10"/><rect x="210" y="40" width="150" height="64" rx="10"/><rect x="410" y="40" width="150" height="64" rx="10"/><rect x="610" y="40" width="150" height="64" rx="10"/></g>
-      <rect class="s-pcb" x="820" y="30" width="160" height="84" rx="10"/>
-      <g class="s-txt"><text x="40" y="70">Verilog</text><text x="234" y="70">Synthesis</text><text x="452" y="70">Fitter</text><text x="636" y="70">Assembler</text></g>
-      <text x="868" y="78" fill="#fff" font-size="16" font-weight="600">chip</text>
-      <g class="s-small"><text x="40" y="92">you write it</text><text x="226" y="92">logic for LUTs</text><text x="420" y="92">places + wires</text><text x="630" y="92">the .sof file</text></g>
-      <path class="s-acc" d="M160 72 H210 M360 72 H410 M560 72 H610 M760 72 H820"/>
-      <text class="s-small" x="772" y="62">USB</text>
-    </svg>
-  </div>
-  <div class="cols top">
-    <div>
-      <h3>You've seen this already</h3>
-      <p>In lesson 0, the chat ran these steps when it built the READY test. From lesson 2 on, you change the Verilog going in.</p>
+<!-- ============================================================ 3 LUT -->
+<section class="ch" id="lut" data-en="The LUT" data-he="ה-LUT">
+  <div class="wrap">
+    <h2><span class="ch-num">3</span><span lang="en">The key idea: a LUT is a tiny memory</span><span lang="he">הרעיון המרכזי: LUT הוא זיכרון זעיר</span></h2>
+    <p lang="en">Every logic block has a <b>LUT</b>, a Look-Up Table: a tiny memory that holds a truth table. The inputs pick a row; the
+      bit stored in that row comes out. That's all. So the same LUT can be any gate: just store different bits.</p>
+    <p lang="he">בכל בלוק לוגי יש <b>LUT</b>, טבלת חיפוש: זיכרון זעיר שמחזיק טבלת אמת. הכניסות בוחרות שורה; הביט ששמור
+      בשורה הזאת יוצא החוצה. זה הכול. לכן אותו LUT יכול להיות כל שער: פשוט שומרים ביטים אחרים.</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">Program a LUT yourself: click the stored bits and the inputs</span><span lang="he">תכנתו LUT בעצמכם: לחצו על הביטים השמורים ועל הכניסות</span></div>
+      <div class="row" style="justify-content:center; margin-bottom:12px">
+        <button type="button" class="sw" data-lut-in="a" aria-pressed="false"><span class="lever"></span><span class="lab">a</span><span class="val">0</span></button>
+        <button type="button" class="sw" data-lut-in="b" aria-pressed="false"><span class="lever"></span><span class="lab">b</span><span class="val">0</span></button>
+      </div>
+      <div class="lut-grid" id="lut-grid"><span class="hd">a b</span><span class="hd"><span lang="en">stored bit</span><span lang="he">ביט שמור</span></span><span class="hd"></span></div>
+      <div class="lut-out" id="lut-out">y = 0</div>
+      <div class="lut-name" id="lut-name"></div>
+      <div class="challenges" id="challenges"></div>
     </div>
-    <div class="box warm" style="margin-top:6px"><b class="t">Gone at power-off</b>The FPGA keeps its wiring in memory that needs power (SRAM). Unplug the board and the
-    design is gone; load it again with one command. A design can also be stored in the chip's own flash memory so it starts
-    by itself: we'll do that later in the course.</div>
+    <p lang="en">Quartus does exactly this for you: it fills thousands of LUTs with the right bits for your circuit. Our chip's LUTs have
+      4 inputs, so each one can be any function of 4 signals.</p>
+    <p lang="he">Quartus עושה בדיוק את זה בשבילכם: הוא ממלא אלפי LUT-ים בביטים הנכונים למעגל שלכם. ל-LUT-ים בשבב שלנו יש
+      4 כניסות, כך שכל אחד מהם יכול להיות כל פונקציה של 4 אותות.</p>
   </div>
 </section>
 
-<!-- 9 -->
-<section class="slide" data-title="Board tour">
-  <span class="tag">Lesson 1 · board tour</span>
-  <h2>The DE10-Lite: what's on it</h2>
-  <p>Click a part to read what it does and when you'll use it.</p>
-  <div class="parts" data-group="board">
-    <button type="button" class="part on" data-info="10 slide switches, named SW0 to SW9. Each one gives your circuit a 0 (down) or a 1 (up). Your first inputs: you'll use them in almost every lesson.">Switches</button>
-    <button type="button" class="part" data-info="2 push buttons, KEY0 and KEY1. They read 0 while pressed and 1 when released (that surprises everyone once). Later they become your 'step' button and reset.">Push buttons</button>
-    <button type="button" class="part" data-info="10 red LEDs, LEDR0 to LEDR9: one output bit each. The simplest way to see what your circuit does.">LEDs</button>
-    <button type="button" class="part" data-info="6 seven-segment digits, HEX0 to HEX5. Each digit is 7 small LEDs (plus a dot). In Part 1 you'll build the circuit that shows numbers on them.">7-segment</button>
-    <button type="button" class="part" data-info="A 50 MHz clock: 50 million ticks per second. Every circuit that remembers or counts marches to it (Part 3).">50 MHz clock</button>
-    <button type="button" class="part" data-info="A VGA port: plug in a computer monitor and it shows the same picture as the shield's LCD. Path B builds its games on it.">VGA port</button>
-    <button type="button" class="part" data-info="An accelerometer (tilt sensor). It knows which way is down: good for games and bubble levels.">Accelerometer</button>
-    <button type="button" class="part" data-info="64 MB of SDRAM: a big external memory, for when the chip's own 1.6 Mbit isn't enough.">SDRAM</button>
-    <button type="button" class="part" data-info="The Arduino header: rows of sockets where the shield plugs in. Its pins carry the LCD data, the buzzer and more.">Arduino header</button>
-    <button type="button" class="part" data-info="The USB-Blaster: the USB port and the chip behind it. It powers the board, loads your designs, and lets the chat read the screen and messages from the board.">USB-Blaster</button>
-  </div>
-  <div class="info" id="info-board" aria-live="polite">10 slide switches, named SW0 to SW9. Each one gives your circuit a 0 (down) or a 1 (up). Your first inputs: you'll use them in almost every lesson.</div>
-</section>
-
-<!-- 10 -->
-<section class="slide" data-title="Shield tour">
-  <span class="tag">Lesson 1 · shield tour</span>
-  <h2>The shield: screen, game pad, wheel, buzzer</h2>
-  <p>Click a part to read what it does.</p>
-  <div class="parts" data-group="shield">
-    <button type="button" class="part on" data-info="A 4-inch colour LCD. Your designs draw a 640 x 480 picture, the same one that goes out of the VGA port. Every pixel's colour comes from your circuit, 25 million pixels per second.">LCD screen</button>
-    <button type="button" class="part" data-info="A joystick: up, down, left, right. Path B's games are steered with it.">Joystick</button>
-    <button type="button" class="part" data-info="Four buttons: A, B, Select and Start, like on a game console.">A, B, Select, Start</button>
-    <button type="button" class="part" data-info="The wheel: a big metal knob (a potentiometer). It gives a number from 0 to 4095 depending on how far it is turned. Great for paddles and speed controls.">Wheel</button>
-    <button type="button" class="part" data-info="A buzzer: your circuit makes sound by switching it on and off fast. Switch it 2,000 times a second and you hear a 2 kHz beep.">Buzzer</button>
-    <button type="button" class="part" data-info="Clever trick: the joystick and buttons don't each have a wire. Each pair shares one wire through different resistors, and the chip's ADC measures the voltage to tell which one you press. The course's library does this for you.">How it's read</button>
-  </div>
-  <div class="info" id="info-shield" aria-live="polite">A 4-inch colour LCD. Your designs draw a 640 x 480 picture, the same one that goes out of the VGA port. Every pixel's colour comes from your circuit, 25 million pixels per second.</div>
-</section>
-
-<!-- 11 -->
-<section class="slide" data-title="The board hunt">
-  <span class="tag">Lesson 1 · your task</span>
-  <h2>The board hunt</h2>
-  <div class="cols top">
-    <div>
-      <p>Time to meet the board for real. The chat loads a game onto it: the screen gives you <b>13 challenges</b>, one at a
-      time. Flip this switch, press that button, turn the wheel...</p>
-      <ol class="steps">
-        <li>Tell the chat you're ready. It loads the hunt.</li>
-        <li>Follow the screen. Hold each answer for a moment: a quick touch doesn't count.</li>
-        <li>The board beeps and moves on when it sees you got it. The red number digits show your step: <b class="mono">St 05</b>.</li>
-        <li>Stuck? Ask the chat for a hint.</li>
-      </ol>
-      <div class="box ok"><b class="t">You're done when</b>the screen says <b>ALL DONE!</b> and the digits say <b class="mono">donE</b>. The board tells the chat by itself.</div>
+<!-- ============================================================ 4 board tour -->
+<section class="ch" id="board-tour" data-en="Your board" data-he="הלוח שלכם">
+  <div class="wrap">
+    <h2><span class="ch-num">4</span><span lang="en">Your board: what's on it</span><span lang="he">הלוח שלכם: מה יש עליו</span></h2>
+    <p lang="en">Click a part. The switches and the red LEDs are the ones you use in a few minutes.</p>
+    <p lang="he">לחצו על חלק. במתגים ובנורות האדומות תשתמשו בעוד כמה דקות.</p>
+    <div class="widget">
+      <svg viewBox="0 0 760 420" id="de10" role="img" aria-label="The DE10-Lite board, with clickable parts">
+        <rect x="10" y="10" width="740" height="400" rx="18" fill="#17583a" stroke="#0e3a26" stroke-width="4"/>
+        <g class="part" tabindex="0" data-part="fpga"><rect x="300" y="120" width="150" height="150" rx="8" fill="#1a1d22" stroke="#444" stroke-width="2"/><text x="375" y="190" fill="#cfd6df" font-size="15" text-anchor="middle">MAX 10</text><text x="375" y="210" fill="#8b96a4" font-size="12" text-anchor="middle">FPGA</text></g>
+        <g class="part" tabindex="0" data-part="sdram"><rect x="480" y="140" width="90" height="50" rx="4" fill="#24282e" stroke="#555" stroke-width="2"/><text x="525" y="170" fill="#aab3bf" font-size="12" text-anchor="middle">SDRAM</text></g>
+        <g class="part" tabindex="0" data-part="usb"><rect x="30" y="40" width="80" height="60" rx="6" fill="#c9ced6" stroke="#7d8591" stroke-width="2"/><text x="70" y="76" fill="#2a2f36" font-size="12" text-anchor="middle">USB</text></g>
+        <g class="part" tabindex="0" data-part="vga"><rect x="620" y="40" width="110" height="55" rx="6" fill="#3a5fa8" stroke="#1f3970" stroke-width="2"/><text x="675" y="73" fill="#fff" font-size="12" text-anchor="middle">VGA</text></g>
+        <g class="part" tabindex="0" data-part="hex"><rect x="150" y="40" width="300" height="60" rx="6" fill="#141414" stroke="#444" stroke-width="2"/>
+          <g fill="#ff3b30" font-size="34" font-family="Consolas, monospace"><text x="168" y="83">8.</text><text x="216" y="83">8.</text><text x="264" y="83">8.</text><text x="312" y="83">8.</text><text x="360" y="83">8.</text><text x="408" y="83">8.</text></g></g>
+        <g class="part" tabindex="0" data-part="clock"><rect x="250" y="140" width="34" height="22" rx="4" fill="#c0c4ca" stroke="#777" stroke-width="2"/></g>
+        <g class="part" tabindex="0" data-part="accel"><rect x="480" y="215" width="30" height="30" rx="3" fill="#202326" stroke="#555" stroke-width="2"/></g>
+        <g class="part" tabindex="0" data-part="arduino"><rect x="40" y="130" width="40" height="190" rx="4" fill="#202326" stroke="#555" stroke-width="2"/><text x="60" y="232" fill="#aab3bf" font-size="11" text-anchor="middle" transform="rotate(-90 60 225)">Arduino header</text></g>
+        <g class="part" tabindex="0" data-part="ledr"><rect x="160" y="300" width="400" height="26" rx="4" fill="#123d28" stroke="#0e3a26" stroke-width="2"/>
+          <g fill="#a32b2b"><rect x="172" y="306" width="14" height="14"/><rect x="212" y="306" width="14" height="14"/><rect x="252" y="306" width="14" height="14"/><rect x="292" y="306" width="14" height="14"/><rect x="332" y="306" width="14" height="14"/><rect x="372" y="306" width="14" height="14"/><rect x="412" y="306" width="14" height="14"/><rect x="452" y="306" width="14" height="14"/><rect x="492" y="306" width="14" height="14"/><rect x="532" y="306" width="14" height="14"/></g></g>
+        <g class="part" tabindex="0" data-part="sw"><rect x="160" y="335" width="400" height="60" rx="4" fill="#123d28" stroke="#0e3a26" stroke-width="2"/>
+          <g fill="#2a3342"><rect x="168" y="342" width="22" height="46" rx="3"/><rect x="208" y="342" width="22" height="46" rx="3"/><rect x="248" y="342" width="22" height="46" rx="3"/><rect x="288" y="342" width="22" height="46" rx="3"/><rect x="328" y="342" width="22" height="46" rx="3"/><rect x="368" y="342" width="22" height="46" rx="3"/><rect x="408" y="342" width="22" height="46" rx="3"/><rect x="448" y="342" width="22" height="46" rx="3"/><rect x="488" y="342" width="22" height="46" rx="3"/><rect x="528" y="342" width="22" height="46" rx="3"/></g>
+          <g fill="#e6e9ee"><rect x="171" y="345" width="16" height="18" rx="2"/><rect x="211" y="345" width="16" height="18" rx="2"/><rect x="251" y="345" width="16" height="18" rx="2"/><rect x="291" y="345" width="16" height="18" rx="2"/><rect x="331" y="345" width="16" height="18" rx="2"/><rect x="371" y="345" width="16" height="18" rx="2"/><rect x="411" y="345" width="16" height="18" rx="2"/><rect x="451" y="345" width="16" height="18" rx="2"/><rect x="491" y="345" width="16" height="18" rx="2"/><rect x="531" y="345" width="16" height="18" rx="2"/></g></g>
+        <g class="part" tabindex="0" data-part="key"><rect x="600" y="320" width="130" height="70" rx="6" fill="#123d28" stroke="#0e3a26" stroke-width="2"/><circle cx="635" cy="355" r="17" fill="#2a2f36"/><circle cx="695" cy="355" r="17" fill="#2a2f36"/></g>
+        <text x="550" y="410" fill="#bfe3c8" font-size="12" text-anchor="end">SW9 ... SW0 (left to right)</text>
+      </svg>
+      <div class="card info" id="board-info" style="margin-top:12px"></div>
     </div>
-    <img class="shot" src="media/hunt_screen.png" alt="The hunt screen: BOARD HUNT, STEP 01 OF 13, a row of progress boxes, the challenge 'PUT ALL 10 SWITCHES DOWN (TOWARD YOU)', ten red boxes showing the switches, and a WHEEL bar.">
+    <p class="muted" lang="en">The shield on top adds a colour LCD, a joystick, A/B/Select/Start buttons, a wheel and a buzzer. You meet them in the bonus at the end.</p>
+    <p class="muted" lang="he">המגן (shield) שמחובר מעל מוסיף מסך LCD צבעוני, ג'ויסטיק, כפתורי A/B/Select/Start, גלגל וזמזם. תכירו אותם בבונוס בסוף.</p>
   </div>
 </section>
 
-<!-- 12 -->
-<section class="slide" data-title="Quiz">
-  <span class="tag">Lesson 1 · check yourself</span>
-  <h2>Three questions, in the chat</h2>
-  <p>The chat asks you these, one at a time. Answer in your own words: there's no trick, and a hint is always OK.</p>
-  <ol class="steps quiz">
-    <li>What is the difference between a <b>CPU</b> and an <b>FPGA</b>?</li>
-    <li>What is a <b>LUT</b>, and how can the same LUT be an AND gate or an XOR gate?</li>
-    <li>Why is your design gone when the board loses power, and what does that mean for you?</li>
-  </ol>
-  <p class="muted" style="margin-top:16px">Not sure? Go back to slides 2, 5 and 8.</p>
+<!-- ============================================================ 5 open in quartus -->
+<section class="ch" id="open" data-en="Meet Quartus" data-he="מכירים את Quartus">
+  <div class="wrap">
+    <h2><span class="ch-num">5</span><span lang="en">Meet your tool: Quartus</span><span lang="he">מכירים את הכלי: Quartus</span></h2>
+    <p lang="en"><b>Quartus Prime</b> is Intel's program that turns your Verilog into the file the FPGA loads. Every FPGA engineer has a
+      tool like it open all day. Your first project is ready and already works: <b>ten wires</b>, each switch to the LED above it.
+      You won't write anything yet. First you'll meet the tool and put the project on the board.</p>
+    <p lang="he"><b>Quartus Prime</b> היא התוכנה של אינטל שהופכת את ה-Verilog שלכם לקובץ שה-FPGA טוען. כל מהנדס FPGA עובד
+      עם כלי כזה כל היום. הפרויקט הראשון שלכם מוכן וכבר עובד: <b>עשרה חוטים</b>, כל מתג לנורה שמעליו.
+      עוד לא כותבים כלום. קודם מכירים את הכלי ומעלים את הפרויקט ללוח.</p>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">Back to the chat</span><span lang="he">חוזרים לצ'אט</span></div>
+      <div class="vscode-body">
+        <p><span lang="en">Switch to the chat in VS Code and say</span><span lang="he">עברו לצ'אט ב-VS Code ואמרו</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span> <span lang="en">(any words are fine).</span><span lang="he">(כל ניסוח מתאים).</span></p>
+        <p class="muted" lang="en">The chat copies the project into your own folder (<code>my_designs/lessons/01_what_is_fpga/first</code>) and
+          opens that folder. <b>Double-click <code>first.qpf</code></b>: that is the Quartus project file, and Quartus opens with everything set up.
+          It takes Quartus about half a minute to wake up.</p>
+        <p class="muted" lang="he">הצ'אט מעתיק את הפרויקט לתיקייה שלכם (<code>my_designs/lessons/01_what_is_fpga/first</code>) ופותח
+          את התיקייה. <b>לחצו לחיצה כפולה על <code>first.qpf</code></b>: זה קובץ הפרויקט של Quartus, והוא נפתח כשהכול כבר מוגדר.
+          לוקח ל-Quartus בערך חצי דקה להתעורר.</p>
+      </div>
+    </div>
+    <p lang="en">This is what you'll see. Walk through it: press <b>Next</b>, or <b>▶ Play</b>.</p>
+    <p lang="he">זה מה שתראו. עברו עליו: לחצו <b>הבא</b>, או <b>▶ נגן</b>.</p>
+    <figure class="tour" data-tour="open"></figure>
+  </div>
 </section>
 
-<!-- 13 -->
-<section class="slide" data-title="Done" id="last">
-  <span class="tag">Lesson 1 · finish</span>
-  <h2>The end of lesson 1</h2>
-  <div class="done-banner">
-    <div class="box ok" style="font-size:22px"><b class="t">Lesson 1 done!</b>You know what an FPGA is, and you've touched every input on your board.</div>
-    <h3 style="margin-top:22px">What you learned</h3>
-    <ul class="list">
-      <li>A CPU runs instructions one after another. An FPGA becomes the circuit.</li>
-      <li>A LUT is a tiny memory holding a truth table, so it can be any gate.</li>
-      <li>The design lives in memory that needs power, so you load it again after power-up.</li>
+<!-- ============================================================ 6 flow -->
+<section class="ch" id="flow" data-en="What Compile does" data-he="מה Compile עושה">
+  <div class="wrap">
+    <h2><span class="ch-num">6</span><span lang="en">What happens when you press Compile</span><span lang="he">מה קורה כשלוחצים Compile</span></h2>
+    <p lang="en">One button, four programs, one after another. Each is a line in the <b>Tasks</b> pane, and each gets a green ✓ when it is done:</p>
+    <p lang="he">כפתור אחד, ארבע תוכנות, אחת אחרי השנייה. כל אחת היא שורה בחלונית <b>Tasks</b>, וכל אחת מקבלת ✓ ירוק כשהיא מסיימת:</p>
+    <div class="flow" id="flow-steps">
+      <div><b>Verilog</b><span lang="en">your first_top.sv</span><span lang="he">ה-first_top.sv שלכם</span></div>
+      <div><b>Analysis &amp; Synthesis</b><span lang="en">reads your code, finds mistakes, turns it into gates for LUTs</span><span lang="he">קורא את הקוד, מוצא טעויות, הופך אותו לשערים ל-LUT-ים</span></div>
+      <div><b>Fitter</b><span lang="en">picks which LUTs and wires in the chip to use, and connects the pins</span><span lang="he">בוחר באילו LUT-ים וחוטים בשבב להשתמש, ומחבר את הרגליים</span></div>
+      <div><b>Assembler</b><span lang="en">writes first.sof: the setting of every switch in the chip</span><span lang="he">כותב את first.sof: המצב של כל מתג בשבב</span></div>
+      <div><b>Timing</b><span lang="en">checks the circuit is fast enough (no clock today: nothing to check)</span><span lang="he">בודק שהמעגל מהיר מספיק (אין היום שעון: אין מה לבדוק)</span></div>
+    </div>
+    <div style="text-align:center"><button type="button" class="btn ghost" id="play-flow"><span lang="en">▶ Show the build</span><span lang="he">▶ להראות את הבנייה</span></button></div>
+    <p lang="en">Then the <b>Programmer</b> sends <code>first.sof</code> down the USB cable, and the chip becomes your circuit.</p>
+    <p lang="he">אחר כך ה-<b>Programmer</b> שולח את <code>first.sof</code> בכבל ה-USB, והשבב הופך למעגל שלכם.</p>
+    <div class="note" lang="en"><b>Where are the pins?</b> The project file <code>first.qsf</code> already says that <code>SW[0]</code> is the chip's
+      pin C10, <code>LEDR[0]</code> is pin A8, and so on: copper on the board that Terasic soldered. That's why your code uses the board's own names.</div>
+    <div class="note" lang="he"><b>איפה הרגליים?</b> קובץ הפרויקט <code>first.qsf</code> כבר אומר ש-<code>SW[0]</code> היא הרגל C10 של השבב,
+      <code>LEDR[0]</code> היא הרגל A8, וכן הלאה: נחושת על הלוח ש-Terasic הלחימה. לכן הקוד שלכם משתמש בשמות של הלוח עצמו.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 7 burn -->
+<section class="ch" id="burn" data-en="Compile and program" data-he="קימפול וצריבה">
+  <div class="wrap">
+    <h2><span class="ch-num">7</span><span lang="en">Compile it, and put it on the board</span><span lang="he">מקמפלים, וצורבים ללוח</span></h2>
+    <p lang="en">Your turn in Quartus. First <b>Compile</b> (about a minute), then the <b>Programmer</b>. Follow the steps:</p>
+    <p lang="he">תורכם ב-Quartus. קודם <b>Compile</b> (בערך דקה), ואחר כך ה-<b>Programmer</b>. עקבו אחרי הצעדים:</p>
+    <figure class="tour" data-tour="compile"></figure>
+    <figure class="tour" data-tour="program"></figure>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">What the board should do now</span><span lang="he">מה הלוח אמור לעשות עכשיו</span></div>
+      <div class="board"><div class="board-col"><div class="led-row" id="v1-leds"></div><div class="sw-row" id="v1-sws"></div></div></div>
+      <p class="muted" style="text-align:center" lang="en">Ten wires: every LED follows the switch under it. Try it here, then on the real board.</p>
+      <p class="muted" style="text-align:center" lang="he">עשרה חוטים: כל נורה הולכת אחרי המתג שמתחתיה. נסו כאן, ואז על הלוח האמיתי.</p>
+    </div>
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">Back to the chat</span><span lang="he">חוזרים לצ'אט</span></div>
+      <div class="vscode-body">
+        <p><span lang="en">Programmed? Back to the chat, say</span><span lang="he">צרבתם? חזרו לצ'אט ואמרו</span> <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span> <span lang="en">and tell it what the LEDs do. Something red in Quartus's Messages? Just tell the chat: it reads Quartus's report and explains it.</span><span lang="he">וספרו מה הנורות עושות. משהו אדום בחלון ה-Messages של Quartus? פשוט ספרו לצ'אט: הוא קורא את הדוח של Quartus ומסביר.</span></p>
+      </div>
+    </div>
+    <div class="note" lang="en"><b>Gone at power-off.</b> The FPGA keeps its wiring in memory that needs power. Unplug the board and your
+      circuit is gone; the Programmer loads it again in seconds. (A design can also live in the chip's own flash and start by itself: later in the course.)</div>
+    <div class="note" lang="he"><b>נעלם כשמנתקים חשמל.</b> ה-FPGA שומר את החיווט שלו בזיכרון שצריך חשמל. מנתקים את הלוח, והמעגל
+      שלכם נעלם; ה-Programmer טוען אותו שוב תוך שניות. (תכנון יכול גם לגור בזיכרון ההבזק של השבב ולעלות לבד: בהמשך הקורס.)</div>
+  </div>
+</section>
+
+<!-- ============================================================ 8 rtl -->
+<section class="ch" id="rtl" data-en="See your circuit" data-he="רואים את המעגל">
+  <div class="wrap">
+    <h2><span class="ch-num">8</span><span lang="en">See the circuit Quartus built</span><span lang="he">רואים את המעגל ש-Quartus בנה</span></h2>
+    <p lang="en">Quartus can draw what it made of your code. In Quartus: <b>Tools → Netlist Viewers → RTL Viewer</b>.
+      For the project you just loaded, it draws this:</p>
+    <p lang="he">Quartus יודע לצייר את מה שהוא בנה מהקוד שלכם. ב-Quartus: <b dir='ltr'>Tools → Netlist Viewers → RTL Viewer</b>.
+      בפרויקט שהרגע צרבתם, הוא מצייר את זה:</p>
+    <div class="rtl-pair">
+      <figure>
+        <img class="shot" src="media/rtl_starter.png" alt="RTL Viewer: SW[9..0] connected straight to LEDR[9..0], no gates">
+        <figcaption><b lang="en">The starter: 10 assign lines</b><b lang="he">הסטארטר: 10 שורות assign</b>
+          <span lang="en">One thick line: a <b>bus</b> of ten wires, SW straight to LEDR. Not a single gate: the chip uses no logic at all.</span>
+          <span lang="he">קו עבה אחד: <b>אפיק</b> של עשרה חוטים, מ-SW ישר ל-LEDR. אף שער: השבב לא משתמש בשום לוגיקה.</span></figcaption>
+      </figure>
+      <figure>
+        <img class="shot" src="media/rtl_and.png" alt="RTL Viewer: an AND gate takes SW 8 and 9 and drives LEDR 9; the other wires go straight through">
+        <figcaption><b lang="en">One line changed</b><b lang="he">שורה אחת השתנתה</b>
+          <span lang="en"><code>assign LEDR[9] = SW[9] &amp; SW[8];</code> and a real AND gate appears, fed by switches 8 and 9. The other 9 wires still go straight through.</span>
+          <span lang="he"><code>assign LEDR[9] = SW[9] &amp; SW[8];</code> ומופיע שער AND אמיתי, שמקבל את מתגים 8 ו-9. תשעת החוטים האחרים עדיין עוברים ישר.</span></figcaption>
+      </figure>
+    </div>
+    <p class="say" lang="en">Code is not a program here. It is a drawing of a circuit, written in words.</p>
+    <p class="say" lang="he">קוד הוא לא תוכנית כאן. הוא ציור של מעגל, כתוב במילים.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 9 gates -->
+<section class="ch" id="gates" data-en="Your task: gates" data-he="המשימה: שערים">
+  <div class="wrap">
+    <h2><span class="ch-num">9</span><span lang="en">Your task: four gates and a mux</span><span lang="he">המשימה שלכם: ארבעה שערים ובורר</span></h2>
+    <p lang="en">A wire copies. A <b>gate</b> decides. In Verilog each gate is one symbol. Flip x and y and watch all of them at once:</p>
+    <p lang="he">חוט מעתיק. <b>שער</b> מחליט. ב-Verilog כל שער הוא סימן אחד. הזיזו את x ו-y ותסתכלו על כולם בבת אחת:</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">The gate lab</span><span lang="he">מעבדת השערים</span></div>
+      <div class="glab">
+        <div class="glab-in">
+          <button type="button" class="sw big" data-g="x" aria-pressed="false"><span class="lever"></span><span class="lab">x = <span class="val">0</span></span></button>
+          <button type="button" class="sw big" data-g="y" aria-pressed="false"><span class="lever"></span><span class="lab">y = <span class="val">0</span></span></button>
+        </div>
+        <table class="glab-t">
+          <tr><td><code>x &amp; y</code></td><td>AND</td><td lang="en">1 only when both are 1</td><td lang="he">1 רק כששניהם 1</td><td class="gv" data-op="and"></td></tr>
+          <tr><td><code>x | y</code></td><td>OR</td><td lang="en">1 when at least one is 1</td><td lang="he">1 כשלפחות אחד 1</td><td class="gv" data-op="or"></td></tr>
+          <tr><td><code>x ^ y</code></td><td>XOR</td><td lang="en">1 when they are different</td><td lang="he">1 כשהם שונים</td><td class="gv" data-op="xor"></td></tr>
+          <tr><td><code>~x</code></td><td>NOT</td><td lang="en">the opposite of x</td><td lang="he">ההפך של x</td><td class="gv" data-op="not"></td></tr>
+        </table>
+      </div>
+    </div>
+    <p lang="en">And one more part, the <b>mux</b> (multiplexer): a switch for signals. One input <b>chooses</b> which of two others goes through.
+      In Verilog: <code>s ? b : a</code> reads "if s is 1, then b, else a".</p>
+    <p lang="he">ועוד רכיב אחד, ה-<b>mux</b> (בורר, multiplexer): מתג לאותות. כניסה אחת <b>בוחרת</b> מי משתי האחרות עוברת.
+      ב-Verilog: <code>s ? b : a</code> נקרא "אם s הוא 1, אז b, אחרת a".</p>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">The mux: s chooses</span><span lang="he">הבורר: s בוחר</span></div>
+      <div class="mux-wrap">
+        <div class="glab-in">
+          <button type="button" class="sw big" data-m="a" aria-pressed="false"><span class="lever"></span><span class="lab">a = <span class="val">0</span></span></button>
+          <button type="button" class="sw big" data-m="b" aria-pressed="false"><span class="lever"></span><span class="lab">b = <span class="val">0</span></span></button>
+          <button type="button" class="sw big" data-m="s" aria-pressed="false"><span class="lever"></span><span class="lab">s = <span class="val">0</span></span></button>
+        </div>
+        <svg viewBox="0 0 360 170" class="mux" id="mux-svg" role="img" aria-label="A 2 to 1 mux">
+          <line class="mx-w" id="mx-a" x1="20" y1="55" x2="140" y2="55"/><line class="mx-w" id="mx-b" x1="20" y1="115" x2="140" y2="115"/>
+          <line class="mx-w" id="mx-s" x1="175" y1="160" x2="175" y2="137"/>
+          <polygon points="140,25 210,50 210,120 140,145" class="mx-box"/>
+          <line class="mx-w" id="mx-y" x1="210" y1="85" x2="300" y2="85"/>
+          <text x="12" y="48" class="s-txt">a</text><text x="12" y="108" class="s-txt">b</text><text x="182" y="166" class="s-small">s</text>
+          <text x="150" y="61" class="s-small">0</text><text x="150" y="121" class="s-small">1</text>
+          <circle id="mx-led" cx="320" cy="85" r="14" class="mx-led"/><text x="300" y="70" class="s-small">y</text>
+        </svg>
+      </div>
+    </div>
+    <div class="vscode qq">
+      <div class="vscode-head">🛠️ <span lang="en">Now in Quartus: your task</span><span lang="he">עכשיו ב-Quartus: המשימה שלכם</span></div>
+      <div class="vscode-body">
+        <p lang="en">Keep LEDR[0] .. LEDR[4] as wires. Change the lines of the other five so that:</p>
+        <p lang="he">השאירו את LEDR[0] .. LEDR[4] חוטים. שנו את השורות של החמש האחרות כך ש:</p>
+        <table class="steps-table task-t">
+          <tr><td><b>LEDR[9]</b></td><td>SW[9] AND SW[8]</td></tr>
+          <tr><td><b>LEDR[8]</b></td><td>SW[9] OR SW[8]</td></tr>
+          <tr><td><b>LEDR[7]</b></td><td>SW[9] XOR SW[8]</td></tr>
+          <tr><td><b>LEDR[6]</b></td><td>NOT SW[9]</td></tr>
+          <tr><td><b>LEDR[5]</b></td><td><span lang="en">a mux: SW[7] chooses. Up: SW[6]. Down: SW[5].</span><span lang="he">בורר: SW[7] בוחר. למעלה: SW[6]. למטה: SW[5].</span></td></tr>
+        </table>
+        <figure class="tour" data-tour="edit"></figure>
+        <p><span lang="en">Done, and it works on the board? Back to the chat:</span><span lang="he">סיימתם, וזה עובד על הלוח? חזרו לצ'אט:</span>
+          <span class="tell"><span lang="en">what now?</span><span lang="he">מה עכשיו?</span></span>
+          <span lang="en">The chat tests your saved file in all 1024 switch positions and tells you which LED, if any, is wrong.</span>
+          <span lang="he">הצ'אט בודק את הקובץ השמור שלכם בכל 1024 מצבי המתגים, ואומר איזו נורה שגויה, אם יש כזו.</span></p>
+      </div>
+    </div>
+    <div class="widget">
+      <div class="widget-title"><span lang="en">This is what you are aiming for</span><span lang="he">לזה אתם מכוונים</span></div>
+      <div class="board"><div class="board-col"><div class="led-row" id="v2-leds"></div><div class="sw-row" id="v2-sws"></div></div></div>
+      <p class="muted" style="text-align:center" lang="en">The finished circuit: five wires, four gates and a mux, all working at the same time. Notice LEDR6 is on when everything is down: that's NOT.</p>
+      <p class="muted" style="text-align:center" lang="he">המעגל המוגמר: חמישה חוטים, ארבעה שערים ובורר, כולם עובדים באותו זמן. שימו לב ש-LEDR6 דולקת כשהכול למטה: זה NOT.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 10 bonus -->
+<section class="ch" id="bonus" data-en="Bonus: the hunt" data-he="בונוס: המשחק">
+  <div class="wrap">
+    <h2><span class="ch-num">10</span><span lang="en">Bonus: meet the rest of the board</span><span lang="he">בונוס: הכירו את שאר הלוח</span></h2>
+    <p lang="en">A ready game, the board hunt, gives you 13 challenges on the screen: switches, the push buttons, the joystick, A/B/Start, the wheel.
+      The board checks you by itself.</p>
+    <p lang="he">משחק מוכן, ציד הלוח, נותן לכם 13 אתגרים על המסך: מתגים, כפתורי הלחיצה, הג'ויסטיק, A/B/Start, הגלגל.
+      הלוח בודק אתכם בעצמו.</p>
+    <img class="shot" src="media/hunt_screen.png" alt="The hunt screen: BOARD HUNT, STEP 01 OF 13, and a challenge">
+    <div class="vscode qq">
+      <div class="vscode-head">💬 <span lang="en">Back to the chat (optional)</span><span lang="he">חוזרים לצ'אט (רשות)</span></div>
+      <div class="vscode-body"><p><span lang="en">Want it? Ask the chat for the board hunt, in any words.</span><span lang="he">רוצים? בקשו מהצ'אט את ציד הלוח, בכל ניסוח.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 11 quiz -->
+<section class="ch" id="quiz" data-en="Three questions" data-he="שלוש שאלות">
+  <div class="wrap">
+    <h2><span class="ch-num">11</span><span lang="en">Three questions, in the chat</span><span lang="he">שלוש שאלות, בצ'אט</span></h2>
+    <p lang="en">Back to the chat: <span class="tell"><span lang="en">what now?</span></span>. It asks you three questions; answer in your own words. A hint is always OK.</p>
+    <p lang="he">חוזרים לצ'אט: <span class="tell">מה עכשיו?</span>. הוא שואל שלוש שאלות; ענו במילים שלכם. רמז זה תמיד בסדר.</p>
+    <ol class="quiz" lang="en">
+      <li>What is the difference between a CPU and an FPGA?</li>
+      <li>What is a LUT, and how can the same LUT be an AND gate or an OR gate?</li>
+      <li>Your circuit had five wires, four gates and a mux. Which of them worked first, and why is that a trick question?</li>
+    </ol>
+    <ol class="quiz" lang="he">
+      <li>מה ההבדל בין מעבד ל-FPGA?</li>
+      <li>מה זה LUT, ואיך אותו LUT יכול להיות שער AND או שער OR?</li>
+      <li>במעגל שלכם היו חמישה חוטים, ארבעה שערים ובורר. מי מהם עבד ראשון, ולמה זאת שאלה מכשילה?</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ done -->
+<section class="ch" id="done" data-en="Done" data-he="סיום">
+  <div class="wrap">
+    <h2><span lang="en">🎉 The end of lesson 1</span><span lang="he">🎉 סוף שיעור 1</span></h2>
+    <p lang="en">You know what an FPGA is, and your own circuit ran on it.</p>
+    <p lang="he">אתם יודעים מה זה FPGA, והמעגל שלכם רץ עליו.</p>
+    <h3><span lang="en">What you learned</span><span lang="he">מה למדתם</span></h3>
+    <ul class="learned" lang="en">
+      <li>A CPU runs instructions one after another. An FPGA <b>becomes</b> the circuit, all parts working at once.</li>
+      <li>A <b>LUT</b> is a tiny memory holding a truth table, so it can be any gate.</li>
+      <li><code>assign</code> is a wire that is always connected; <code>&amp;</code> AND, <code>|</code> OR, <code>^</code> XOR, <code>~</code> NOT, <code>s ? b : a</code> a mux.</li>
+      <li>Quartus: open a project (<code>.qpf</code>), Compile, read the Messages, the Programmer, and the RTL Viewer that draws your circuit.</li>
+      <li>The design lives in memory that needs power: load it again after power-up.</li>
     </ul>
-    <h3 style="margin-top:18px">Next: lesson 2, your first simulation</h3>
-    <p>Ask the chat <b>what now?</b> and it takes you there.</p>
-    <button class="btn ghost" type="button" id="reset" style="margin-top:16px">Reset this lesson's progress</button>
+    <ul class="learned" lang="he">
+      <li>מעבד מריץ פקודות אחת אחרי השנייה. FPGA <b>הופך</b> להיות המעגל, וכל החלקים עובדים בבת אחת.</li>
+      <li><b>LUT</b> הוא זיכרון זעיר שמחזיק טבלת אמת, ולכן הוא יכול להיות כל שער.</li>
+      <li><code>assign</code> הוא חוט שמחובר תמיד; <code>&amp;</code> AND, <code>|</code> OR, <code>^</code> XOR, <code>~</code> NOT, <code>s ? b : a</code> בורר.</li>
+      <li>Quartus: פותחים פרויקט (<code>.qpf</code>), Compile, קוראים את ה-Messages, ה-Programmer, וה-RTL Viewer שמצייר את המעגל שלכם.</li>
+      <li>התכנון גר בזיכרון שצריך חשמל: טוענים אותו שוב אחרי הדלקה.</li>
+    </ul>
+    <p class="say" lang="en">Next: lesson 2, your first simulation. Ask the chat <b>what now?</b></p>
+    <p class="say" lang="he">הבא בתור: שיעור 2, הסימולציה הראשונה שלכם. שאלו את הצ'אט <b>מה עכשיו?</b></p>
   </div>
 </section>
-
 </main>
 
-<nav class="nav">
-  <button class="btn ghost" type="button" id="prev" aria-label="Previous slide">&larr; Back</button>
-  <div class="dots" id="dots" aria-label="Slides"></div>
-  <button class="btn" type="button" id="next" aria-label="Next slide">Next &rarr;</button>
-</nav>
+<footer>
+  <div class="wrap">
+    <span lang="en">DE10-Lite FPGA BKM · the course · lesson 1.</span><span lang="he">DE10-Lite FPGA BKM · הקורס · שיעור 1.</span>
+    <button type="button" class="reset" id="reset"><span lang="en">Reset this page's progress</span><span lang="he">איפוס ההתקדמות בדף</span></button>
+  </div>
+</footer>
 
 <script>
-  (function () {
-    var LESSON = "1";
-    var KEY = "de10-course";
-    var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
-    var dots = document.getElementById("dots");
-    var cur = 0;
+(function () {
+  "use strict";
+  var KEY = "de10-course-lesson1";
+  var state = { lang: null, seen: {}, won: {} };
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "{}"); state.lang = s.lang || null; state.seen = s.seen || {}; state.won = s.won || {}; } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function he() { return document.documentElement.getAttribute("data-lang") === "he"; }
+  function T(en, hb) { return he() ? hb : en; }
 
-    // Progress lives in this browser only. Private windows and some school browsers block storage: the deck still works.
-    function load() {
-      try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
-    }
-    function save(all) {
-      try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) {}
-    }
-    function mine() {
-      var all = load();
-      all[LESSON] = all[LESSON] || { slide: 0, seen: [], ticks: {}, done: null };
-      return all;
-    }
-    function update(fn) {
-      var all = mine();
-      fn(all[LESSON]);
-      save(all);
-      return all[LESSON];
-    }
+  /* ---------- language ---------- */
+  function setLang(lang) {
+    var root = document.documentElement;
+    root.setAttribute("data-lang", lang); root.setAttribute("lang", lang); root.setAttribute("dir", lang === "he" ? "rtl" : "ltr");
+    $$("[data-set-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-set-lang") === lang)); });
+    state.lang = lang; save();
+    buildRail(); drawLut(); showPart("chip", chipSel); showPart("board", boardSel); if (typeof renderTours === "function") renderTours();
+  }
+  $$("[data-set-lang]").forEach(function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-set-lang")); }); });
 
-    slides.forEach(function (s, i) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.title = (i + 1) + ". " + s.getAttribute("data-title");
-      b.setAttribute("aria-label", b.title);
-      b.addEventListener("click", function () { go(i); });
-      dots.appendChild(b);
+  /* ---------- chapter rail and progress ---------- */
+  var chapters = $$("main > section[id]");
+  function buildRail() {
+    var rail = $("#rail"); rail.innerHTML = "";
+    chapters.forEach(function (c) {
+      var li = document.createElement("li"), a = document.createElement("a");
+      a.href = "#" + c.id; a.textContent = c.getAttribute(he() ? "data-he" : "data-en");
+      li.appendChild(a); rail.appendChild(li);
     });
+    markHere();
+  }
+  function markHere() {
+    var y = window.scrollY + 120, here = chapters[0];
+    chapters.forEach(function (c) { if (c.offsetTop <= y) here = c; });
+    if (!state.seen[here.id]) { state.seen[here.id] = 1; save(); }
+    $$("#rail a").forEach(function (a) {
+      var id = a.getAttribute("href").slice(1);
+      a.classList.toggle("here", id === here.id); a.classList.toggle("seen", !!state.seen[id]);
+    });
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    $("#bar").style.width = (max > 0 ? Math.min(100, 100 * window.scrollY / max) : 0) + "%";
+  }
+  window.addEventListener("scroll", function () { window.requestAnimationFrame(markHere); }, { passive: true });
 
-    function go(i) {
-      cur = Math.max(0, Math.min(slides.length - 1, i));
-      slides.forEach(function (s, k) { s.classList.toggle("on", k === cur); });
-      var st = update(function (p) {
-        p.slide = cur;
-        if (p.seen.indexOf(cur) < 0) p.seen.push(cur);
+  /* ---------- CPU vs FPGA ---------- */
+  var ideaTimer = null;
+  $("#play-idea").addEventListener("click", function () {
+    var items = $$("#recipe li"), k = 0, svg = $("#fpga-anim");
+    clearInterval(ideaTimer); svg.classList.add("fp-on");
+    ideaTimer = setInterval(function () {
+      items.forEach(function (li, i) { li.classList.toggle("now", i === k % items.length); }); k++;
+      if (k > items.length * 3) { clearInterval(ideaTimer); items.forEach(function (li) { li.classList.remove("now"); }); svg.classList.remove("fp-on"); }
+    }, 550);
+  });
+
+  /* ---------- clickable parts (chip and board) ---------- */
+  var INFO = {
+    io: ["I/O pins", "פיני קלט/פלט", "Around the edge: the chip's connections to the switches, LEDs, screen and everything else on the board.", "מסביב לשוליים: החיבורים של השבב למתגים, לנורות, למסך ולכל השאר על הלוח."],
+    le: ["Logic elements", "אלמנטים לוגיים", "About 50,000 small blocks, each with a LUT. This is where your circuits live. Between them: wiring that the file you load switches on and off.", "כ-50,000 בלוקים קטנים, בכל אחד LUT. כאן גרים המעגלים שלכם. ביניהם: חיווט שהקובץ שאתם טוענים מדליק ומכבה."],
+    mem: ["Block memory", "זיכרון בלוקים", "Ready-made memory (1.6 Mbit): for pictures, text, and later your CPU's RAM.", "זיכרון מוכן (1.6 מגה-ביט): לתמונות, לטקסט, ובהמשך לזיכרון של המעבד שתבנו."],
+    mul: ["Multipliers", "מכפלים", "144 fast ready-made multipliers, for math and sound.", "144 מכפלים מהירים ומוכנים, לחשבון ולצליל."],
+    pll: ["PLL", "PLL", "Makes new clock speeds from the board's 50 MHz clock.", "מייצר מהירויות שעון חדשות מהשעון של הלוח, 50 מגה-הרץ."],
+    fpga: ["The FPGA: Intel MAX 10", "ה-FPGA: Intel MAX 10", "The 10M50: about 50,000 logic elements. Everything you build in this course lives here.", "ה-10M50: כ-50,000 אלמנטים לוגיים. כל מה שתבנו בקורס גר כאן."],
+    sw: ["10 slide switches: SW9 .. SW0", "10 מתגי החלקה: SW9 .. SW0", "Each gives your circuit a 1 (up) or a 0 (down). SW0 is on the right. Your first inputs, today.", "כל אחד נותן למעגל 1 (למעלה) או 0 (למטה). SW0 הוא הימני. הכניסות הראשונות שלכם, היום."],
+    ledr: ["10 red LEDs: LEDR9 .. LEDR0", "10 נורות אדומות: LEDR9 .. LEDR0", "Right above the switches. Your circuit turns them on with a 1. Your first outputs, today.", "ממש מעל המתגים. המעגל שלכם מדליק אותן עם 1. היציאות הראשונות שלכם, היום."],
+    key: ["2 push buttons: KEY1, KEY0", "2 כפתורי לחיצה: KEY1, KEY0", "Pressed gives a 0, released a 1. Later: reset and step buttons.", "לחוץ נותן 0, משוחרר נותן 1. בהמשך: כפתורי איפוס וצעד."],
+    hex: ["Six 7-segment digits: HEX5 .. HEX0", "שש ספרות 7-מקטעים: HEX5 .. HEX0", "Numbers and some letters, each segment one bit. Soon: your counters.", "מספרים וקצת אותיות, כל מקטע ביט אחד. בקרוב: המונים שלכם."],
+    usb: ["USB-Blaster", "USB-Blaster", "The cable to the PC: loads your design, and lets the chat read the board back.", "הכבל למחשב: טוען את התכנון שלכם, ומאפשר לצ'אט לקרוא את הלוח בחזרה."],
+    vga: ["VGA port", "יציאת VGA", "A monitor connector; the same picture as the shield's LCD.", "מחבר למסך; אותה תמונה כמו ב-LCD של המגן."],
+    sdram: ["SDRAM, 64 MB", "SDRAM, 64 מגה-בייט", "Lots of memory, for big projects later.", "הרבה זיכרון, לפרויקטים גדולים בהמשך."],
+    clock: ["50 MHz clock", "שעון 50 מגה-הרץ", "Ticks 50 million times a second; circuits that remember move on its ticks (Part 3).", "מתקתק 50 מיליון פעמים בשנייה; מעגלים שזוכרים מתקדמים לפי התקתוקים שלו (חלק 3)."],
+    accel: ["Accelerometer", "מד תאוצה", "Feels tilt and gravity.", "מרגיש הטיה וכבידה."],
+    arduino: ["Arduino header", "מחבר Arduino", "Where the shield plugs in: the LCD, the game pad, the wheel and the buzzer.", "כאן מתחבר המגן: ה-LCD, הג'ויסטיק, הגלגל והזמזם."]
+  };
+  var chipSel = "le", boardSel = "sw";
+  function showPart(which, key) {
+    var svg = $(which === "chip" ? "#chip" : "#de10"), box = $(which === "chip" ? "#chip-info" : "#board-info"), info = INFO[key];
+    if (which === "chip") chipSel = key; else boardSel = key;
+    $$(".part", svg).forEach(function (p) { p.classList.toggle("sel", p.getAttribute("data-part") === key); });
+    box.innerHTML = "<h3>" + (he() ? info[1] : info[0]) + "</h3><p class='muted'>" + (he() ? info[3] : info[2]) + "</p>";
+  }
+  [["chip", "#chip"], ["board", "#de10"]].forEach(function (pair) {
+    $$(".part", $(pair[1])).forEach(function (p) {
+      function go() { showPart(pair[0], p.getAttribute("data-part")); }
+      p.addEventListener("click", go);
+      p.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+    });
+  });
+
+  /* ---------- the LUT ---------- */
+  var lut = [0, 0, 0, 1], lin = { a: 0, b: 0 };
+  var NAMES = { "0001": "AND", "0111": "OR", "0110": "XOR", "1110": "NAND", "0101": "y = b", "0011": "y = a", "1000": "NOR", "0000": "y = 0", "1111": "y = 1" };
+  var CH = [["0111", "OR", "OR"], ["0110", "XOR", "XOR"], ["0101", "copy b", "העתקת b"]];
+  function drawLut() {
+    var grid = $("#lut-grid"); $$(".r, .bit, .sp", grid).forEach(function (el) { el.remove(); });
+    for (var i = 0; i < 4; i++) (function (i) {
+      var r = document.createElement("span"); r.className = "r" + ((lin.a * 2 + lin.b) === i ? " cur" : ""); r.textContent = (i >> 1) + " " + (i & 1);
+      var b = document.createElement("button"); b.type = "button"; b.className = "bit" + (lut[i] ? " one" : ""); b.textContent = lut[i];
+      b.setAttribute("aria-label", "stored bit for a=" + (i >> 1) + " b=" + (i & 1));
+      b.addEventListener("click", function () { lut[i] ^= 1; drawLut(); });
+      var sp = document.createElement("span"); sp.className = "sp"; sp.textContent = (lin.a * 2 + lin.b) === i ? "←" : "";
+      grid.appendChild(r); grid.appendChild(b); grid.appendChild(sp);
+    })(i);
+    var key = lut.join(""), y = lut[lin.a * 2 + lin.b];
+    $("#lut-out").textContent = "y = " + y;
+    $("#lut-name").textContent = NAMES[key] ? T("This LUT is now: ", "ה-LUT הזה עכשיו: ") + NAMES[key] : T("A gate with no common name, still a fine circuit", "שער בלי שם מוכר, ועדיין מעגל לגיטימי");
+    CH.forEach(function (c) { if (key === c[0]) { state.won[c[0]] = 1; save(); } });
+    $("#challenges").innerHTML = "<span class='challenge'>" + T("Challenges:", "אתגרים:") + "</span>" + CH.map(function (c) {
+      return "<span class='challenge" + (state.won[c[0]] ? " won" : "") + "'>" + (state.won[c[0]] ? "✓ " : "") + T("make ", "בנו ") + (he() ? c[2] : c[1]) + "</span>";
+    }).join("");
+  }
+  $$("[data-lut-in]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var k = b.getAttribute("data-lut-in"); lin[k] ^= 1; b.setAttribute("aria-pressed", String(!!lin[k])); $(".val", b).textContent = lin[k]; drawLut();
+    });
+  });
+
+  /* ---------- the virtual boards ---------- */
+  function virtualBoard(ledsId, swsId, logic) {
+    var sw = [0,0,0,0,0,0,0,0,0,0], leds = $(ledsId), sws = $(swsId), ledEls = [];
+    for (var n = 9; n >= 0; n--) (function (n) {
+      var l = document.createElement("div"); l.className = "led"; l.innerHTML = "<i></i>" + n; leds.appendChild(l); ledEls[n] = l;
+      var b = document.createElement("button"); b.type = "button"; b.className = "sw"; b.setAttribute("aria-pressed", "false");
+      b.innerHTML = "<span class='lever'></span><span class='lab'>SW" + n + "</span>";
+      b.addEventListener("click", function () { sw[n] ^= 1; b.setAttribute("aria-pressed", String(!!sw[n])); paint(); });
+      sws.appendChild(b);
+    })(n);
+    function paint() { var out = logic(sw); for (var n = 0; n < 10; n++) ledEls[n].classList.toggle("on", !!out[n]); }
+    paint();
+  }
+  virtualBoard("#v1-leds", "#v1-sws", function (s) { return s.slice(); });
+  virtualBoard("#v2-leds", "#v2-sws", function (s) { return [s[0], s[1], s[2], s[3], s[4], s[7] ? s[6] : s[5], 1 - s[9], s[9] ^ s[8], s[9] | s[8], s[9] & s[8]]; });
+
+  /* ---------- the build flow ---------- */
+  $("#play-flow").addEventListener("click", function () {
+    var steps = $$("#flow-steps div"), k = 0;
+    steps.forEach(function (s) { s.classList.remove("lit"); });
+    (function next() { if (k < steps.length) { steps[k++].classList.add("lit"); setTimeout(next, 600); } })();
+  });
+
+
+  /* ---------- step-by-step tours on real Quartus screenshots ---------- */
+  var IMG = {
+    proj: { src: "media/quartus_project.png", w: 1400, h: 1000, alt: "Quartus with the project first open" },
+    done: { src: "media/quartus_compiled.png", w: 1400, h: 1000, alt: "Quartus after a successful compile: green ticks and the Flow Summary" },
+    edit: { src: "media/quartus_editor.png", w: 1400, h: 1000, alt: "first_top.sv open in Quartus's editor" },
+    err: { src: "media/quartus_error.png", w: 1400, h: 1000, alt: "A syntax error in Messages; Quartus marked line 16" },
+    menu: { src: "media/quartus_menu_rtl.png", w: 1400, h: 1000, alt: "The Tools menu, Netlist Viewers, RTL Viewer" },
+    pgm: { src: "media/quartus_programmer.png", w: 1200, h: 620, alt: "The Programmer with the USB-Blaster and first.sof" },
+    pgmd: { src: "media/quartus_programmed.png", w: 1200, h: 620, alt: "The Programmer: 100% (Successful)" }
+  };
+  var TOURS = {
+    open: { title: ["A tour of Quartus", "סיור ב-Quartus"], steps: [
+      { img: "proj", r: [0, 0, 760, 30], en: "The title bar names the project: <b>first</b>. Every project lives in its own folder.", he: "שורת הכותרת אומרת את שם הפרויקט: <b>first</b>. כל פרויקט גר בתיקייה משלו." },
+      { img: "proj", r: [8, 150, 288, 46], en: "<b>Project Navigator</b>: the chip (MAX 10, 10M50DAF484C7G) and your design's top module, <b>first_top</b>. Double-click it to open the code.", he: "<b>Project Navigator</b>: השבב (MAX 10, 10M50DAF484C7G) והמודול העליון של התכנון שלכם, <b>first_top</b>. לחיצה כפולה עליו פותחת את הקוד." },
+      { img: "proj", r: [8, 542, 288, 236], en: "<b>Tasks</b>: the steps of a build, top to bottom. You will meet them in the next chapter.", he: "<b>Tasks</b>: שלבי הבנייה, מלמעלה למטה. תכירו אותם בפרק הבא." },
+      { img: "proj", r: [550, 62, 28, 26], en: "<b>Start Compilation</b>, the blue ▶ (or Ctrl+L): runs every step in one go.", he: "<b>Start Compilation</b>, ה-▶ הכחול (או Ctrl+L): מריץ את כל השלבים ברצף." },
+      { img: "proj", r: [64, 750, 230, 26], en: "<b>Program Device</b> opens the Programmer, which loads the result into the board.", he: "<b>Program Device</b> פותח את ה-Programmer, שטוען את התוצאה ללוח." },
+      { img: "proj", r: [34, 830, 1360, 112], en: "<b>Messages</b>: what each step says. Blue is information, orange a warning, red an error.", he: "<b>Messages</b>: מה שכל שלב אומר. כחול זה מידע, כתום אזהרה, אדום שגיאה." } ] },
+    compile: { title: ["Step 1: compile", "צעד 1: קימפול"], steps: [
+      { img: "proj", r: [550, 62, 28, 26], en: "Press <b>Start Compilation</b> (the blue ▶), or Ctrl+L.", he: "לחצו <b>Start Compilation</b> (ה-▶ הכחול), או Ctrl+L." },
+      { img: "done", r: [8, 568, 288, 128], en: "Each step in <b>Tasks</b> gets a green ✓ as it finishes. About a minute in all.", he: "כל שלב ב-<b>Tasks</b> מקבל ✓ ירוק כשהוא מסיים. בערך דקה בסך הכול." },
+      { img: "done", r: [560, 118, 566, 420], en: "The <b>Flow Summary</b> opens: your circuit uses 20 of the chip's 360 pins and almost no logic (wires need none).", he: "נפתח <b>Flow Summary</b>: המעגל שלכם משתמש ב-20 מתוך 360 הרגליים של השבב וכמעט בלי לוגיקה (חוטים לא צריכים)." },
+      { img: "done", r: [300, 398, 256, 22], en: "TimeQuest is <b>red</b>? Normal today: it checks how fast a clocked circuit may run, and yours has no clock.", he: "TimeQuest <b>אדום</b>? רגיל היום: הוא בודק כמה מהר מעגל עם שעון יכול לרוץ, ולמעגל שלכם אין שעון." },
+      { img: "done", r: [34, 882, 1340, 24], en: "The message that counts: <b>Full Compilation was successful. 0 errors</b>. Warnings are fine today.", he: "ההודעה שחשובה: <b>Full Compilation was successful. 0 errors</b>. אזהרות זה בסדר היום." },
+      { img: "done", r: [64, 750, 230, 26], en: "Now double-click <b>Program Device (Open Programmer)</b>.", he: "עכשיו לחיצה כפולה על <b>Program Device (Open Programmer)</b>." } ] },
+    program: { title: ["Step 2: program the board", "צעד 2: צריבה ללוח"], steps: [
+      { img: "pgm", r: [18, 74, 664, 30], en: "Next to <b>Hardware Setup</b> it must say <b>USB-Blaster [USB-0]</b>. It says <i>No Hardware</i>? Click Hardware Setup, choose USB-Blaster, Close.", he: "ליד <b>Hardware Setup</b> צריך להיות כתוב <b>USB-Blaster [USB-0]</b>. כתוב <i>No Hardware</i>? לחצו Hardware Setup, בחרו USB-Blaster, Close." },
+      { img: "pgm", r: [136, 196, 462, 24], en: "Your file, <b>output_files/first.sof</b>, for the 10M50DAF484 chip. Not there? <bdi dir='ltr'><b>Add File…</b> → output_files → first.sof</bdi>.", he: "הקובץ שלכם, <b>output_files/first.sof</b>, לשבב 10M50DAF484. לא שם? <bdi dir='ltr'><b>Add File…</b> → output_files → first.sof</bdi>." },
+      { img: "pgm", r: [573, 196, 26, 22], en: "<b>Program/Configure</b> must be ticked.", he: "<b>Program/Configure</b> חייב להיות מסומן." },
+      { img: "pgm", r: [18, 159, 102, 28], en: "Press <b>Start</b>.", he: "לחצו <b>Start</b>." },
+      { img: "pgmd", r: [999, 71, 184, 34], en: "<b>100% (Successful)</b> after a few seconds. Your circuit is in the chip: flip the switches!", he: "<b>100% (Successful)</b> אחרי כמה שניות. המעגל שלכם בתוך השבב: הזיזו את המתגים!" } ] },
+    edit: { title: ["How to do it in Quartus", "איך עושים את זה ב-Quartus"], steps: [
+      { img: "proj", r: [28, 174, 98, 22], en: "Double-click <b>first_top</b> in the Project Navigator.", he: "לחיצה כפולה על <b>first_top</b> ב-Project Navigator." },
+      { img: "edit", r: [352, 398, 232, 62], en: "<b>first_top.sv</b> opens in Quartus's own editor. Change the lines of LEDR[5] .. LEDR[9] (lines 20-24). Save with <b>Ctrl+S</b>.", he: "<b>first_top.sv</b> נפתח בעורך של Quartus עצמו. שנו את השורות של LEDR[5] .. LEDR[9] (שורות 20-24). שמרו ב-<b>Ctrl+S</b>." },
+      { img: "edit", r: [550, 62, 28, 26], en: "Compile again: the blue ▶ or Ctrl+L.", he: "קמפלו שוב: ה-▶ הכחול או Ctrl+L." },
+      { img: "err", r: [34, 884, 1340, 34], en: "A red error? Here a <code>;</code> was forgotten. Read it: <i>syntax error at first_top.sv(16) near text \"assign\"; expecting \";\"</i>. <b>Double-click it.</b>", he: "שגיאה אדומה? כאן נשכח <code>;</code>. קראו אותה: <i>syntax error at first_top.sv(16) near text \"assign\"; expecting \";\"</i>. <b>לחיצה כפולה עליה.</b>" },
+      { img: "err", r: [352, 324, 216, 28], en: "Quartus marks line 16, but look one line up: line 15 has no <code>;</code>. Quartus only noticed when the next line began. Errors often point just after the mistake.", he: "Quartus מסמן את שורה 16, אבל הסתכלו שורה אחת למעלה: בשורה 15 אין <code>;</code>. Quartus שם לב רק כשהשורה הבאה התחילה. שגיאות מצביעות הרבה פעמים קצת אחרי הטעות." },
+      { img: "pgm", r: [18, 159, 102, 28], en: "Compiled with no errors? Program the board again (Program Device, then <b>Start</b>) and try every switch.", he: "קומפל בלי שגיאות? צרבו שוב (Program Device, ואז <b>Start</b>) ונסו כל מתג." },
+      { img: "menu", r: [606, 262, 284, 22], en: "Then <b dir='ltr'>Tools → Netlist Viewers → RTL Viewer</b>: find your four gates and the mux in the drawing.", he: "ואז <b dir='ltr'>Tools → Netlist Viewers → RTL Viewer</b>: מצאו בציור את ארבעת השערים שלכם ואת הבורר." } ] }
+  };
+  var tours = [];
+  function renderTours() { tours.forEach(function (f) { f(); }); }
+  $$(".tour").forEach(function (fig) {
+    var t = TOURS[fig.getAttribute("data-tour")], k = 0, timer = null, markTimers = [];
+    fig.innerHTML = "<div class='tour-title'></div><div class='tour-stage'><img alt=''><div class='tour-hot'></div></div>" +
+      "<div class='tour-cap'><span class='tour-num'></span><span class='tour-txt'></span></div>" +
+      "<div class='tour-nav'><button type='button' class='btn ghost' data-a='prev'></button><span class='tour-dots'></span>" +
+      "<button type='button' class='btn ghost' data-a='play'></button><button type='button' class='btn' data-a='next'></button></div>";
+    var img = $("img", fig), hot = $(".tour-hot", fig), stage = $(".tour-stage", fig);
+    function pct(v, all) { return (100 * v / all) + "%"; }
+    function render() {
+      var st = t.steps[k], r = st.r, im = IMG[st.img];
+      if (img.getAttribute("src") !== im.src) { img.src = im.src; img.alt = im.alt; }
+      $(".tour-title", fig).textContent = he() ? t.title[1] : t.title[0];
+      hot.style.left = pct(r[0], im.w); hot.style.top = pct(r[1], im.h); hot.style.width = pct(r[2], im.w); hot.style.height = pct(r[3], im.h);
+      $(".tour-num", fig).textContent = (k + 1) + " / " + t.steps.length;
+      $(".tour-txt", fig).innerHTML = he() ? st.he : st.en;
+      $(".tour-dots", fig).innerHTML = t.steps.map(function (x, i) { return "<i class='" + (i === k ? "on" : "") + "'></i>"; }).join("");
+      $("[data-a=prev]", fig).textContent = T("◀ Back", "הקודם ▶"); $("[data-a=next]", fig).textContent = T("Next ▶", "◀ הבא");
+      $("[data-a=play]", fig).textContent = timer ? T("■ Stop", "■ עצור") : T("▶ Play", "▶ נגן");
+      $("[data-a=prev]", fig).disabled = k === 0;
+      $$(".tour-mark", stage).forEach(function (m) { m.remove(); }); markTimers.forEach(clearTimeout); markTimers = [];
+      (st.marks || []).forEach(function (m, i) {
+        var el = document.createElement("span"); el.className = "tour-mark"; el.textContent = "✓";
+        el.style.left = pct(m[0], im.w); el.style.top = pct(m[1], im.h); stage.appendChild(el);
+        markTimers.push(setTimeout(function () { el.classList.add("on"); }, 500 + 600 * i));
       });
-      Array.prototype.forEach.call(dots.children, function (b, k) {
-        b.classList.toggle("cur", k === cur);
-        b.classList.toggle("seen", st.seen.indexOf(k) >= 0);
-      });
-      document.getElementById("count").textContent = (cur + 1) + " / " + slides.length;
-      document.getElementById("progress").style.width = (100 * (cur + 1) / slides.length) + "%";
-      document.getElementById("prev").disabled = cur === 0;
-      document.getElementById("next").disabled = cur === slides.length - 1;
-      slides[cur].scrollTop = 0;
-      if (location.hash !== "#" + (cur + 1)) history.replaceState(null, "", "#" + (cur + 1));
     }
-
-    document.getElementById("prev").addEventListener("click", function () { go(cur - 1); });
-    document.getElementById("next").addEventListener("click", function () { go(cur + 1); });
-    document.addEventListener("keydown", function (e) {
-      if (e.target.tagName === "INPUT") return;
-      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); go(cur + 1); }
-      if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(cur - 1); }
-      if (e.key === "Home") go(0);
-      if (e.key === "End") go(slides.length - 1);
+    function go(n) { k = Math.max(0, Math.min(t.steps.length - 1, n)); render(); }
+    function stop() { clearInterval(timer); timer = null; render(); }
+    $("[data-a=prev]", fig).addEventListener("click", function () { stop(); go(k - 1); });
+    $("[data-a=next]", fig).addEventListener("click", function () { stop(); go(k + 1 >= t.steps.length ? 0 : k + 1); });
+    $("[data-a=play]", fig).addEventListener("click", function () {
+      if (timer) { stop(); return; }
+      if (k >= t.steps.length - 1) k = 0;
+      timer = setInterval(function () { if (k >= t.steps.length - 1) stop(); else go(k + 1); }, 4200); render();
     });
-    // The chat opens the deck at a slide with #N (scripts/lesson.py open 1 N)
-    window.addEventListener("hashchange", function () {
-      var n = parseInt(location.hash.slice(1), 10);
-      if (n) go(n - 1);
-    });
+    tours.push(render);
+  });
 
-    // "I did it" ticks
-    var state = mine()[LESSON];
-    document.querySelectorAll("[data-tick]").forEach(function (box) {
-      var name = box.getAttribute("data-tick");
-      box.checked = !!state.ticks[name];
-      box.addEventListener("change", function () {
-        update(function (p) { p.ticks[name] = box.checked; });
-      });
-    });
-
-    document.getElementById("reset").addEventListener("click", function () {
-      if (!confirm("Clear lesson 1's progress in this browser? (The chat's own record is not touched.)")) return;
-      var all = load();
-      delete all[LESSON];
-      save(all);
-      location.hash = "#1";
-      location.reload();
-    });
-
-    // The LUT demo: the inputs pick a row, the row's stored bit is the output
-    var NAMES = { "0001": "an <b>AND</b> gate", "0111": "an <b>OR</b> gate", "0110": "an <b>XOR</b> gate", "1110": "a <b>NAND</b> gate",
-                  "1000": "a <b>NOR</b> gate", "1001": "an <b>XNOR</b> gate", "0101": "a wire that copies <b>b</b>",
-                  "0011": "a wire that copies <b>a</b>", "0000": "always <b>0</b>", "1111": "always <b>1</b>" };
-    var lutIn = { a: 0, b: 0 };
-    var stores = Array.prototype.slice.call(document.querySelectorAll("#lut .bit.store"));
-    function lutDraw() {
-      var row = lutIn.a * 2 + lutIn.b;
-      var bits = stores.map(function (b) { return b.textContent; }).join("");
-      document.querySelectorAll("#lut tr[data-row]").forEach(function (tr) {
-        tr.classList.toggle("pick", Number(tr.getAttribute("data-row")) === row);
-      });
-      stores.forEach(function (b) { b.classList.toggle("one", b.textContent === "1"); });
-      var y = bits.charAt(row);
-      var lamp = document.getElementById("lamp");
-      lamp.textContent = "y = " + y;
-      lamp.classList.toggle("lit", y === "1");
-      document.getElementById("lut-name").innerHTML = "This LUT is " + (NAMES[bits] || "a gate with no common name") + " (stored bits " + bits + ")";
-    }
-    document.querySelectorAll("#lut .bit.in").forEach(function (b) {
+  /* ---------- the gate lab and the mux ---------- */
+  var gx = { x: 0, y: 0 }, mx = { a: 0, b: 0, s: 0 };
+  function paintGates() {
+    var v = { and: gx.x & gx.y, or: gx.x | gx.y, xor: gx.x ^ gx.y, not: 1 - gx.x };
+    $$(".gv").forEach(function (c) { var b = v[c.getAttribute("data-op")]; c.textContent = b; c.classList.toggle("one", !!b); });
+  }
+  function paintMux() {
+    var y = mx.s ? mx.b : mx.a;
+    $("#mx-a").classList.toggle("hot", !mx.s); $("#mx-b").classList.toggle("hot", !!mx.s);
+    $("#mx-y").classList.toggle("hot", !!y); $("#mx-led").classList.toggle("on", !!y); $("#mx-s").classList.toggle("hot", !!mx.s);
+  }
+  [["data-g", gx, paintGates], ["data-m", mx, paintMux]].forEach(function (g) {
+    $$("[" + g[0] + "]").forEach(function (b) {
       b.addEventListener("click", function () {
-        var k = b.getAttribute("data-in");
-        lutIn[k] = 1 - lutIn[k];
-        b.querySelector("span").textContent = lutIn[k];
-        b.setAttribute("aria-pressed", String(lutIn[k] === 1));
-        lutDraw();
+        var k = b.getAttribute(g[0]); g[1][k] ^= 1; b.setAttribute("aria-pressed", String(!!g[1][k])); $(".val", b).textContent = g[1][k]; g[2]();
       });
     });
-    stores.forEach(function (b) {
-      b.addEventListener("click", function () { b.textContent = b.textContent === "1" ? "0" : "1"; lutDraw(); });
-    });
-    document.querySelectorAll("#lut [data-preset]").forEach(function (p) {
-      p.addEventListener("click", function () {
-        var bits = p.getAttribute("data-preset");
-        stores.forEach(function (b, i) { b.textContent = bits.charAt(i); });
-        lutDraw();
-      });
-    });
-    lutDraw();
+  });
+  paintGates(); paintMux();
 
-    // Board and shield tours: click a part, read about it
-    document.querySelectorAll(".parts").forEach(function (group) {
-      var info = document.getElementById("info-" + group.getAttribute("data-group"));
-      group.querySelectorAll(".part").forEach(function (p) {
-        p.addEventListener("click", function () {
-          group.querySelectorAll(".part").forEach(function (q) { q.classList.toggle("on", q === p); });
-          info.textContent = p.getAttribute("data-info");
-        });
-      });
-    });
-
-    var start = parseInt(location.hash.slice(1), 10);
-    go(start ? start - 1 : (state.slide || 0));
-  })();
+  /* ---------- start ---------- */
+  $("#reset").addEventListener("click", function () { state.seen = {}; state.won = {}; save(); buildRail(); drawLut(); });
+  load();
+  var asked = (location.search.match(/[?&]lang=(en|he)/) || [])[1];
+  setLang(asked || state.lang || "en");
+})();
 </script>
 </body>
 </html>

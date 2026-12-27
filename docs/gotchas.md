@@ -227,3 +227,18 @@ Skills point at these numbers: add new ones at the end, never renumber. Only tra
     text files end their lines with CRLF, but Python's `Path.read_text()` and text-mode `open()` turn them into LF, so
     a script's assert on `"\r\n"` failed. Open with `newline=""` to see and keep the real line ends, and write back
     the same way.
+59. **Quartus's window ignored typed keys, then every click.** Quartus 17.1's Qt window has no UI Automation and ignored
+    WScript.Shell SendKeys; real input through SendInput works (`scripts/gui_drive.ps1`). Typed text came out in the
+    Hebrew keyboard layout (`;` became `ף`): paste text through the clipboard (`-Type`). Twice Quartus stopped reacting to
+    every click, menus included, while other windows worked: restart Quartus, the build results stay on disk
+    (`build-lesson`).
+60. **Overnight the PC locked and no click reached any window.** With the lock screen up (LockApp running, no foreground
+    window), SendInput goes nowhere, but PrintWindow still captures windows. Click-free screenshots: `qnui.exe <rev>`
+    after `quartus_npp <rev> --netlist_type=sgate` (RTL Viewer; a scratch project whose top is a block shows its
+    inside), `quartus_pgmw.exe x.cdf` (Programmer), `quartus_stpw.exe x.stp` (Signal Tap), `quartus.exe x.qpf`
+    (`build-lesson`).
+61. **A Signal Tap tap came out "missing", and Icarus refused `?:`.** `enter = ~KEY[1]` is absorbed in synthesis, so the
+    tap on `enter` was connected to GND (the `.map.rpt` table "Connections to In-System Debugging Instance" says
+    `missing`): tap the pin `KEY[1]` instead. FSM state bits are `inst|state.NAME`. Icarus rejected a string inside
+    `?:` ("Net type 8 is not supported") and enum values inside `?:` ("requires an explicit cast"): use if/else
+    (`build-lesson`).
