@@ -1,7 +1,9 @@
 window.LESSON = {
   id: 4,
   IMG: {
-    stp: { src: "media/signaltap_setup.png", w: 1400, h: 900, alt: "The Signal Tap window with lock.stp: the instance, the JTAG chain, the signals and the trigger" }
+    stp: { src: "media/signaltap_setup.png", w: 1400, h: 900, alt: "The Signal Tap window with lock.stp: the instance, the JTAG chain, the signals and the trigger" },
+    smenu: { src: "media/menu_state_machine.png", w: 1400, h: 900, alt: "Quartus: Tools, Netlist Viewers, State Machine Viewer" },
+    smv: { src: "media/state_machine_viewer.png", w: 1400, h: 900, alt: "The State Machine Viewer: IDLE, GOT1, GOT2, OPEN as circles with arrows, and the transition table" }
   },
   TOURS: {
     stp: { title: ["The Signal Tap window", "החלון של Signal Tap"], steps: [
@@ -13,7 +15,14 @@ window.LESSON = {
       { img: "stp", r: [486, 336, 108, 18], en: "The trigger: KEY[1] <b>falling edge</b>, the moment you press. The recording is taken around it.", he: "הטריגר: <b>ירידה</b> של KEY[1], הרגע שבו לוחצים. ההקלטה נלקחת סביבו." },
       { img: "stp", r: [976, 300, 380, 90], en: "Clock MAX10_CLK1_50, sample depth 128: one sample per clock, 128 clocks = 2.56 µs of history.", he: "שעון MAX10_CLK1_50, עומק 128: דגימה אחת לכל שעון, 128 שעונים = 2.56 מיקרו-שניות של היסטוריה." },
       { img: "stp", r: [172, 88, 24, 22], en: "<b>Run Analysis</b> (▶, or F5). It waits for the trigger: now press KEY1 on the board.", he: "<b>Run Analysis</b> (▶, או F5). הוא מחכה לטריגר: עכשיו לחצו KEY1 על הלוח." },
-      { img: "stp", r: [26, 436, 62, 20], en: "The <b>Data</b> tab opens with the waveforms. Zoom with the mouse wheel; the state bits show where the machine was at every clock.", he: "לשונית <b>Data</b> נפתחת עם צורות הגל. מזום עם גלגלת העכבר; ביטי המצב מראים איפה המכונה הייתה בכל שעון." } ] }
+      { img: "stp", r: [26, 436, 62, 20], en: "The <b>Data</b> tab opens with the waveforms. Zoom with the mouse wheel; the state bits show where the machine was at every clock.", he: "לשונית <b>Data</b> נפתחת עם צורות הגל. מזום עם גלגלת העכבר; ביטי המצב מראים איפה המכונה הייתה בכל שעון." } ] },
+    smv: { title: ["The State Machine Viewer", "ה-State Machine Viewer"], steps: [
+      { img: "smenu", r: [340, 259, 268, 20], en: "After compiling: <b>Tools → Netlist Viewers</b>.", he: "אחרי הקימפול: <b>Tools → Netlist Viewers</b>." },
+      { img: "smenu", r: [610, 337, 280, 22], en: "<b>State Machine Viewer</b>. (RTL Viewer, above it, is the one from lesson 2.)", he: "<b>State Machine Viewer</b>. (ה-RTL Viewer שמעליו הוא זה משיעור 2.)" },
+      { img: "smv", r: [14, 64, 350, 24], en: "Which machine: <b>lock_fsm:fsm|state</b>, the register <code>state</code> inside the instance <code>fsm</code>. A design with several machines lists them all here.", he: "איזו מכונה: <b>lock_fsm:fsm|state</b>, הרגיסטר <code>state</code> בתוך המופע <code>fsm</code>. בתכנון עם כמה מכונות כולן מופיעות כאן." },
+      { img: "smv", r: [390, 296, 650, 220], en: "Quartus read your <code>case</code> and drew it: four circles, the reset arrow into IDLE, an arrow forward for each right digit, arrows back to IDLE for a wrong one, and a loop on each circle (no enter: stay). This is the three-digit starter; after task 2 a fifth circle appears.", he: "Quartus קרא את ה-<code>case</code> שלכם וצייר אותו: ארבעה עיגולים, חץ reset אל IDLE, חץ קדימה לכל ספרה נכונה, חצים חזרה ל-IDLE לספרה שגויה, ולולאה על כל עיגול (אין enter: נשארים). זה הקוד ההתחלתי עם שלוש ספרות; אחרי משימה 2 יופיע עיגול חמישי." },
+      { img: "smv", r: [36, 655, 1340, 170], en: "The table: every arrow with its condition, in logic. GOT1 → GOT2 when digit is 0001 (bit 0 on, the rest off), enter is 1 and reset is 0: that is <code>digit == C2</code>.", he: "הטבלה: כל חץ עם התנאי שלו, בלוגיקה. GOT1 → GOT2 כש-digit הוא 0001 (ביט 0 דולק, השאר כבויים), enter הוא 1 ו-reset הוא 0: זה <code>digit == C2</code>." }
+    ] }
   },
   init: function (C) {
     var $ = C.$, T = C.T;

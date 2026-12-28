@@ -45,13 +45,15 @@ This replaces the older models below wherever they disagree.
   * `03_counter/` (project `count`): `tick_gen` (complete), `counter` (counts but never wraps; carry stuck at 0),
     `hex7seg`, `count_top`; task 1 wrap at MAX, task 2 the carry (`en && value == MAX`) and a tens counter (MAX 5) on
     HEX1 = 00..59. Checker `check_count.py --wrap|--tens` (TICKS = 4 in simulation; catches a carry without `en`). The
-    starter and the answer both compile; the starter was programmed but nobody has looked at the board yet.
+    starter and the answer both compile; on the board, Signal Tap read the starter's counter going 1 -> 6 in ~5 s
+    (2026-12-28), but nobody has looked at the displays yet.
   * `04_fsm/` (project `lock`): a combination lock 3 1 4 whose state machine is right but `enter = ~KEY[1]` is a level,
     so it steps every clock while KEY1 is held; Signal Tap is ready in the project (`lock.stp`: KEY[1], SW[3:0], the four
     state bits; trigger KEY[1] falling). Task 1 `press_detect` (sync, debounce, edge; provided), task 2 a fourth digit
     (3 1 4 1). Checker `check_lock.py --edge|--four`. The starter and the answer compile with Signal Tap connected.
-    **Still to do with a person at the board:** a real Signal Tap capture of a KEY1 press (the page shows a drawing
-    meanwhile) and a State Machine Viewer screenshot; trying lessons 3 and 4 on the board.
+    State Machine Viewer tour on the page (real shots, 2026-12-28); an immediate Signal Tap capture read the starter
+    on the chip. **Still to do with a person at the board:** a real capture of a KEY1 press (the page shows a drawing
+    meanwhile, matched against simulation). Everything that needs hands: [course_manual_checks.md](course_manual_checks.md).
   * The door alarm became lesson 5, `05_first_simulation/` (its coach has a header saying so).
   * Pages are generated: `python scripts/lesson_page/build.py lessons/NN_x` from `page_src/` (meta.json, body.html,
     lesson.js) with the shared `scripts/lesson_page/base.css|base.js`; `node scripts/page_check.mjs <page> --lang he|en`

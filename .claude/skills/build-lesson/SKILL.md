@@ -99,6 +99,21 @@ synthesis; tap the pin. FSM state bits are `inst|state.NAME` (the map report's "
 * Clean title bars (they show the user's path): redraw the title text over the bar (a small PIL script), and patch any
   other path field. Keep the image size; tours use image pixels.
 * `scripts/gui_shot.ps1 -ToolArgs ...` captures one window a tool opens (ModelSim wave view, lesson 5).
+* State Machine Viewer: Tools → Netlist Viewers → State Machine Viewer on a compiled project. If the menu click does
+  nothing (no window, no message), restart Quartus and click again: it opened at once after a restart (2026-12-28).
+
+## Proving it on the chip with nobody at the board
+
+Nobody may be there to look (Avi is often remote). Signal Tap reads the real chip over JTAG with no hands:
+* A copy of the project's `.stp` with the trigger made `dont_care` (or `make_stp.py ... none ...`), then
+  `quartus_stp -t scripts/stp_capture.tcl x.stp out.csv 10`: the values now (lesson 4: KEY[1] = 1, SW, state IDLE).
+* Something slow (a counter at 1 Hz): add a scratch `.stp` to a scratch copy (`make_stp.py`, `quartus_stp <rev>
+  --stp_file x.stp --enable`, `de10.py build`, `de10.py program`), capture twice a few seconds apart, compare
+  (lesson 3: 1, then 6, about 5 s later).
+* A claim on the page about a waveform: simulate exactly that stimulus (lesson 4: hold KEY1 with SW = 3).
+* **Every tool message a coach.md quotes: make the mistake in a scratch copy and compile it.** Lesson 2's coach said
+  "Can't resolve multiple constant drivers"; 17.1 really says `Error (12014) ... cannot be assigned more than one
+  value`. Whatever still needs eyes or a finger goes in [docs/course_manual_checks.md](../../../docs/course_manual_checks.md).
 
 ## Before committing
 

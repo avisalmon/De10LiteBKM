@@ -3,6 +3,16 @@
 The short version of every lesson added to this guide, newest first. Each line points to where the full rule lives.
 They come from real sessions; most of them came from something going wrong.
 
+## 2026-12-28
+
+- **Prove it on the chip when nobody is at the board.** Signal Tap reads the real FPGA over JTAG with no hands: an
+  immediate (don't-care) trigger shows lesson 4 running (KEY1 up, the switches, state IDLE), and two captures a few
+  seconds apart showed lesson 3's counter going 1 -> 6. What still needs eyes or a finger is listed in
+  [course_manual_checks.md](course_manual_checks.md). Rule: `build-lesson`, "Proving it on the chip".
+- **Compile every mistake a coach quotes.** Lesson 2's coach quoted "Can't resolve multiple constant drivers"; Quartus
+  17.1 actually says `Error (12014) ... cannot be assigned more than one value`. Fixed in lessons 1 and 2.
+- Lesson 4's page has a real State Machine Viewer tour (a Quartus restart made the menu work again).
+
 ## 2026-12-27
 
 - **Lessons 1-4 are done by hand in the Quartus window.** The chat running every tool worked, but the student never saw

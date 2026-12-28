@@ -340,6 +340,10 @@
   .al-svg text { fill: var(--ink); font: 600 15px "Segoe UI", sans-serif; }
   .al-seg { fill: #5a2a2a; stroke: var(--ink); stroke-width: 1.5; transition: fill .2s; }
   .al-seg.on { fill: #ff2b38; filter: drop-shadow(0 0 6px #ff2b38); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 16px 0; }
+  @media (max-width: 760px) { .grid3 { grid-template-columns: 1fr; } }
+  .digit-btn { min-width: 38px; }
+  .digit-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
 </style>
 </head>
 <body>

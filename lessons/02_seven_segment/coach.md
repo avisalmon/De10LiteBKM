@@ -82,8 +82,11 @@ As in lesson 1: one short question per moment, in the student's language; record
    (`module-instance`). Point out that the table became a decoder plus one OR gate per segment.
 7. **The second digit** (chapter `hex1`). They edit `seg_top.sv`. Run
    `python lessons/02_seven_segment/check_seg.py $SEG --hex1` on the saved file. The likeliest error: they added the
-   copy but kept `assign HEX1 = 8'hFF;`, and Quartus stops with a multiple-driver error (`Can't resolve multiple constant
-   drivers for net "HEX1[0]"`). Read the message to them and ask which other line drives HEX1. ALL OK and both digits
+   copy but kept `assign HEX1 = 8'hFF;`, and Quartus stops in Analysis & Synthesis with eight errors, one per bit (seen in
+   17.1, 2026-12-28): `Error (12014): Net "HEX1[7]", which fans out to "HEX1[7]", cannot be assigned more than one value`,
+   each followed by `Net is fed by "VCC"` (the `8'hFF`) and `Net is fed by "hex7seg:digit1|seg[7]"` (the copy). Read
+   one of them to them in plain words ("two things feed HEX1: the constant 1s and your new copy") and ask which line
+   gives the 1s. ALL OK and both digits
    work on the board: `python scripts/lesson.py check 2 hex1`.
 8. **The quiz** (chapter `quiz`), one question at a time, a hint before any answer:
 

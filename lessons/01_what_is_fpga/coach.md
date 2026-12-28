@@ -137,7 +137,9 @@ Read it at every "what now?".
 ## Traps seen
 
 * An output nobody assigned (an LED with no `assign` line yet) is tied to 0 by Quartus with a warning: harmless, the
-  LED stays off. Two `assign` lines for the same LED is an error ("multiple drivers"): read it to them. It is the
+  LED stays off. Two `assign` lines for the same LED is an error; Quartus 17.1 words it
+  `Error (12014): Net "LEDR[9]", which fans out to "LEDR[9]", cannot be assigned more than one value`, followed by one
+  `Net is fed by ...` line per source (seen 2026-12-28 for HEX1 in lesson 2): read it to them in plain words. It is the
   likeliest one here: the student adds a gate line for LEDR[9] but leaves the starter's `assign LEDR[9] = SW[9];`.
 * The starter's single-line form `assign LEDR[9:0] = SW[9:0];` (a student who rewrote it) plus a gate line for LEDR[9]
   is the same multiple-driver error: they must narrow it to `LEDR[4:0]`.
