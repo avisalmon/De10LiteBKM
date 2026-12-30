@@ -1,0 +1,72 @@
+{
+ "w": 946,
+ "h": 120,
+ "label": "The ADC IP converts six analog pins in turn; analog_input keeps the latest reading of each; comparators turn readings into buttons.",
+ "boxes": [
+  {
+   "x": 10,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "6 analog pins",
+   "s": "Arduino A0..A5",
+   "k": "pin"
+  },
+  {
+   "x": 204,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "adc (IP)",
+   "s": "MAX 10 ADC,|own 10 MHz PLL",
+   "k": "ip"
+  },
+  {
+   "x": 398,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "analog_input",
+   "s": "reads channel 0..5|in turn",
+   "k": "ip"
+  },
+  {
+   "x": 592,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "thresholds",
+   "s": "A: a3 < 2048|B: a4 < 2048 ...",
+   "k": "blk"
+  },
+  {
+   "x": 786,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "wheel, A, B ...",
+   "s": "12-bit readings,|8 buttons",
+   "k": "pin"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M160,60 H204"
+  },
+  {
+   "d": "M354,60 H398",
+   "t": "12 bit",
+   "x": 357,
+   "y": 54
+  },
+  {
+   "d": "M548,60 H592",
+   "t": "a0..a5",
+   "x": 551,
+   "y": 54
+  },
+  {
+   "d": "M742,60 H786"
+  }
+ ]
+}

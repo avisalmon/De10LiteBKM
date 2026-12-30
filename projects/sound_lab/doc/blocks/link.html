@@ -1,0 +1,15 @@
+<p><b>Job.</b> Lets the PC see what the board draws, over the same USB cable that loads it.</p>
+<ul>
+<li><b>Picture.</b> On the letter <code>F</code> it stores the next frame's every 4th pixel and line (160 &times; 120,
+12 bits each) and sends them as text. <code>python scripts/de10.py screen out.png</code> makes a picture of it.
+One sample lands on each bar, so the spectrum is read whole; the text is only partly legible at this step.</li>
+<li><b>Why every 4th.</b> Every 2nd pixel would need 114 M9K blocks; the piano holds 64 of the 182.</li>
+<li><b>Events.</b> It also sends a line when a button or a switch changes (<code>T=</code> frame,
+<code>BTN=</code>, <code>SW=</code>).</li>
+<li><b>Report lines.</b> The top level's <code>line_printer</code> writes its line on the 50 MHz clock;
+<code>byte_cdc</code> carries the bytes to 25 MHz and <code>tx_mux</code> puts them on the same
+<code>jtag_uart</code>, never in the middle of another line.</li>
+<li><b>Letters in.</b> <code>F</code> and <code>?</code> are this block's; <code>T</code>, <code>P</code>, <code>R</code> are
+read by the top level.</li>
+</ul>
+<p>A library block (skill <code>read-screen</code>). It is what found this design's two board-only faults.</p>

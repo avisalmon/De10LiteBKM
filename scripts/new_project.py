@@ -24,6 +24,7 @@
     fabric    sdram_burst_ctrl + async_fifo + stream_fabric (N read channels + N write lanes on one SDRAM, example 15)
     matvec    matvec_unit (int8 matrix-vector compute unit fed by a fabric channel)
     usbloader sdram_loader alone (the PC <-> SDRAM link on another controller's port, e.g. the fabric's)
+    speaker   i2s_tx + sine_gen + wave_player (an I2S speaker amplifier on the 40-pin header; a sine; a sound file from M9K)
 * Device: 10M50DAF484C7G (the production DE10-Lite part). Every RAM goes into M9K (resource-aware inference off).
 Re-running it overwrites the three files; keep project-specific settings in src/extra.qsf (appended if present).
 """
@@ -65,6 +66,7 @@ LIB_PARTS = {
     "fabric": ["sdram_burst_ctrl.sv", "async_fifo.sv", "stream_fabric.sv"],
     "matvec": ["matvec_unit.sv"],
     "usbloader": ["sdram_loader.sv"],
+    "speaker": ["i2s_tx.sv", "sine_gen.sv", "wave_player.sv"],
 }
 KIND = {".v": "VERILOG_FILE", ".sv": "SYSTEMVERILOG_FILE", ".vhd": "VHDL_FILE", ".qip": "QIP_FILE",
         ".sdc": "SDC_FILE", ".mif": "MIF_FILE", ".hex": "HEX_FILE"}

@@ -1,0 +1,66 @@
+{
+ "w": 946,
+ "h": 120,
+ "label": "The VGA controller counts pixels and lines and makes the sync pulses; the LCD controller sends the same pixels to the shield's panel, two bytes each.",
+ "boxes": [
+  {
+   "x": 10,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "clk_25, clk_100",
+   "s": "from the PLL",
+   "k": "pin"
+  },
+  {
+   "x": 204,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "vga_controller",
+   "s": "640 x 480, 60 Hz|pxl_x, pxl_y, syncs",
+   "k": "ip"
+  },
+  {
+   "x": 398,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "pixel in",
+   "s": "Red/Green/Blue_level|from the design",
+   "k": "pin"
+  },
+  {
+   "x": 592,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "lcd_ctrl",
+   "s": "start-up commands,|then 2 bytes a pixel",
+   "k": "ip"
+  },
+  {
+   "x": 786,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "VGA pins, LCD pins",
+   "s": "the same picture",
+   "k": "pin"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M160,60 H204"
+  },
+  {
+   "d": "M354,60 H398"
+  },
+  {
+   "d": "M548,60 H592"
+  },
+  {
+   "d": "M742,60 H786"
+  }
+ ]
+}

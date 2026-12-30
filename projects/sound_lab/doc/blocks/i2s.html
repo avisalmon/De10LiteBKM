@@ -1,0 +1,17 @@
+<p><b>Job.</b> Sends 16-bit samples to the amplifier over I2S, the three-wire serial format of audio chips.
+Its <code>sample_tick</code> is the sample clock of the whole design.</p>
+<ul>
+<li><b>Clocks out.</b> <code>BCLK = clk / (2 DIV)</code> = 3.125 MHz; one frame is 64 BCLKs, so the sample rate is
+48,828.125 Hz. The MAX98357A needs no master clock: it locks to BCLK.</li>
+<li><b>Format.</b> <code>LRC</code> low = left, high = right, 32 BCLKs each. <code>LRC</code> and <code>DIN</code> change on
+BCLK's falling edge and are sampled by the amplifier on the rising edge. The MSB comes one BCLK after
+<code>LRC</code> changes; 16 data bits, then zeros.</li>
+<li><b>Both channels.</b> The same sample goes out left and right.</li>
+<li><b>Handshake.</b> At the first bit of a frame the block takes <code>sample</code> and pulses
+<code>sample_tick</code>: the source has 1,024 clocks to offer the next one.</li>
+<li><b>Here.</b> <code>enable</code> is tied high, so the tick never stops; the amplifier's shutdown pin is driven by
+the top level instead of <code>i2s_sd</code>. (With <code>enable = 0</code> the block stops its clocks and its
+tick: right for a design that only plays, wrong for one that also measures.)</li>
+</ul>
+<p><b>Verified by</b> <code>lib/sim/tb_i2s_tx.sv</code> (4,442 checks): a receiver that reads the wires as the amplifier
+does gets every sample back on both channels; clock periods, edges, shutdown and restart. On the board: heard.</p>

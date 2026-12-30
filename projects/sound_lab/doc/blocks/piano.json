@@ -1,0 +1,87 @@
+{
+ "w": 1020,
+ "h": 120,
+ "label": "A position with 16 fraction bits moves by rate on every tick; the two samples around it are read from the memory, the output is on the line between them, times the volume.",
+ "boxes": [
+  {
+   "x": 10,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "start, rate, tick",
+   "s": "inputs",
+   "k": "pin"
+  },
+  {
+   "x": 184,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "position",
+   "s": "sample . fraction|+ rate per tick",
+   "k": "blk"
+  },
+  {
+   "x": 358,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "memory",
+   "s": "32,768 x 16 bit|(64 M9K), 2 reads",
+   "k": "blk"
+  },
+  {
+   "x": 532,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "interpolate",
+   "s": "a + (b - a) x fraction",
+   "k": "blk"
+  },
+  {
+   "x": 706,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "x volume",
+   "s": "/ 4096",
+   "k": "blk"
+  },
+  {
+   "x": 880,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "sample, playing",
+   "s": "16 bit, signed",
+   "k": "pin"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M140,60 H184"
+  },
+  {
+   "d": "M314,60 H358",
+   "t": "index",
+   "x": 317,
+   "y": 54
+  },
+  {
+   "d": "M488,60 H532",
+   "t": "a, b",
+   "x": 491,
+   "y": 54
+  },
+  {
+   "d": "M662,60 H706",
+   "t": "mix",
+   "x": 665,
+   "y": 54
+  },
+  {
+   "d": "M836,60 H880"
+  }
+ ]
+}

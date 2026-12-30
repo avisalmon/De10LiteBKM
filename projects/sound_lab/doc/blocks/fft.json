@@ -1,0 +1,87 @@
+{
+ "w": 1020,
+ "h": 120,
+ "label": "Samples are written at bit-reversed addresses; eight stages of 128 butterflies each read two values and a twiddle factor, multiply, add and subtract, halve and write back; then the results are read out in order.",
+ "boxes": [
+  {
+   "x": 10,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "in_valid, in_re",
+   "s": "256 samples",
+   "k": "pin"
+  },
+  {
+   "x": 184,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "load",
+   "s": "bit-reversed|address",
+   "k": "blk"
+  },
+  {
+   "x": 358,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "RAM 256 x 32",
+   "s": "re, im; two ports",
+   "k": "blk"
+  },
+  {
+   "x": 532,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "butterfly",
+   "s": "4 multiplies, twiddle|ROM, 5 clocks",
+   "k": "blk"
+  },
+  {
+   "x": 706,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "unload",
+   "s": "k = 0..255",
+   "k": "blk"
+  },
+  {
+   "x": 880,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "out_re, out_im",
+   "s": "FFT / 256",
+   "k": "pin"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M140,60 H184"
+  },
+  {
+   "d": "M314,60 H358",
+   "t": "write",
+   "x": 317,
+   "y": 54
+  },
+  {
+   "d": "M488,60 H532",
+   "t": "a, b",
+   "x": 491,
+   "y": 54
+  },
+  {
+   "d": "M662,60 H706",
+   "t": "8 stages",
+   "x": 665,
+   "y": 54
+  },
+  {
+   "d": "M836,60 H880"
+  }
+ ]
+}

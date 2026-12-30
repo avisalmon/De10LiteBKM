@@ -1,0 +1,16 @@
+<p><b>Job.</b> Decides the colour of every pixel from its position: the header line, the bars, the grid and the
+frequency axis. No frame buffer.</p>
+<ul>
+<li><b>Text.</b> 8 &times; 8 glyphs drawn twice their size: 40 columns by 30 rows. Row 1: <code>SOUND LAB</code>, the
+mode's number and name, the note's frequency. Row 3: a title. Row 28: the axis, 0 to 6 kHz.</li>
+<li><b>Bars.</b> 128 bars of 4 pixels (3 lit, 1 gap) from x = 64; the base line at y = 440. A bar is 3.5 pixels
+tall per step of the log scale, at most 320. Green, yellow above 168 pixels, red above 252 (the top 12 dB).</li>
+<li><b>Grid.</b> A horizontal line every 56 pixels (12 dB); a vertical one at each kHz (84 pixels).</li>
+<li><b>Memory timing.</b> The bar memory answers one clock after its address, so the address asked is the next
+pixel's bar.</li>
+<li><b>No tearing.</b> The mode and the frequency are latched while <code>vsync</code> is low, when nothing is
+drawn.</li>
+<li><b>Layers.</b> Text over bars over the frame over the grid over the background.</li>
+</ul>
+<p><b>Verified by</b> <code>sim/tb_spectrum.sv</code>, which draws whole frames into picture files, and on the board:
+the picture read back over USB (the Overview's pictures).</p>

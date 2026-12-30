@@ -1,0 +1,18 @@
+<p><b>Job.</b> Plays a recorded sound from block memory: here 1.34 s of a grand piano's A4.</p>
+<ul>
+<li><b>Memory.</b> 32,768 signed 16-bit samples (64 M9K), filled from <code>assets/piano.hex</code> when the FPGA is
+configured. The recording is stored at 24,414 Hz, half the output rate.</li>
+<li><b>Speed.</b> On every <code>tick</code> the position (sample number and 16 fraction bits) moves by
+<code>rate</code>. 32,768 is half a stored sample per output sample: the recording at its own pitch. Twice that is an
+octave up and half as long; <code>note_select</code>'s <code>ratio</code> is this number for each note.</li>
+<li><b>Interpolation.</b> The two stored samples around the position are read, and the output is on the straight
+line between them: <code>a + (b - a) &times; fraction</code>. Slow playback has no steps.</li>
+<li><b>Start and end.</b> <code>start</code> plays from the beginning, also in the middle of a note. At the last
+sample it stops by itself: <code>playing</code> = 0, the output 0.</li>
+<li><b>Timing.</b> <code>sample</code> is ready 9 clocks after <code>tick</code>.</li>
+<li><b>The file.</b> <code>assets/get_piano.py</code> fetches the note (Salamander Grand Piano, CC BY 3.0: see
+<code>assets/README.md</code>); <code>assets/wav2rom.py</code> puts any WAV file in the memory.</li>
+</ul>
+<p><b>Verified by</b> <code>lib/sim/tb_wave_player.sv</code> (419 checks on a ramp: every sample at speed 1, the
+midpoints at 1/2, every second at 2, a semitone, the volume, the end, a restart) and <code>sim/tb_sound_lab.sv</code>
+(the real file: 65,534 output samples, its peak whole). On the board: heard.</p>

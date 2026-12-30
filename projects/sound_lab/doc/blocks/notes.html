@@ -1,0 +1,22 @@
+<p><b>Job.</b> Turns two buttons into the note being played, and the note into what the other blocks need: a
+phase step for <code>sine_gen</code>, a playing speed for <code>wave_player</code>, decimal digits for the display,
+and the moment to strike.</p>
+<ul>
+<li><b>Notes.</b> <code>note</code> = 0..36: semitones from A3 (220 Hz) to A6 (1760 Hz). Power-up value
+<code>START</code> = 12: A4, 440 Hz.</li>
+<li><b>A press.</b> When exactly one of <code>up</code>, <code>down</code> is high and the pair differs from the clock
+before, the note moves one semitone and <code>stroke</code> pulses.</li>
+<li><b>Hold.</b> Still held after <code>HOLD</code> clocks (0.4 s): one more step, then one every <code>REPEAT</code> clocks
+(8 a second), each with a <code>stroke</code>.</li>
+<li><b>Ends.</b> At 0 a down does not move the note, at 36 an up does not (no wrap); <code>stroke</code> still pulses.</li>
+<li><b>Both buttons.</b> Nothing moves, and the hold timer is cleared.</li>
+<li><b>The table.</b> One row per note, registered: <code>step = round(f &times; 2<sup>32</sup> / 48,828.125)</code>,
+<code>ratio = round(32768 &times; f / 440)</code>, <code>hz_bcd</code> = <code>f</code> rounded to 1 Hz as four BCD
+digits, with <code>f = 220 &times; 2<sup>note/12</sup></code>.</li>
+<li><b>Kept in logic.</b> The module carries <code>AUTO_ROM_RECOGNITION OFF</code>. As a block-memory ROM, Quartus used
+<code>note</code> itself as the memory's address register, which starts at 0 whatever <code>START</code> says: the
+board started on A3. Simulation cannot show this; the report line's <code>N</code> does.</li>
+</ul>
+<p><b>Verified by</b> <code>sim/tb_sound_lab.sv</code>: all 37 rows against the formulas, single presses, a held
+button (1 + 1 + 3 steps), both ends, both buttons, a stroke per press and repeat. On the board: the report line
+shows note <code>0C</code> after loading.</p>

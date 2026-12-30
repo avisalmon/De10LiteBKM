@@ -1,0 +1,66 @@
+{
+ "w": 946,
+ "h": 120,
+ "label": "On the letter F the next frame's every 4th pixel and line are stored, then sent to the PC as text; report lines from the design share the same wire.",
+ "boxes": [
+  {
+   "x": 10,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "rx: F, ?",
+   "s": "from the PC",
+   "k": "pin"
+  },
+  {
+   "x": 204,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "grab",
+   "s": "160 x 120 x 12 bit|frame memory",
+   "k": "ip"
+  },
+  {
+   "x": 398,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "send",
+   "s": "FRAME, 120 lines|of hex, END",
+   "k": "ip"
+  },
+  {
+   "x": 592,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "tx_mux",
+   "s": "+ line_printer's|report lines",
+   "k": "ip"
+  },
+  {
+   "x": 786,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "jtag_uart",
+   "s": "over the USB-|Blaster cable",
+   "k": "ip"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M160,60 H204"
+  },
+  {
+   "d": "M354,60 H398"
+  },
+  {
+   "d": "M548,60 H592"
+  },
+  {
+   "d": "M742,60 H786"
+  }
+ ]
+}

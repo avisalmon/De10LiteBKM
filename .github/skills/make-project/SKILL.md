@@ -151,6 +151,31 @@ to try, what you will see and why. The model is `projects/fft_lab/tutorial.html`
   already names the other three pages).
   `tests/test_projects.py` checks the links both ways, the three parts, and that every picture, file and anchor exists.
 
+## The tabbed page (a project that grows step by step)
+
+A second standard, for a project built in the open one step at a time (first: `projects/sound_lab`): ONE page,
+`index.html`, with tabs, **generated** by `python scripts/project_doc.py projects/<name>` from the RTL and a `doc/`
+folder. Never edit `index.html`; edit `doc/` or the RTL and run the script again (`--check` fails when it is stale).
+
+* **Overview**: `doc/overview.html` (what it is, what it does, the numbers, how it was tested, status, build).
+* **Block diagram**: `doc/diagram.json` (boxes, wires, notes; a box with `"go": "<block id>"` opens that block) and
+  `doc/connectivity.html` (every signal between the blocks, every board pin).
+* **Blocks**: one view per block listed in `doc/project.json`: the module header, parameters and port table are
+  read from the RTL (so write a `//` comment on every port and parameter: it becomes "What it carries"), the next
+  level down (`doc/blocks/<id>.json`), the block spec (`doc/blocks/<id>.html`: job, behaviour, timing, cost,
+  "Verified by"), a link to the file, the RTL itself folded in the page.
+* **Resources**: what the last build uses (logic, registers, memory bits and M9K, multipliers, PLLs, pins) and every
+  clock with its frequency, Fmax and slack. After each build run `de10.py report projects/<name> --html`, then
+  `project_doc.py`: it copies `logs/resources.html` into `doc/resources.html`. `doc/resources_notes.html` (optional)
+  follows the table: what runs on each clock, what the biggest users are for, what is only there for testing.
+* **The project's own tabs**: `doc/extra/NN_name.html`, first line `<!-- tab: Title -->` (sound_lab: Wiring, the
+  parts and the header pins drawn as the board is held).
+* The page carries `<meta name="bkm-doc" content="tabs">`: `tests/test_projects.py` then checks it is what the
+  generator writes now, that every block opens and every link exists, instead of asking for the three pages. The
+  portal card, the pictures and the `.qar` come when the project is ready to publish.
+* The side panel's browser does not load `../project.css` from a `file://` page: preview with
+  `python -m http.server` in the repo root. Draw board pictures yourself (SVG); a vendor's photo is not ours to publish.
+
 ## Process notes
 
 * Parallel shell calls share one working directory: a `cd` in one moves the other. Absolute paths in every command.

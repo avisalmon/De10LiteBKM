@@ -1,0 +1,16 @@
+<p><b>Job.</b> The 256-point Fourier transform: 256 samples in, 256 complex results out.</p>
+<ul>
+<li><b>Method.</b> Radix-2, in place, one butterfly unit. Samples are written at bit-reversed addresses; 8 stages
+of 128 butterflies; one butterfly every 5 clocks.</li>
+<li><b>Numbers.</b> 16-bit fixed point; every stage halves its results, so the output is the transform divided by
+256 and nothing can overflow.</li>
+<li><b>Cost.</b> One RAM of 256 &times; 32 bits with two ports, a twiddle ROM of 128 &times; 32 bits
+(<code>assets/twiddle.hex</code>), 4 multipliers; 6,145 clocks per transform.</li>
+<li><b>Interface.</b> <code>in_valid</code> with <code>in_re</code>, <code>in_im</code> at any pace; then
+<code>out_valid</code> with <code>out_k</code> = 0..255. Sound Lab feeds real samples only (<code>in_im</code> = 0) and
+uses results 0..127.</li>
+<li><b>Origin.</b> A copy of <code>projects/fft_lab</code>'s <code>fft_r2</code> (first written for
+<code>examples/11_fft</code>, where it is scored against numpy), with one addition: <code>rst</code>, and a
+<code>default</code> in its state machine.</li>
+</ul>
+<p><b>Verified</b> in this project through <code>sim/tb_spectrum.sv</code>, and on the board through the report line.</p>

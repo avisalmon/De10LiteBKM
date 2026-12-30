@@ -25,7 +25,15 @@ def git_ignored(path):
         return False
 
 
-PROJECT_DIRS = sorted(p for p in PROJECTS.iterdir() if p.is_dir() and not p.name.startswith("_") and not git_ignored(p))
+def tabbed(path):
+    """A project documented by the tabbed page (scripts/project_doc.py) instead of the three pages."""
+    index = path / "index.html"
+    return index.exists() and 'name="bkm-doc" content="tabs"' in index.read_text(encoding="utf-8")
+
+
+ALL_DIRS = sorted(p for p in PROJECTS.iterdir() if p.is_dir() and not p.name.startswith("_") and not git_ignored(p))
+TABBED_DIRS = [p for p in ALL_DIRS if tabbed(p)]
+PROJECT_DIRS = [p for p in ALL_DIRS if p not in TABBED_DIRS]  # the three-page standard
 RESOURCE_WORDS = ("Logic elements", "Memory bits", "M9K", "PLLs", "Fmax", "Timing")
 CODE_TYPES = {".sv", ".v", ".svh", ".vh", ".py", ".tcl", ".qsf", ".qip", ".sdc", ".c", ".h", ".s"}
 # Git-ignored outputs: a stale build/ carries old comments; the sources it came from are what the checks are about.
@@ -61,7 +69,7 @@ def test_project_overview_starts_with_resources(project):
         assert word in body, f"{project}/index.html: the Resources section lacks '{word}'"
 
 
-@pytest.mark.parametrize("project", [p.name for p in PROJECT_DIRS])
+@pytest.mark.parametrize("project", [p.name for p in ALL_DIRS])
 def test_project_stands_on_its_own(project):
     """A project builds and simulates from its own folder and lib/ only: never from examples/ or another project
     (copy what you reuse), so work on one project never changes another."""
@@ -77,7 +85,7 @@ def test_project_stands_on_its_own(project):
                 for path in line.split("sim-sources:", 1)[1].split():
                     p = ((tb.parent if path.startswith(".") else ROOT) / path).resolve()
                     assert inside(p), f"{tb.relative_to(ROOT)} simulates {path}: outside the project and lib/"
-    others = "|".join(re.escape(p.name) for p in PROJECT_DIRS if p.name != project) or "(?!)"
+    others = "|".join(re.escape(p.name) for p in ALL_DIRS if p.name != project) or "(?!)"
     reach = re.compile(r"\bexamples[/\\]|[\"']examples[\"']|\bprojects[/\\](?:" + others + r")\b")
     for f in folder.rglob("*"):
         if f.suffix.lower() in CODE_TYPES and f.is_file() and not GENERATED & set(f.relative_to(folder).parts[:-1]):
@@ -189,3 +197,40 @@ def test_media_is_small():
     for p in PROJECT_DIRS:
         for f in (p / "media").iterdir():
             assert f.stat().st_size < 600_000, f"{f.relative_to(ROOT)} is over 600 kB: resize it"
+
+
+@pytest.mark.parametrize("project", [p.name for p in TABBED_DIRS])
+def test_tabbed_project_page_is_what_its_sources_give(project):
+    """The tabbed page is generated: from doc/ and the RTL (module headers, ports, the source itself). The page in
+    the repo is the one the generator writes now, so a port table or an RTL view never drifts from the code."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import project_doc
+    folder = PROJECTS / project
+    page = project_doc.build(folder)
+    assert (folder / "index.html").read_text(encoding="utf-8").replace("\r\n", "\n") == page, (
+        f"{project}/index.html is out of date: python scripts/project_doc.py projects/{project}")
+    for tab in ("overview", "diagram", "blocks", "resources"):
+        assert f'id="tab-{tab}"' in page, f"{project}: no {tab} tab"
+    resources = page[page.index('id="tab-resources"'):]
+    for word in RESOURCE_WORDS:
+        assert word in resources, f"{project}: the Resources tab lacks '{word}' (python scripts/de10.py report --html)"
+    cfg = project_doc.json.loads((folder / "doc" / "project.json").read_text(encoding="utf-8"))
+    assert cfg["blocks"], f"{project}: doc/project.json lists no block"
+    for b in cfg["blocks"]:
+        assert f'id="block-{b["id"]}"' in page and (folder / "doc" / "blocks" / f'{b["id"]}.html').exists()
+        assert page.count(f'href="#block-{b["id"]}"') >= 1, f"{project}: block {b['id']} cannot be opened"
+    assert "FILL IN" not in page and "{{" not in page
+    for target in re.findall(r'\b(?:src|href)="([^"#][^"]*)"', page):
+        if not re.match(r"[a-z]+:", target):
+            assert (folder / target.partition("#")[0]).resolve().exists(), f"{project}/index.html points at {target}"
+
+
+@pytest.mark.parametrize("project", [p.name for p in TABBED_DIRS])
+def test_tabbed_project_has_its_folder(project):
+    folder = PROJECTS / project
+    assert (folder / f"{project}.qpf").exists(), f"{project}: project files (scripts/new_project.py)"
+    assert list((folder / "src").glob("*.sv")) + list((folder / "src").glob("*.v"))
+    assert list((folder / "sim").glob("tb_*.sv")), f"{project}: no testbench in sim/"
+    tracked = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", f"projects/{project}"], cwd=ROOT,
+                             capture_output=True, text=True).stdout.splitlines()
+    assert not [f for f in tracked if f.endswith((".sof", ".pof"))], f"{project}: bitstreams are not committed"

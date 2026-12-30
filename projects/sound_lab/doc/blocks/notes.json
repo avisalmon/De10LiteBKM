@@ -1,0 +1,72 @@
+{
+ "w": 946,
+ "h": 120,
+ "label": "The two buttons become single steps and repeats; a counter holds the note; a table gives its phase step and its frequency digits.",
+ "boxes": [
+  {
+   "x": 10,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "up, down",
+   "s": "debounced levels",
+   "k": "pin"
+  },
+  {
+   "x": 204,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "press + repeat",
+   "s": "one step, then after|0.4 s: 8 per second",
+   "k": "blk"
+  },
+  {
+   "x": 398,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "note",
+   "s": "0..36, stops at|both ends",
+   "k": "blk"
+  },
+  {
+   "x": 592,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "table",
+   "s": "37 rows: step,|ratio, hz_bcd",
+   "k": "blk"
+  },
+  {
+   "x": 786,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "step, ratio,",
+   "s": "hz_bcd, stroke",
+   "k": "pin"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M160,60 H204"
+  },
+  {
+   "d": "M354,60 H398",
+   "t": "+1 / -1",
+   "x": 357,
+   "y": 54
+  },
+  {
+   "d": "M548,60 H592",
+   "t": "6 bits",
+   "x": 551,
+   "y": 54
+  },
+  {
+   "d": "M742,60 H786"
+  }
+ ]
+}

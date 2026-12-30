@@ -1,0 +1,24 @@
+<p><b>Job.</b> Turns the sound into 128 bar heights, a new set 47 times a second.</p>
+<ul>
+<li><b>Average.</b> Every 4 samples become one: 12,207 samples a second. A bar is then 47.7 Hz wide and the 128
+bars reach 6.1 kHz. The average also removes most of what would fold back from above.</li>
+<li><b>Window.</b> Each of 256 such samples is multiplied by a Hann window (a ROM of 256 values): a tone that falls
+between two bars stays a narrow peak instead of spreading over all of them.</li>
+<li><b>FFT.</b> The samples go into <code>fft_r2</code> as they arrive; after the 256th it computes for 6,145
+clocks (1.5 sample times; what arrives meanwhile is skipped) and returns 256 results.</li>
+<li><b>Size.</b> For results 0..127: <code>max + 3/8 min</code> of <code>|re|</code> and <code>|im|</code>, within 7 % of
+the true length and no multiplier.</li>
+<li><b>Log.</b> The place of the top bit and the 3 bits after it: 8 steps per factor of two, 6 dB. 16 steps of
+floor (rounding noise) are taken off. A full-scale sine comes out of the FFT as 2<sup>13</sup>: height 88.</li>
+<li><b>Fall.</b> A bar jumps up at once and falls 2 steps (1.5 dB) per spectrum; a small memory holds the last
+height of each bar.</li>
+<li><b>Staying in step.</b> This block counts 256 samples in and the FFT counts them too. <code>rst</code> starts
+both together; and if the FFT has not answered 65,536 clocks after its last sample, both are started again.</li>
+<li><b>Out.</b> <code>bar_addr</code>, <code>bar_d</code>, <code>bar_we</code> write the bar memory that the screen reads on
+its own clock; <code>dbg_in</code> and <code>dbg_out</code> are the peaks into and out of the last FFT, for the report
+line.</li>
+</ul>
+<p><b>Verified by</b> <code>sim/tb_spectrum.sv</code>: a 440 Hz sine peaks in bar 9 at height 88 with far bars empty;
+1760 Hz in bar 37; half the volume is 7 steps lower (8 = 6 dB expected); knocked out of step on purpose, it recovers;
+the piano shows its fundamental and second harmonic. On the board: the report line gives the same sizes and bars,
+46.5 spectra a second.</p>
