@@ -1,0 +1,66 @@
+{
+ "w": 946,
+ "h": 120,
+ "label": "From the pixel's position: which character cell and which bar it is in; the font gives the text's dot, the bar memory the bar's height; layers decide the colour.",
+ "boxes": [
+  {
+   "x": 10,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "pxl_x, pxl_y",
+   "s": "640 x 480",
+   "k": "pin"
+  },
+  {
+   "x": 204,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "text",
+   "s": "40 x 30 cells,|4 lines, font8x8",
+   "k": "blk"
+  },
+  {
+   "x": 398,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "bars",
+   "s": "4 pixels each,|height x 3.5",
+   "k": "blk"
+  },
+  {
+   "x": 592,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "layers",
+   "s": "text > bar >|frame > grid",
+   "k": "blk"
+  },
+  {
+   "x": 786,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "Red, Green, Blue",
+   "s": "4 bits each",
+   "k": "pin"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M160,60 H204"
+  },
+  {
+   "d": "M354,60 H398"
+  },
+  {
+   "d": "M548,60 H592"
+  },
+  {
+   "d": "M742,60 H786"
+  }
+ ]
+}

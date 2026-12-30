@@ -1,0 +1,72 @@
+{
+ "w": 946,
+ "h": 120,
+ "label": "The three switches pass two registers, choose a target volume, and the volume moves toward it a little on every tick.",
+ "boxes": [
+  {
+   "x": 10,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "level",
+   "s": "SW[9:7]",
+   "k": "pin"
+  },
+  {
+   "x": 204,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "2 registers",
+   "s": "a switch may move|at any moment",
+   "k": "blk"
+  },
+  {
+   "x": 398,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "target",
+   "s": "0, 64, 128 ... 2048,|4095",
+   "k": "blk"
+  },
+  {
+   "x": 592,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "ramp",
+   "s": "at most 16 per tick|toward the target",
+   "k": "blk"
+  },
+  {
+   "x": 786,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "volume, on",
+   "s": "12 bit; on = not|silent",
+   "k": "pin"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M160,60 H204"
+  },
+  {
+   "d": "M354,60 H398",
+   "t": "level",
+   "x": 357,
+   "y": 54
+  },
+  {
+   "d": "M548,60 H592",
+   "t": "target",
+   "x": 551,
+   "y": 54
+  },
+  {
+   "d": "M742,60 H786"
+  }
+ ]
+}

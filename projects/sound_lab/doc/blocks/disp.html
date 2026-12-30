@@ -1,0 +1,12 @@
+<p><b>Job.</b> The library's screen chain: it asks the design for each pixel and shows it on a VGA monitor and on
+the shield's LCD at once.</p>
+<ul>
+<li><b>VGA.</b> <code>vga_controller</code> counts 640 &times; 480 at 60 Hz on the 25 MHz clock, gives the pixel's
+position (<code>pxl_x</code>, <code>pxl_y</code>) and makes the sync pulses.</li>
+<li><b>LCD.</b> <code>lcd_ctrl</code> sends the panel its start-up commands, then copies every pixel as two bytes,
+timed by the 100 MHz clock.</li>
+<li><b>Either screen works.</b> A board without the shield shows the same picture on a monitor at the VGA socket.</li>
+<li><b>The design's side.</b> <code>Red_level</code>, <code>Green_level</code>, <code>Blue_level</code> must be the colour
+of the pixel at <code>pxl_x</code>, <code>pxl_y</code> in the same clock.</li>
+</ul>
+<p>A library block (the hello-world design; skill <code>read-screen</code>).</p>

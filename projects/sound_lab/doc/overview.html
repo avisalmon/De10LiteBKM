@@ -1,0 +1,112 @@
+<h2>What it is</h2>
+<p>Sound Lab makes sound inside the FPGA, plays it on a real speaker, and shows its spectrum live on the screen.
+The board has no audio output of its own (only the shield's buzzer, which can do square waves), so a small digital
+amplifier, a MAX98357A, is wired to six pins of the 40-pin header. The FPGA sends it numbers, 48,828 of them every
+second, and the amplifier turns them into the movement of the speaker.</p>
+<p>It grows step by step. So far: a way to get samples out (<code>i2s_tx</code>), two sources (a sine wave,
+<code>sine_gen</code>, and a recorded piano note played from memory, <code>wave_player</code>), and a 256-point FFT of
+whatever is playing, drawn as 128 bars.</p>
+
+<h2>What it does</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Control</th><th>What happens</th><th>Where you see it</th></tr></thead>
+<tbody>
+<tr><td><code>SW[1:0]</code>: the mode</td><td><code>00</code> a sine wave. <code>01</code> a piano note, played from a
+  sound file in block memory. <code>1x</code> silence (kept for the next sounds).</td><td>The screen's header:
+  <code>MODE 0 SINE</code>, <code>MODE 1 PIANO</code></td></tr>
+<tr><td><code>SW[9:7]</code>: the volume</td><td><code>000</code> no sound (the amplifier is shut down) up to
+  <code>111</code> the loudest; each step is 6 dB.</td><td><code>LEDR[6:0]</code>: the level as a bar.
+  <code>HEX5..HEX4</code>: 0 to 99</td></tr>
+<tr><td>Button <b>A</b> (shield)</td><td>The note goes up one semitone. Hold it: after 0.4 s it steps 8 times a
+  second. In the piano mode every step strikes the note.</td>
+  <td rowspan="2"><code>HEX3..HEX0</code> and the screen: the frequency in Hz, 220 to 1760</td></tr>
+<tr><td>Button <b>B</b> (shield)</td><td>The note goes down one semitone, the same way.</td></tr>
+</tbody></table></div>
+<p>It starts on A4, 440 Hz. The range is three octaves, 37 notes, A3 to A6, and it stops at both ends. The piano
+is one recording played faster or slower, like a sampler: higher notes are shorter (1.34 s at A4, a third of a
+second at A6).</p>
+
+<h2>What you see</h2>
+<p>The same picture on the shield's LCD and on a VGA monitor: 128 bars from 0 to 6.1 kHz, 47.7 Hz each, on a
+logarithmic height scale (a grid line every 12 dB), redrawn 47 times a second. A sine is one narrow peak that moves
+with A and B; a piano note is a peak at the note and a row of smaller ones at its harmonics, fading as it dies
+away. These two pictures were read back from the board over USB (every 4th pixel, so the text is coarse):</p>
+<div class="two">
+<figure><img src="media/screen_sine.png" alt="The screen read back from the board in the sine mode: the header line, the grid, the frequency axis from 0 to 6 kHz, and one narrow peak of bars at the left, at 440 Hz" width="640" height="480"><figcaption>Mode 00: the sine at 440 Hz, level 3.</figcaption></figure>
+<figure><img src="media/screen_piano.png" alt="The screen read back from the board in the piano mode: a tall peak at 440 Hz and smaller peaks at its harmonics to the right" width="640" height="480"><figcaption>Mode 01: the piano's A4, a moment after it was struck.</figcaption></figure>
+</div>
+
+<h2>The numbers</h2>
+<table class="kv">
+<tr><td>Sample rate</td><td>48,828.125 samples per second (50 MHz / 16 / 64); 16 bit, signed</td></tr>
+<tr><td>Bit clock (BCLK)</td><td>3.125 MHz, 64 bits per sample; no master clock (the amplifier locks to BCLK)</td></tr>
+<tr><td>Sine</td><td>1024 points per cycle from a 256-entry quarter-wave table; within 101 of the exact sine at full
+  scale (32,767)</td></tr>
+<tr><td>Piano</td><td>32,768 samples of 16 bits at 24,414 Hz: 1.342 s, 64 M9K blocks; linear interpolation</td></tr>
+<tr><td>Volume</td><td>8 levels: 0, then 64 to 4095 of 4096 in factors of two (6 dB); a 5 ms ramp between levels</td></tr>
+<tr><td>Spectrum</td><td>256-point FFT of every 4th-sample average: 128 bars of 47.7 Hz, 0 to 6.1 kHz; 46.5 a
+  second measured on the board; 8 steps of height per 6 dB</td></tr>
+<tr><td>Amplifier</td><td>MAX98357A, powered from the header's 3.3 V, gain 9 dB (GAIN unconnected)</td></tr>
+</table>
+
+<h2>How it was tested</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>What</th><th>How</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td><code>i2s_tx</code></td><td><code>lib/sim/tb_i2s_tx.sv</code>: a receiver that reads the wires the way the
+  amplifier does</td><td>4,442 checks pass</td></tr>
+<tr><td><code>sine_gen</code></td><td><code>lib/sim/tb_sine_gen.sv</code>: every sample against a floating-point sine</td>
+  <td>9 checks pass; worst error 100.9 of 32,767</td></tr>
+<tr><td><code>wave_player</code></td><td><code>lib/sim/tb_wave_player.sv</code>: a ramp file at four speeds, the
+  volume, the end, a restart</td><td>419 checks pass</td></tr>
+<tr><td><code>note_select</code>, <code>volume_ctrl</code>, the chain, the piano file</td><td><code>sim/tb_sound_lab.sv</code>:
+  all 37 table rows, presses and repeats; the eight levels and the ramp; 440 Hz counted on the bits at the
+  amplifier's pins; the whole piano file played</td><td>173 checks pass</td></tr>
+<tr><td>The spectrum and the picture</td><td><code>sim/tb_spectrum.sv</code>: sine and piano through the FFT into
+  the bars, frames drawn into picture files; knocked out of step on purpose</td><td>8 checks pass</td></tr>
+<tr><td>The board, by the machine</td><td>Over USB: a test tone and a test note (<code>de10.py send T</code> /
+  <code>P</code>), the report line (<code>de10.py log</code>), the picture read back (<code>de10.py screen</code>)</td>
+  <td>Sizes, bar and rate as in simulation; the two pictures above; no button event in 40 s untouched</td></tr>
+<tr><td>The board, by a person</td><td>Listening and looking</td><td>The sine, the piano, the volume switches and
+  the live spectrum were confirmed</td></tr>
+</tbody></table></div>
+
+<h2>Three faults only the board showed</h2>
+<p>All three passed simulation; each was found by reading the board back over USB, and each is now in the block
+specs.</p>
+<ul>
+<li><b>Phantom button presses.</b> With the ADC's PLL chained behind the design's PLL, the buttons' readings dropped
+to zero in bursts. The ADC now has a clock pin of its own.</li>
+<li><b>The wrong first note.</b> The note table became a block-memory ROM whose address register, the note itself,
+powers up at 0: the design started on A3. The table is now kept in logic.</li>
+<li><b>A frozen picture.</b> The sample clock stopped when the amplifier was off, and the spectrum with it. It now
+never stops.</li>
+</ul>
+
+<h2>Status</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Item</th><th>State</th></tr></thead>
+<tbody>
+<tr><td>Sine and piano on the speaker, the volume on <code>SW[9:7]</code>, the mode on <code>SW[1:0]</code></td>
+  <td>Verified: simulation, and heard on the board</td></tr>
+<tr><td>The live spectrum on the LCD</td><td>Verified: simulation, the picture read back, and seen by a person</td></tr>
+<tr><td>The picture on a VGA monitor</td><td>Driven by the same signals; not looked at on a monitor yet</td></tr>
+<tr><td>A board without the shield (no buttons A and B)</td><td>Not tested: the open analog pins may read as
+  presses</td></tr>
+<tr><td>Loudness and distortion at full volume</td><td>Not measured</td></tr>
+<tr><td>The <code>.qar</code> archive, a card on the projects portal, the design in the flash</td><td>Not made yet</td></tr>
+</tbody></table></div>
+
+<h2>Build and load it</h2>
+<pre><code>python scripts/sim.py projects/sound_lab/sim/tb_sound_lab.sv
+python scripts/sim.py projects/sound_lab/sim/tb_spectrum.sv
+python scripts/new_project.py projects/sound_lab sound_lab_top --lib display speaker gamepad debounce \
+       sevenseg bcd font ram print debug mux cdc
+python scripts/de10.py build projects/sound_lab
+python scripts/de10.py program projects/sound_lab
+python scripts/de10.py send T 3
+python scripts/de10.py screen projects/sound_lab/logs/screen.png
+python scripts/de10.py report projects/sound_lab --html
+python scripts/project_doc.py projects/sound_lab</code></pre>
+<p>Wire the amplifier first (the Wiring tab), with the board unplugged. The last two lines write this page again
+from the build's report, the RTL and the <code>doc/</code> folder.</p>

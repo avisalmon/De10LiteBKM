@@ -227,3 +227,29 @@ Skills point at these numbers: add new ones at the end, never renumber. Only tra
     text files end their lines with CRLF, but Python's `Path.read_text()` and text-mode `open()` turn them into LF, so
     a script's assert on `"\r\n"` failed. Open with `newline=""` to see and keep the real line ends, and write back
     the same way.
+59. **A design that passes simulation plays the wrong note, counts buttons nobody pressed, shows a frozen or an
+    empty picture (`projects/sound_lab`).** Five board-only faults, each found by reading the board back over USB
+    (a report line, a test command, `de10.py screen`), none by simulation: (1) The ADC's PLL chained behind the
+    design's PLL (`gamepad` clocked from `pll25`'s 50 MHz): the readings dropped to 0 in bursts, as phantom
+    presses. Give the ADC its own clock pin: `MAX10_CLK1_50` to `gamepad`, `MAX10_CLK2_50` to `pll25` (both PLLs on
+    one pin do not fit: Error 170084). (2) A register's power-up value did not hold on the board (`note = START`
+    came up 0): set state that matters from a reset that waits for `locked`, not from an initial value alone.
+    (3) A `case` table read by a register becomes an M9K ROM with that register as its address register, which
+    starts at 0: `(* altera_attribute = "-name AUTO_ROM_RECOGNITION OFF" *)` keeps it in logic. (4) A clock-enable
+    or tick that stops when the output is off also stops everything measured with it (the spectrum froze at
+    volume 0): let the sample tick run always. (5) Two blocks that each count the same samples (a feeder and
+    `fft_r2`) can start out of step and wait for each other for ever: reset both together and add a watchdog.
+60. **Deleting two `wire` lines gave a flat picture, with only a warning.** An undeclared name is an implicit
+    1-bit wire: `pxl_x`, `pxl_y`, `r`, `g`, `b` became single bits, the build passed, the block testbenches passed
+    (they do not see the top level), and the screen was one colour. The sign in the log: VGA pins "stuck at GND".
+    Put `` `default_nettype none`` at the top of a top-level file (and `` `default_nettype wire`` at its end, with
+    `wire` written on the ports): the mistake is then an error. And after a build, list the stuck pins:
+    `grep "is stuck at" logs/build.log`.
+61. **A string one character too long loses its first characters; one too short gets a blank start.** A text given
+    to `line_printer` must be exactly `MAXLEN` characters: a concatenation wider than the port is cut at the top
+    (the line began `EC 0020` instead of `SPEC 0020`), a narrower one is filled with zero bytes at the top. Count
+    the characters with a line of Python before building. And the first lines of a `de10.py log` can be old ones
+    waiting in the board's 512-byte send buffer: do not measure a rate across them.
+62. **A test override left on looks like a broken design.** A USB command that forced a tone "for testing" stayed
+    on, so the switches did nothing when the user came back. A test mode ends by itself (a timer), is announced on
+    the pages, and is not used while a person is at the board.

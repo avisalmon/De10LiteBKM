@@ -1,0 +1,30 @@
+<p><b>Job.</b> Connects the board's pins to the blocks and holds what belongs to no block: the clocks and the
+reset, the mode, the choice of the sound source, the report line, the LEDs and the digits. Its next level is the
+block diagram: every coloured box opens.</p>
+<ul>
+<li><b>Clocks.</b> The PLL (<code>pll25</code>, from pin <code>MAX10_CLK2_50</code>) makes 50 MHz for the sound and its
+spectrum, 25 MHz for the picture and 100 MHz for the LCD. The ADC inside <code>gamepad</code> is clocked from the
+other pin, <code>MAX10_CLK1_50</code>: its own PLL needs a clock pin to itself (the two PLLs cannot share one), and
+chained behind <code>pll25</code> it gave readings that dropped to zero in bursts: phantom button presses.</li>
+<li><b>Reset.</b> <code>rst</code> is high until the PLL has been locked for 65,536 clocks. Only <code>spectrum</code>
+uses it (it and its FFT must start in step); every other register has a power-up value.</li>
+<li><b>Mode.</b> <code>SW[1:0]</code> through two registers: <code>00</code> the sine, <code>01</code> the piano,
+<code>1x</code> silence. Entering the piano mode strikes the note once.</li>
+<li><b>The sample loop.</b> <code>i2s_tx</code> pulses <code>tick</code> when it has taken a sample; the chosen source
+then has 1,024 clocks to offer the next one (the sine needs 4, the piano 9, plus one for the choice). The transmitter
+never stops, so <code>tick</code> also runs when the volume is 0: the spectrum then falls to nothing instead of
+freezing.</li>
+<li><b>Amplifier.</b> <code>GPIO[29]</code> (SD) follows <code>volume_ctrl</code>'s <code>on</code>: at level 0 the
+amplifier is shut down. <code>GPIO</code> is an <code>inout</code> bus: only bits 29..26 are driven.</li>
+<li><b>Test from the PC.</b> The letters <code>T</code> (sine) and <code>P</code> (piano, struck once) force the mode
+and level 3 for 8 seconds, whatever the switches say, so the sound and the picture can be checked with nobody at
+the board. <code>R</code> ends it at once.</li>
+<li><b>Report line.</b> Every 32 spectra (0.7 s) one text line goes to the PC: the spectrum count, the loudest bar
+and its height, the mode, the signal's peak at three places (the sound, into the FFT, out of it), the note, the
+buttons, the time, the strokes so far.</li>
+<li><b>Displays.</b> <code>LEDR[6:0]</code>: the volume level as a bar. <code>HEX3..0</code>: the note's frequency
+(the leading digit blank below 1000 Hz). <code>HEX5..4</code>: the volume as 0..99. The shield's status LED is on
+while the amplifier is on.</li>
+<li><b>Undeclared names are errors</b> in this file (<code>`default_nettype none</code>): a missing declaration once
+turned the pixel coordinates into single wires, and the picture into one flat colour.</li>
+</ul>

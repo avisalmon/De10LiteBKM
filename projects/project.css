@@ -218,3 +218,27 @@ footer { margin-top: 64px; padding: 24px 0 8px; border-top: 1px solid var(--line
   p.lead { font-size: 18px; }
   .cover, .cover.compact { padding-top: 28px; }
 }
+
+/* the tabbed project page, written by scripts/project_doc.py: tabs, the block chooser, port tables, the RTL view */
+.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); margin: 0 0 8px; position: sticky; top: 56px; z-index: 5; background: var(--bg); }
+.tabs [role=tab] { font: inherit; font-size: 15px; font-weight: 600; padding: 12px 16px; border: 0; background: none; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.tabs [role=tab]:hover { color: var(--ink); }
+.tabs [role=tab][aria-selected=true] { color: var(--accent-text); box-shadow: inset 0 -3px 0 var(--accent); }
+.tabs [role=tab]:focus-visible { outline-offset: -3px; }
+[role=tabpanel] > h2:first-child { margin-top: 0; padding-top: 18px; border-top: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 4px; }
+.chips a { font: 14px var(--mono); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--d-block); color: var(--ink); text-decoration: none; }
+.chips a.ip { background: var(--d-ip); }
+.chips a:hover { border-color: var(--accent); }
+.chips a.here { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+section.block > h2 { border-top: 0; margin-top: 8px; padding-top: 12px; }
+section.block .where { display: block; color: var(--muted); font-size: 14px; }
+table.ports td:first-child { white-space: nowrap; }
+table.ports .kind { color: var(--muted); font-size: 13px; }
+details.rtl summary { cursor: pointer; font-weight: 600; color: var(--accent-text); padding: 8px 0; }
+details.rtl pre { max-height: 70vh; overflow: auto; }
+details.rtl .ln { color: #7d8aa0; user-select: none; }
+.diagram svg a.go { cursor: pointer; }
+.diagram svg a.go:hover rect, .diagram svg a.go:focus rect { stroke: var(--accent); stroke-width: 2.5; }
+.diagram.wiring svg text.pn { font-size: 10px; fill: #cfd6e0; }
+.diagram.wiring svg text.on { fill: #fff; }

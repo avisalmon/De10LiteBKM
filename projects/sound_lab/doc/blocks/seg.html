@@ -1,0 +1,8 @@
+<p><b>Job.</b> One hexadecimal digit to the eight segment lines of a 7-segment display (low = lit; bit 7 is the
+decimal point, kept off).</p>
+<ul>
+<li><b>Here.</b> Six of them: <code>d0..d3</code> show the frequency digits of <code>hz_bcd</code>, <code>d4</code>,
+<code>d5</code> the volume. The top level blanks <code>HEX3</code> when the thousands digit is 0.</li>
+<li><b>Logic.</b> Combinational: a 16-row table.</li>
+</ul>
+<p>A library block (skill <code>use-board-io</code>).</p>

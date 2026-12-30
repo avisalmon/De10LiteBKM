@@ -1,0 +1,87 @@
+{
+ "w": 1020,
+ "h": 120,
+ "label": "On each tick the phase grows by step; its top bits read a quarter-wave table, the sign is put back, and the wave is multiplied by the volume.",
+ "boxes": [
+  {
+   "x": 10,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "step, tick",
+   "s": "inputs",
+   "k": "pin"
+  },
+  {
+   "x": 184,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "phase",
+   "s": "32-bit accumulator|+ step per tick",
+   "k": "blk"
+  },
+  {
+   "x": 358,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "quarter table",
+   "s": "256 x 15 bit ROM|index mirrored",
+   "k": "blk"
+  },
+  {
+   "x": 532,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "sign",
+   "s": "2nd half of the|wave: negate",
+   "k": "blk"
+  },
+  {
+   "x": 706,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "x volume",
+   "s": "16 x 12 multiply|(DSP), / 4096",
+   "k": "blk"
+  },
+  {
+   "x": 880,
+   "y": 30,
+   "w": 130,
+   "h": 60,
+   "t": "sample",
+   "s": "16 bit, signed",
+   "k": "pin"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M140,60 H184"
+  },
+  {
+   "d": "M314,60 H358",
+   "t": "10 bits",
+   "x": 317,
+   "y": 54
+  },
+  {
+   "d": "M488,60 H532",
+   "t": "mag",
+   "x": 491,
+   "y": 54
+  },
+  {
+   "d": "M662,60 H706",
+   "t": "wave",
+   "x": 665,
+   "y": 54
+  },
+  {
+   "d": "M836,60 H880"
+  }
+ ]
+}

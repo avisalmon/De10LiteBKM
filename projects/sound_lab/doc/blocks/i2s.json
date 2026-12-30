@@ -1,0 +1,72 @@
+{
+ "w": 946,
+ "h": 120,
+ "label": "A divider makes BCLK; a counter of 64 bits per frame makes LRC and takes a new sample at bit 0; the held sample is shifted out MSB first.",
+ "boxes": [
+  {
+   "x": 10,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "clk, enable",
+   "s": "50 MHz",
+   "k": "pin"
+  },
+  {
+   "x": 204,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "divider",
+   "s": "BCLK = clk / 16",
+   "k": "blk"
+  },
+  {
+   "x": 398,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "bit counter",
+   "s": "0..63, on BCLK's|falling edge",
+   "k": "blk"
+  },
+  {
+   "x": 592,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "hold + select",
+   "s": "takes sample at|bit 0, MSB first",
+   "k": "blk"
+  },
+  {
+   "x": 786,
+   "y": 30,
+   "w": 150,
+   "h": 60,
+   "t": "LRC BCLK DIN SD",
+   "s": "to the amplifier",
+   "k": "pin"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M160,60 H204"
+  },
+  {
+   "d": "M354,60 H398",
+   "t": "fall",
+   "x": 357,
+   "y": 54
+  },
+  {
+   "d": "M548,60 H592",
+   "t": "bit",
+   "x": 551,
+   "y": 54
+  },
+  {
+   "d": "M742,60 H786"
+  }
+ ]
+}

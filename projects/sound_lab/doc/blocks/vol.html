@@ -1,0 +1,12 @@
+<p><b>Job.</b> The volume from three slide switches, so the design needs no shield for it.</p>
+<ul>
+<li><b>Levels.</b> <code>level</code> 0 = off, 7 = full scale; each step is a factor of two in the wave's height,
+6 dB: 0, 64, 128, 256, 512, 1024, 2048, 4095.</li>
+<li><b>Ramp.</b> On every <code>tick</code> the volume moves at most 16 toward the level's value: the whole range in
+256 samples, 5 ms. A switch flipped in the middle of a wave does not click.</li>
+<li><b>on.</b> High unless the level is 0 and the volume has reached 0: the top level shuts the amplifier down only
+after the ramp has ended.</li>
+<li><b>Inputs.</b> The switches pass two registers first.</li>
+</ul>
+<p><b>Verified by</b> <code>sim/tb_sound_lab.sv</code>: off at level 0, each level twice the one below, no step
+larger than 16, on until the ramp down has finished. On the board: heard.</p>

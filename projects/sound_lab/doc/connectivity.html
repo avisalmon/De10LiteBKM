@@ -1,0 +1,52 @@
+<p>Every signal between the blocks of <code>sound_lab_top</code>, and every board pin it uses.</p>
+<h3>Between the blocks</h3>
+<div class="tablewrap"><table class="ports">
+<thead><tr><th>Signal</th><th>Width</th><th>From</th><th>To</th><th>What it carries</th></tr></thead>
+<tbody>
+<tr><td><code>clk</code></td><td>1</td><td><code>pll25</code> c1</td><td>all the sound blocks</td><td>50 MHz</td></tr>
+<tr><td><code>clk_25</code>, <code>clk_100</code></td><td>1 + 1</td><td><code>pll25</code> c0, c2</td><td>the screen, the PC link; the LCD</td><td>25 MHz, 100 MHz</td></tr>
+<tr><td><code>rst</code></td><td>1</td><td>the top (PLL locked + 1.3 ms)</td><td><code>spectrum</code></td><td>start in step</td></tr>
+<tr><td><code>a_raw</code>, <code>b_raw</code></td><td>1 + 1</td><td><code>gamepad</code> (ADC clock)</td><td><code>debounce</code></td><td>buttons A and B, from the thresholds</td></tr>
+<tr><td><code>btn_a</code>, <code>btn_b</code></td><td>1 + 1</td><td><code>debounce</code></td><td><code>note_select</code></td><td>the buttons, steady for 10 ms: up, down</td></tr>
+<tr><td><code>step</code></td><td>32</td><td><code>note_select</code></td><td><code>sine_gen</code></td><td>the note's phase step</td></tr>
+<tr><td><code>ratio</code></td><td>18</td><td><code>note_select</code></td><td><code>wave_player</code> rate</td><td>the note's playing speed (32768 = A4)</td></tr>
+<tr><td><code>stroke</code></td><td>1</td><td><code>note_select</code></td><td>the top: <code>strike</code></td><td>a press or a repeat</td></tr>
+<tr><td><code>strike</code></td><td>1</td><td>the top (piano mode: stroke, or entering the mode)</td><td><code>wave_player</code> start</td><td>play the note from its beginning</td></tr>
+<tr><td><code>hz_bcd</code></td><td>16</td><td><code>note_select</code></td><td><code>seven_segment</code> d0..d3, <code>spectrum_screen</code></td><td>the frequency, four decimal digits</td></tr>
+<tr><td><code>level</code></td><td>3</td><td><code>SW[9:7]</code></td><td><code>volume_ctrl</code></td><td>the volume level</td></tr>
+<tr><td><code>volume</code></td><td>12</td><td><code>volume_ctrl</code></td><td><code>sine_gen</code>, <code>wave_player</code>, the volume digits</td><td>0 = silent .. 4095</td></tr>
+<tr><td><code>sound_on</code></td><td>1</td><td><code>volume_ctrl</code></td><td><code>GPIO[29]</code>, the status LED</td><td>the amplifier on</td></tr>
+<tr><td><code>mode</code></td><td>2</td><td><code>SW[1:0]</code> (two registers)</td><td>the source choice, <code>spectrum_screen</code></td><td>00 sine, 01 piano, 1x silence</td></tr>
+<tr><td><code>s_sine</code>, <code>s_piano</code></td><td>16 + 16, signed</td><td><code>sine_gen</code>, <code>wave_player</code></td><td>the source choice</td><td>each source's sample</td></tr>
+<tr><td><code>sample</code></td><td>16, signed</td><td>the source choice (one register)</td><td><code>i2s_tx</code>, <code>spectrum</code></td><td>the sound</td></tr>
+<tr><td><code>tick</code></td><td>1</td><td><code>i2s_tx</code></td><td>the sources, <code>volume_ctrl</code>, <code>spectrum</code></td><td>one pulse per sample, 48,828 a second, never stops</td></tr>
+<tr><td><code>bar_wr_addr</code>, <code>bar_wr_d</code>, <code>bar_we</code></td><td>7 + 7 + 1</td><td><code>spectrum</code> (50 MHz)</td><td>the bar memory</td><td>a bar's new height</td></tr>
+<tr><td><code>bar_rd_addr</code>, <code>bar_q</code></td><td>7 + 7</td><td><code>spectrum_screen</code> (25 MHz)</td><td>the bar memory, and back</td><td>the bar under the pixel</td></tr>
+<tr><td><code>pxl_x</code>, <code>pxl_y</code></td><td>32 + 32</td><td><code>Screens_dispaly</code></td><td><code>spectrum_screen</code>, <code>debug_link</code></td><td>the pixel being drawn</td></tr>
+<tr><td><code>r</code>, <code>g</code>, <code>b</code></td><td>4 + 4 + 4</td><td><code>spectrum_screen</code></td><td><code>Screens_dispaly</code></td><td>its colour</td></tr>
+<tr><td><code>p_data</code>, <code>p_valid</code>, <code>p_ready</code></td><td>8 + 1 + 1</td><td><code>line_printer</code> (50 MHz)</td><td><code>byte_cdc</code>, then <code>tx_mux</code></td><td>the report line's bytes</td></tr>
+<tr><td><code>rx_data</code>, <code>rx_valid</code></td><td>8 + 1</td><td><code>jtag_uart</code></td><td><code>debug_link</code>, the top's test</td><td>a letter from the PC</td></tr>
+</tbody></table></div>
+<h3>Board pins</h3>
+<div class="tablewrap"><table class="ports">
+<thead><tr><th>Top port</th><th>Direction</th><th>Connected to</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><code>MAX10_CLK2_50</code></td><td>input</td><td>the board's 50 MHz oscillator</td><td>the PLL: everything but the ADC</td></tr>
+<tr><td><code>MAX10_CLK1_50</code></td><td>input</td><td>the board's 50 MHz oscillator</td><td>the ADC (the buttons)</td></tr>
+<tr><td><code>GPIO[26]</code></td><td>output</td><td>header pin 31 &rarr; amplifier LRC</td><td>left/right clock: one period per sample</td></tr>
+<tr><td><code>GPIO[27]</code></td><td>output</td><td>header pin 32 &rarr; amplifier BCLK</td><td>bit clock, 3.125 MHz</td></tr>
+<tr><td><code>GPIO[28]</code></td><td>output</td><td>header pin 33 &rarr; amplifier DIN</td><td>the sample bits</td></tr>
+<tr><td><code>GPIO[29]</code></td><td>output</td><td>header pin 34 &rarr; amplifier SD</td><td>high = play, low = shut down</td></tr>
+<tr><td><code>GPIO[25:0]</code>, <code>GPIO[35:30]</code></td><td>not driven</td><td>the rest of the header</td><td>free (high impedance)</td></tr>
+<tr><td>the ADC's analog pins</td><td>input</td><td>the shield's buttons</td><td>inside the ADC IP: not ports of the top</td></tr>
+<tr><td><code>SW[1:0]</code></td><td>input</td><td>slide switches</td><td>the mode</td></tr>
+<tr><td><code>SW[9:7]</code></td><td>input</td><td>slide switches</td><td>the volume</td></tr>
+<tr><td><code>SW[6:2]</code></td><td>input</td><td>slide switches</td><td>not used</td></tr>
+<tr><td><code>LEDR[6:0]</code></td><td>output</td><td>the red LEDs</td><td>the volume level as a bar</td></tr>
+<tr><td><code>HEX3..HEX0</code></td><td>output</td><td>7-segment digits</td><td>the frequency in Hz</td></tr>
+<tr><td><code>HEX5</code>, <code>HEX4</code></td><td>output</td><td>7-segment digits</td><td>the volume, 0..99</td></tr>
+<tr><td><code>VGA_R</code>, <code>VGA_G</code>, <code>VGA_B</code>, <code>VGA_HS</code>, <code>VGA_VS</code></td><td>output</td><td>the VGA socket</td><td>the picture, 640 &times; 480 at 60 Hz</td></tr>
+<tr><td><code>ARDUINO_IO[11:0]</code></td><td>output</td><td>the shield's LCD</td><td>the same picture</td></tr>
+<tr><td><code>ARDUINO_IO[12]</code></td><td>output</td><td>the shield's buzzer</td><td>held low: silent</td></tr>
+<tr><td><code>ARDUINO_IO[13]</code></td><td>output</td><td>the shield's status LED</td><td>on while the amplifier is on</td></tr>
+</tbody></table></div>

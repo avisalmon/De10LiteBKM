@@ -1,0 +1,119 @@
+{
+ "title": "Sound Lab",
+ "lead": "Sound from the FPGA on a real speaker, and its live spectrum on the screen: a sine or a piano note played from memory, through a digital amplifier on the 40-pin header.",
+ "badges": [
+  "ok:Runs on the board: heard, and the screen read back",
+  "Quartus Prime Lite 17.1",
+  "MAX98357A I2S amplifier + speaker needed",
+  "Screen: the LCD shield or a VGA monitor",
+  "Notes: the shield's buttons A and B"
+ ],
+ "blocks": [
+  {
+   "id": "top",
+   "module": "sound_lab_top",
+   "file": "src/sound_lab_top.sv",
+   "kind": "blk",
+   "diagram": "diagram.json",
+   "summary": "The top level: the board's pins, the clocks and reset, the mode, and the blocks wired together."
+  },
+  {
+   "id": "notes",
+   "module": "note_select",
+   "file": "src/note_select.sv",
+   "kind": "blk",
+   "summary": "Buttons to a note: 37 semitones, each as a phase step, a playing speed and decimal digits."
+  },
+  {
+   "id": "vol",
+   "module": "volume_ctrl",
+   "file": "src/volume_ctrl.sv",
+   "kind": "blk",
+   "summary": "Three switches to a volume: eight levels 6 dB apart, changed without a click."
+  },
+  {
+   "id": "sine",
+   "module": "sine_gen",
+   "file": "../../lib/rtl/sine_gen.sv",
+   "kind": "ip",
+   "summary": "The sine wave: a phase accumulator, a quarter-wave table and the volume multiply."
+  },
+  {
+   "id": "piano",
+   "module": "wave_player",
+   "file": "../../lib/rtl/wave_player.sv",
+   "kind": "ip",
+   "summary": "Plays a recorded sound from block memory at any speed: the piano note."
+  },
+  {
+   "id": "i2s",
+   "module": "i2s_tx",
+   "file": "../../lib/rtl/i2s_tx.sv",
+   "kind": "ip",
+   "summary": "Samples to the amplifier's three I2S wires; its tick is the sample clock of the whole design."
+  },
+  {
+   "id": "spec",
+   "module": "spectrum",
+   "file": "src/spectrum.sv",
+   "kind": "blk",
+   "summary": "The sound's samples to 128 bar heights, 47 times a second: average, window, FFT, log."
+  },
+  {
+   "id": "fft",
+   "module": "fft_r2",
+   "file": "src/fft_r2.sv",
+   "kind": "blk",
+   "summary": "The 256-point FFT: one butterfly unit, 16-bit fixed point (from projects/fft_lab, plus a reset)."
+  },
+  {
+   "id": "screen",
+   "module": "spectrum_screen",
+   "file": "src/spectrum_screen.sv",
+   "kind": "blk",
+   "summary": "The picture: the bars, the grid, the frequency axis and the header line, pixel by pixel."
+  },
+  {
+   "id": "disp",
+   "module": "Screens_dispaly",
+   "file": "../../lib/rtl/Screens_dispaly.sv",
+   "kind": "ip",
+   "summary": "The screens: VGA timing, and the same pixels copied to the shield's LCD."
+  },
+  {
+   "id": "link",
+   "module": "debug_link",
+   "file": "../../lib/rtl/debug_link.sv",
+   "kind": "ip",
+   "summary": "The PC link over the USB cable: the picture read back on request (and the report lines beside it)."
+  },
+  {
+   "id": "pad",
+   "module": "gamepad",
+   "file": "../../lib/rtl/gamepad.sv",
+   "kind": "ip",
+   "summary": "The shield's buttons, read through the MAX 10's ADC."
+  },
+  {
+   "id": "deb",
+   "module": "debounce",
+   "file": "../../lib/rtl/debounce.sv",
+   "kind": "ip",
+   "summary": "A button counts as changed only after it has been steady for 10 ms; brings it into the design's clock."
+  },
+  {
+   "id": "seg",
+   "module": "seven_segment",
+   "file": "../../lib/rtl/seven_segment.sv",
+   "kind": "ip",
+   "summary": "One digit, 0..F, to the eight segments of a 7-segment display."
+  },
+  {
+   "id": "bcd",
+   "module": "bin2bcd",
+   "file": "../../lib/rtl/bin2bcd.sv",
+   "kind": "ip",
+   "summary": "A binary number to decimal digits, for the volume display."
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+<p><b>Job.</b> The tone itself: a sine of any frequency, scaled by the volume.</p>
+<ul>
+<li><b>Method.</b> Direct digital synthesis: a 32-bit <code>phase</code> grows by <code>step</code> on every <code>tick</code>
+and wraps around once per cycle of the wave. <code>f = step &times; fs / 2<sup>32</sup></code>.</li>
+<li><b>The table.</b> The top 10 bits of the phase are a position among 1024 points. Only a quarter is stored (256
+values of 15 bits, 1 M9K): bit 30 mirrors the index (the wave runs back down), bit 31 flips the sign (the second
+half). The points sit half a step off zero, <code>sin((i + 0.5) &pi; / 512)</code>, so the mirrors fit exactly.</li>
+<li><b>Accuracy.</b> The phase below the top 10 bits is dropped, so a sample can be off by half a table step:
+at most 101 of 32,767 at full scale (measured 100.9).</li>
+<li><b>Volume.</b> <code>sample = wave &times; volume / 4096</code>: a 16 &times; 13 signed multiply in a DSP block. 4095 is full
+scale, 0 is silence; the peak is &plusmn;32,759, so nothing overflows.</li>
+<li><b>Pipeline.</b> <code>sample</code> is valid 4 clocks after <code>tick</code> (table, sign, multiply, output) and
+then holds until the next one.</li>
+<li><b>Reuse.</b> No file to load (the table is in the source), no clock or rate built in: any <code>tick</code> and any
+<code>step</code>. In <code>lib/rtl</code>; <code>scripts/new_project.py --lib speaker</code> adds it.</li>
+</ul>
+<p><b>Verified by</b> <code>lib/sim/tb_sine_gen.sv</code>: every sample of 0.2 s at 440 Hz against a floating-point
+sine, 88 cycles counted; half volume gives half the height; volume 64 gives 1/64; volume 0 gives exactly 0.</p>

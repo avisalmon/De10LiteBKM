@@ -1,0 +1,102 @@
+{
+ "w": 1026,
+ "h": 120,
+ "label": "Four samples are averaged into one; 256 of those pass a Hann window into the FFT; each of the first 128 results becomes a size, its logarithm, and a bar that jumps up and falls slowly.",
+ "boxes": [
+  {
+   "x": 10,
+   "y": 30,
+   "w": 118,
+   "h": 60,
+   "t": "sample, tick",
+   "s": "48.8 kHz",
+   "k": "pin"
+  },
+  {
+   "x": 158,
+   "y": 30,
+   "w": 118,
+   "h": 60,
+   "t": "average of 4",
+   "s": "12.2 kHz",
+   "k": "blk"
+  },
+  {
+   "x": 306,
+   "y": 30,
+   "w": 118,
+   "h": 60,
+   "t": "Hann window",
+   "s": "256-entry ROM,|multiply",
+   "k": "blk"
+  },
+  {
+   "x": 454,
+   "y": 30,
+   "w": 118,
+   "h": 60,
+   "t": "fft_r2",
+   "s": "256 points,|6,145 clocks",
+   "k": "blk"
+  },
+  {
+   "x": 602,
+   "y": 30,
+   "w": 118,
+   "h": 60,
+   "t": "size, log2",
+   "s": "max + 3/8 min;|8 steps = 6 dB",
+   "k": "blk"
+  },
+  {
+   "x": 750,
+   "y": 30,
+   "w": 118,
+   "h": 60,
+   "t": "fall",
+   "s": "128 x 7 memory:|-2 per spectrum",
+   "k": "blk"
+  },
+  {
+   "x": 898,
+   "y": 30,
+   "w": 118,
+   "h": 60,
+   "t": "bars",
+   "s": "to the bar memory",
+   "k": "pin"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M128,60 H158"
+  },
+  {
+   "d": "M276,60 H306",
+   "t": "1 of 4",
+   "x": 279,
+   "y": 54
+  },
+  {
+   "d": "M424,60 H454",
+   "t": "in_re",
+   "x": 427,
+   "y": 54
+  },
+  {
+   "d": "M572,60 H602",
+   "t": "re, im",
+   "x": 575,
+   "y": 54
+  },
+  {
+   "d": "M720,60 H750",
+   "t": "0..119",
+   "x": 723,
+   "y": 54
+  },
+  {
+   "d": "M868,60 H898"
+  }
+ ]
+}

@@ -1,0 +1,328 @@
+{
+ "w": 1000,
+ "h": 520,
+ "label": "Buttons choose the note and switches the volume and the mode; the sine generator or the piano player makes samples; the I2S transmitter sends them to the amplifier; the same samples go through the spectrum block and its FFT into a bar memory that the screen block draws on the LCD and VGA; a link to the PC reports and reads the picture back.",
+ "notes": [
+  {
+   "x": 12,
+   "y": 20,
+   "t": "The sound runs on 50 MHz from the PLL (pin MAX10_CLK2_50), the picture on 25 MHz, the LCD on 100 MHz; the ADC has its own clock pin (MAX10_CLK1_50)."
+  },
+  {
+   "x": 12,
+   "y": 508,
+   "t": "tick: one pulse per audio sample (48,828 a second) from i2s_tx to the two sources, the volume ramp and the spectrum. It never stops."
+  }
+ ],
+ "boxes": [
+  {
+   "x": 10,
+   "y": 40,
+   "w": 130,
+   "h": 60,
+   "t": "Buttons A, B",
+   "s": "shield, analog pins",
+   "k": "pin"
+  },
+  {
+   "x": 175,
+   "y": 40,
+   "w": 130,
+   "h": 60,
+   "t": "gamepad",
+   "s": "ADC, own clock pin",
+   "k": "ip",
+   "go": "pad"
+  },
+  {
+   "x": 340,
+   "y": 40,
+   "w": 130,
+   "h": 60,
+   "t": "debounce",
+   "s": "10 ms, 2 registers",
+   "k": "ip",
+   "go": "deb"
+  },
+  {
+   "x": 505,
+   "y": 40,
+   "w": 150,
+   "h": 60,
+   "t": "note_select",
+   "s": "A up, B down|A3 .. A6",
+   "k": "blk",
+   "go": "notes"
+  },
+  {
+   "x": 840,
+   "y": 40,
+   "w": 150,
+   "h": 60,
+   "t": "seven_segment x6",
+   "s": "HEX: Hz, volume",
+   "k": "ip",
+   "go": "seg"
+  },
+  {
+   "x": 10,
+   "y": 150,
+   "w": 130,
+   "h": 60,
+   "t": "SW[9:7]",
+   "s": "volume 0..7",
+   "k": "pin"
+  },
+  {
+   "x": 175,
+   "y": 150,
+   "w": 130,
+   "h": 60,
+   "t": "volume_ctrl",
+   "s": "6 dB steps, ramp",
+   "k": "blk",
+   "go": "vol"
+  },
+  {
+   "x": 505,
+   "y": 150,
+   "w": 150,
+   "h": 60,
+   "t": "sine_gen",
+   "s": "mode 00",
+   "k": "ip",
+   "go": "sine"
+  },
+  {
+   "x": 690,
+   "y": 150,
+   "w": 130,
+   "h": 60,
+   "t": "wave_player",
+   "s": "mode 01: piano|64 M9K",
+   "k": "ip",
+   "go": "piano"
+  },
+  {
+   "x": 10,
+   "y": 260,
+   "w": 130,
+   "h": 60,
+   "t": "SW[1:0]",
+   "s": "mode",
+   "k": "pin"
+  },
+  {
+   "x": 505,
+   "y": 260,
+   "w": 150,
+   "h": 60,
+   "t": "source select",
+   "s": "in the top: 00 sine,|01 piano, 1x silence",
+   "k": "blk",
+   "go": "top"
+  },
+  {
+   "x": 690,
+   "y": 260,
+   "w": 130,
+   "h": 60,
+   "t": "i2s_tx",
+   "s": "48.8 kHz, 16 bit",
+   "k": "ip",
+   "go": "i2s"
+  },
+  {
+   "x": 855,
+   "y": 260,
+   "w": 135,
+   "h": 60,
+   "t": "40-pin header",
+   "s": "GPIO[29:26] to the|amplifier, speaker",
+   "k": "pin"
+  },
+  {
+   "x": 175,
+   "y": 370,
+   "w": 130,
+   "h": 60,
+   "t": "spectrum",
+   "s": "average, window,|log, fall",
+   "k": "blk",
+   "go": "spec"
+  },
+  {
+   "x": 175,
+   "y": 445,
+   "w": 130,
+   "h": 46,
+   "t": "fft_r2",
+   "s": "256 points",
+   "k": "blk",
+   "go": "fft"
+  },
+  {
+   "x": 340,
+   "y": 370,
+   "w": 130,
+   "h": 60,
+   "t": "bar memory",
+   "s": "ram_dp 128 x 7,|two clocks",
+   "k": "ip"
+  },
+  {
+   "x": 505,
+   "y": 370,
+   "w": 150,
+   "h": 60,
+   "t": "spectrum_screen",
+   "s": "bars, grid, text",
+   "k": "blk",
+   "go": "screen"
+  },
+  {
+   "x": 690,
+   "y": 370,
+   "w": 130,
+   "h": 60,
+   "t": "Screens_dispaly",
+   "s": "VGA timing, LCD",
+   "k": "ip",
+   "go": "disp"
+  },
+  {
+   "x": 855,
+   "y": 370,
+   "w": 135,
+   "h": 60,
+   "t": "LCD shield, VGA",
+   "s": "the same picture",
+   "k": "pin"
+  },
+  {
+   "x": 505,
+   "y": 445,
+   "w": 150,
+   "h": 46,
+   "t": "debug_link",
+   "s": "+ report lines",
+   "k": "ip",
+   "go": "link"
+  },
+  {
+   "x": 855,
+   "y": 445,
+   "w": 135,
+   "h": 46,
+   "t": "PC, USB cable",
+   "s": "log, screen, send",
+   "k": "pin"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M140,70 H175"
+  },
+  {
+   "d": "M305,70 H340",
+   "t": "A, B",
+   "x": 308,
+   "y": 64
+  },
+  {
+   "d": "M470,70 H505",
+   "t": "up, down",
+   "x": 472,
+   "y": 92
+  },
+  {
+   "d": "M655,60 H840",
+   "t": "hz_bcd",
+   "x": 700,
+   "y": 54
+  },
+  {
+   "d": "M560,100 V150",
+   "t": "step",
+   "x": 566,
+   "y": 130
+  },
+  {
+   "d": "M630,100 V125 H755 V150",
+   "t": "ratio, stroke",
+   "x": 664,
+   "y": 119
+  },
+  {
+   "d": "M140,180 H175"
+  },
+  {
+   "d": "M305,180 H505",
+   "t": "volume (also to wave_player)",
+   "x": 312,
+   "y": 174
+  },
+  {
+   "d": "M580,210 V260"
+  },
+  {
+   "d": "M755,210 V236 H620 V260"
+  },
+  {
+   "d": "M140,290 H505",
+   "t": "mode",
+   "x": 150,
+   "y": 284
+  },
+  {
+   "d": "M655,290 H690",
+   "t": "sample",
+   "x": 656,
+   "y": 284
+  },
+  {
+   "d": "M820,290 H855",
+   "t": "4 wires",
+   "x": 822,
+   "y": 284
+  },
+  {
+   "d": "M540,320 V345 H240 V370",
+   "t": "sample",
+   "x": 250,
+   "y": 339
+  },
+  {
+   "d": "M240,430 V445"
+  },
+  {
+   "d": "M305,400 H340",
+   "t": "bars",
+   "x": 308,
+   "y": 394
+  },
+  {
+   "d": "M470,400 H505"
+  },
+  {
+   "d": "M655,400 H690",
+   "t": "RGB",
+   "x": 658,
+   "y": 394
+  },
+  {
+   "d": "M820,400 H855"
+  },
+  {
+   "d": "M580,430 V445",
+   "dash": true
+  },
+  {
+   "d": "M655,468 H855",
+   "t": "USB",
+   "x": 700,
+   "y": 462,
+   "dash": true
+  }
+ ]
+}

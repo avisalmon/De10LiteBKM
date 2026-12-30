@@ -5,6 +5,7 @@ They come from real sessions; most of them came from something going wrong.
 
 ## 2026-10-29
 
+- **Sound on a real speaker, and a second page standard.** An I2S amplifier on the 40-pin header (`i2s_tx`, `sine_gen`, `wave_player` in `lib/rtl`), `projects/sound_lab` with a live spectrum, and one tabbed project page generated from the RTL (`scripts/project_doc.py`). Five faults only the board showed, found by reading it back over USB. [gotchas 59-62](gotchas.md), [make-project](../.claude/skills/make-project/SKILL.md)
 - **Space Invaders, remade from the arcade's own program, in pure Verilog.** 55 invaders marching one per frame,
   shields bitten pixel by pixel, three kinds of bomb, the saucer, the attract mode with its demo game and the DIP
   switches; no CPU and no frame buffer, 7,170 LEs (14 %). A self-playing testbench (89 checks over 89,600 game
