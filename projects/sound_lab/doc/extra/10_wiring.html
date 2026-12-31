@@ -7,7 +7,7 @@
   <td>Vin 2.5 to 5.5 V; up to about 3 W into 4 ohm at 5 V. Seven pins: LRC, BCLK, DIN, GAIN, SD, GND, Vin.</td></tr>
 <tr><td>Speaker</td><td>Any small 4 to 8 ohm speaker, on the amplifier's two-pin connector (+ and &#8722;).</td><td>Never connect a speaker to an FPGA pin directly.</td></tr>
 <tr><td>6 jumper wires</td><td>Female ends for the header's pins.</td><td></td></tr>
-<tr><td>LCD / game-pad shield</td><td>Already on the Arduino connector: the wheel and buttons A and B.</td><td>The amplifier does not touch it.</td></tr>
+<tr><td>LCD / game-pad shield</td><td>Already on the Arduino connector: buttons A and B change the note.</td><td>The amplifier does not touch it.</td></tr>
 </tbody></table></div>
 
 <h2>Where the wires go</h2>
@@ -145,7 +145,8 @@ right end</b> (the end next to the VGA connector).</p>
   this project keeps every wire at 3.3 V.</li>
 <li>To be sure of the orientation, before connecting the amplifier: with the board powered, a multimeter from a ground
   point should read 3.3 V on pin 29 and 0 V on pin 30.</li>
-<li>Plug the USB cable back in, load the design, and turn the wheel up slowly.</li>
+<li>Plug the USB cable back in and load the design. Set <code>SW[1:0]</code> to <code>00</code> (the sine), then raise the volume
+  one step at a time from <code>SW[9:7]</code> = <code>001</code>.</li>
 </ol>
 <p class="note"><b>Why these pins.</b> Power, ground and four neighbouring GPIOs sit side by side, so the six wires stay together;
 nothing else in this BKM uses the 40-pin header. The orientation was read from the board's silkscreen numbers and then
