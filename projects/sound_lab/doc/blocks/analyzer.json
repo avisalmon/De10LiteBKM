@@ -1,0 +1,188 @@
+{
+ "w": 1030,
+ "h": 250,
+ "label": "Pairs of samples pass two windows (peaks and shifts, then shift and window) into the two FFTs; each bin's power and its logarithm give the bars and three sums (the tone, its harmonics, the rest), from which the numbers are made; bars and response points go to two memories that the screen reads; a controller chooses the tone, the silent windows and hold.",
+ "boxes": [
+  {
+   "x": 10,
+   "y": 30,
+   "w": 118,
+   "h": 60,
+   "t": "s, m, tag",
+   "s": "a pair every|1,024 clocks",
+   "k": "pin"
+  },
+  {
+   "x": 158,
+   "y": 30,
+   "w": 132,
+   "h": 60,
+   "t": "two windows",
+   "s": "W0: peaks, shifts|W1: shift, window",
+   "k": "blk"
+  },
+  {
+   "x": 320,
+   "y": 30,
+   "w": 118,
+   "h": 60,
+   "t": "fft2_1024",
+   "s": "both channels,|27,137 clocks",
+   "k": "blk",
+   "go": "fft2"
+  },
+  {
+   "x": 468,
+   "y": 30,
+   "w": 132,
+   "h": 60,
+   "t": "power, log unit",
+   "s": "per bin: re2 + im2,|L = 64 log2",
+   "k": "blk"
+  },
+  {
+   "x": 630,
+   "y": 30,
+   "w": 132,
+   "h": 60,
+   "t": "three sums",
+   "s": "the tone, its|harmonics, the rest",
+   "k": "blk"
+  },
+  {
+   "x": 792,
+   "y": 30,
+   "w": 110,
+   "h": 60,
+   "t": "the numbers",
+   "s": "GAIN THD FLAT|SINAD, grade",
+   "k": "blk"
+  },
+  {
+   "x": 932,
+   "y": 30,
+   "w": 88,
+   "h": 60,
+   "t": "sc_*",
+   "s": "screen and|report line",
+   "k": "pin"
+  },
+  {
+   "x": 10,
+   "y": 150,
+   "w": 118,
+   "h": 60,
+   "t": "keys, mode",
+   "s": "ev_left, ev_right,|ev_hold, mode_all",
+   "k": "pin"
+  },
+  {
+   "x": 158,
+   "y": 150,
+   "w": 132,
+   "h": 60,
+   "t": "controller",
+   "s": "tone, quiet, hold,|start again",
+   "k": "blk"
+  },
+  {
+   "x": 320,
+   "y": 150,
+   "w": 118,
+   "h": 60,
+   "t": "tone_k",
+   "s": "tone_quiet: to the|sound source",
+   "k": "pin"
+  },
+  {
+   "x": 468,
+   "y": 150,
+   "w": 132,
+   "h": 60,
+   "t": "bar memory",
+   "s": "ram_dp 256 x 16,|two clocks",
+   "k": "ip"
+  },
+  {
+   "x": 630,
+   "y": 150,
+   "w": 132,
+   "h": 60,
+   "t": "response memory",
+   "s": "raw 256 x 15, then|ram_dp 256 x 12",
+   "k": "ip"
+  },
+  {
+   "x": 792,
+   "y": 150,
+   "w": 228,
+   "h": 60,
+   "t": "analyzer_screen",
+   "s": "reads both on the pixel clock",
+   "k": "blk",
+   "go": "anscr"
+  }
+ ],
+ "wires": [
+  {
+   "d": "M128,60 H158"
+  },
+  {
+   "d": "M290,60 H320"
+  },
+  {
+   "d": "M438,60 H468",
+   "t": "bins",
+   "x": 441,
+   "y": 54
+  },
+  {
+   "d": "M600,60 H630",
+   "t": "L",
+   "x": 611,
+   "y": 54
+  },
+  {
+   "d": "M762,60 H792"
+  },
+  {
+   "d": "M902,60 H932"
+  },
+  {
+   "d": "M128,180 H158"
+  },
+  {
+   "d": "M290,180 H320"
+  },
+  {
+   "d": "M224,150 V90",
+   "t": "window, pair",
+   "x": 230,
+   "y": 124
+  },
+  {
+   "d": "M534,90 V150",
+   "t": "two bars, class",
+   "x": 540,
+   "y": 124
+  },
+  {
+   "d": "M696,90 V150",
+   "t": "a point per tone",
+   "x": 702,
+   "y": 124
+  },
+  {
+   "d": "M534,210 V232 H905 V210",
+   "t": "bar_q",
+   "x": 610,
+   "y": 228
+  },
+  {
+   "d": "M762,180 H792",
+   "t": "resp_q",
+   "x": 763,
+   "y": 174
+  }
+ ]
+}

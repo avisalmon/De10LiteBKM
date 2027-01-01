@@ -1,12 +1,13 @@
-<p><b>Job.</b> Reads the shield's analog controls. Sound Lab uses two of its outputs: buttons <code>A</code>
-and <code>B</code>.</p>
+<p><b>Job.</b> Reads the shield's analog controls. Sound Lab uses four of its outputs: buttons <code>A</code>
+and <code>B</code>, and the joystick's <code>Left</code> and <code>Right</code> (the analyzer's tone down and up).</p>
 <ul>
 <li><b>How.</b> The MAX 10's own ADC (an Altera IP, with its 10 MHz PLL) converts six analog pins in turn;
 <code>analog_input</code> keeps the latest 12-bit reading of each.</li>
 <li><b>Buttons.</b> A and B pull their channel low: pressed is a reading below 2048.</li>
 <li><b>Clock.</b> 50 MHz straight from the pin <code>MAX10_CLK1_50</code>, not from the design's PLL (see the top
 level: behind another PLL the readings dropped to zero in bursts).</li>
-<li><b>Outputs.</b> Not debounced, and on the ADC's clock: <code>debounce</code> brings A and B into the design's.</li>
+<li><b>Joystick.</b> Left and right share one channel: left is a high reading, right a middle one.</li>
+<li><b>Outputs.</b> Not debounced, and on the ADC's clock: <code>debounce</code> brings the four into the design's.</li>
 <li><b>Without the shield</b> the analog pins are open and the buttons' state is not defined: not tested.</li>
 </ul>
 <p>A library block, proven in <code>examples/04_gamepad</code> (skill <code>read-gamepad</code>).</p>

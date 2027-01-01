@@ -1,0 +1,52 @@
+<p><b>Job.</b> Makes everything the analyzer's screen shows: from pairs of samples (what the speaker plays, what the
+microphone hears) to the two sets of bars, the response curve and the numbers GAIN, THD, FLAT, SINAD and the grade.</p>
+<ul>
+<li><b>Two windows.</b> A window is 1,024 pairs (21 ms). In <b>W0</b> the room settles to the new sound, and each
+channel's largest sample is found: it gives the channel a right shift that brings it under 2<sup>16</sup>, so a
+quiet microphone keeps its bits and a loud one cannot overflow the FFT. <b>W1</b> is measured: shifted, held inside
+the FFT's limit, multiplied by the window (Hann in SCAN, none in ALL, whose tones fit the window exactly) and loaded
+into <code>fft2_1024</code>.</li>
+<li><b>The controller.</b> SCAN plays one tone per pair of windows: the odd bins 3, 5 .. 255 (<code>tone_k</code>;
+exactly k cycles in 1,024 samples, so a tone sits on its bin). After the last tone come 12 silent steps
+(<code>tone_quiet</code>), the last of which measures the room's noise, then a new sweep: 139 steps of 42 ms, 5.8
+seconds. ALL measures all 127 tones in every pair of windows: 24 results a second. <b>Hold</b> keeps SCAN on its
+tone and ALL on its picture; <b>left / right</b> step SCAN's tone and start its measurement again; a change of mode
+clears everything.</li>
+<li><b>The analysis</b> of a W1 runs while the next W0 goes by. The FFT computes (27,137 clocks), then bins 0 .. 511
+stream out, 3 clocks apart. For each bin: the power <code>re&sup2; + im&sup2;</code> of both channels, and its level
+<code>L = 64 log2(power)</code> from one shared log unit (the place of the highest 1, and a 64-entry table for the
+6 bits under it). Levels are differences of <code>L</code> (64 = 3.01 dB), so nothing here divides.</li>
+<li><b>Bars.</b> Each bin's two levels become two bar heights (100 pixels = 72 dB), and the microphone's bar gets a
+class: part of the tone, of a harmonic 2 .. 5, or the rest. They go to the bar memory. A bar is the level after
+the channel's shift: each channel's bars are on that window's own scale (the numbers put the shifts back).</li>
+<li><b>What is measured is what the screen shows.</b> Three sums of the microphone's power over bins 2 .. 255 (95 Hz
+to 12.2 kHz): the tone (bin k and its two neighbours, where the Hann window puts it; in ALL the 127 tones), the
+harmonics (three bins around 2k, 3k, 4k, 5k, while they are on the screen), and the rest. What the microphone hears
+above 12.2 kHz changes no number. (The first version counted up to 24.4 kHz: on a real speaker THD then read up
+to 99.9 % for tones from 4 to 8 kHz under a clean picture, because of what the microphone heard between 12.2 and
+24.4 kHz, which the screen did not show. Counted as now, the tones from 4.3 to 5.9 kHz read under 1 %.)</li>
+<li><b>The numbers.</b> GAIN = microphone tone over speaker tone. THD = harmonics over tone, in 0.1 % (none when no
+harmonic fits: tones above 6.1 kHz). SINAD = tone over the rest. FLAT (ALL) = half the spread of the tones' gains
+from 238 Hz to 10 kHz. The grade follows SINAD: GOOD from 30 dB, FAIR from 15 dB, else POOR (thresholds tuned on a
+real speaker and room: most single tones read 22 to 37 dB there). GAIN is a relative number: it compares two digital
+scales, it is not a sound pressure.</li>
+<li><b>NO MIC and CLIP.</b> A window in which the microphone's samples never change means no microphone (the pin's
+pull-up reads &minus;1 for ever). A sample within 0.8 % of the microphone's full scale, or one that had to be cut
+to the FFT's limit, sets CLIP.</li>
+<li><b>The response curve.</b> A small memory keeps one value per bin: a tone's gain and grade (SCAN adds one
+point per tone; ALL rewrites all 127), and for the even bins the noise level against the tones. After every
+analysis two passes over it find the strongest tone and give every bin its place under it (0 dB = the strongest):
+that goes to the memory the screen reads. A point of the sweep before is marked, and drawn darker.</li>
+<li><b>The label.</b> <code>tag</code> comes in with each pair; the one of a window's first pair comes out as
+<code>sc_tag</code> with that window's numbers. The top puts the sound source's phase there, which lets the PC make
+the very same samples again.</li>
+<li><b>Time.</b> 27,675 clocks (0.55 ms) from a window's last pair to <code>done</code>: the next window ends
+1,048,576 clocks later. A step or a hold may arrive while an analysis runs: it goes on with what it had.</li>
+</ul>
+<p><b>Verified by</b> <code>sim/tb_mic_analyzer.sv</code> against the bit-exact model
+(<code>assets/analyzer_model.py</code>, written first). Run 1, 85,446 pairs and 39 analyses: sweeps, one of them in a
+room with an echo, steps and holds also while an analysis runs, a microphone that is not there, clipping, ALL with
+an echo and on hold, two changes of mode: 95,508 checks. Run 2 (<code>-D HI</code>), 11 analyses in a noisy room
+where the harmonics leave the screen one after the other: 25,399 checks. After every analysis all scalars and every
+word of the three memories must equal the model's. On the board (<code>sim/board_check.py</code>, the loopback): 222
+windows, every number equal to the model.</p>

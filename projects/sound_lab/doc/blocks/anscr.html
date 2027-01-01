@@ -1,0 +1,28 @@
+<p><b>Job.</b> Draws the analyzer's picture, pixel by pixel: the two spectra back to back, the response curve, the
+numbers, the status line and the quality meter.</p>
+<ul>
+<li><b>The layout.</b> 640 &times; 480; text in 8 &times; 8 glyphs drawn twice the size (40 columns &times; 30 rows).
+Both plots start at x = 64 and give each bin (47.68 Hz) 2 pixels: bins 0 .. 255, 0 to 12.2 kHz.</li>
+<li><b>The spectra.</b> The speaker's bars grow up from the axis at y = 184, the microphone's grow down from
+y = 186: 100 pixels are 72 dB. A microphone bar's colour is its class: green the tone (in ALL the 127 tones), orange
+a harmonic 2 .. 5 of it, blue everything else.</li>
+<li><b>The response curve</b> (y = 304 .. 431): one dot per tone, its height the gain against the strongest tone
+(0 dB at y = 312, 2.33 pixels per dB, grid lines at 0, &minus;20 and &minus;40 dB). The dot's colour is the tone's
+grade; a dot of the sweep before is darker. Small blue dots are the noise between the tones.</li>
+<li><b>The numbers</b> (row 3): GAIN, then THD (SCAN; <code>--.-</code> when no harmonic of the tone is on the
+screen) or FLAT (ALL), then SINAD. Above them the mode and the tone's frequency. They are latched during vsync and
+turned into decimal digits in registers, so nothing changes in the middle of a picture.</li>
+<li><b>The status line</b> (row 4) shows the first of these that is true: the loopback test is on, no microphone,
+clipping, hold, a silent window.</li>
+<li><b>The meter</b> (right): SINAD from 0 to 60 dB on 320 rows, over three zones (POOR, FAIR from 15 dB, GOOD
+from 30 dB); the bar has the grade's colour and a white mark at its top.</li>
+<li><b>SCAN's cursor.</b> A darker column behind the tone's three bins, through both plots.</li>
+<li><b>Reading the memories.</b> The bar memory and the response memory answer one clock after their address, so
+the address is the bin of the pixel to the right of the one being drawn.</li>
+<li><b>Priority,</b> lowest first: background, grid, cursor, bars, dots, axes, meter, text.</li>
+</ul>
+<p><b>Verified by</b> <code>sim/tb_analyzer_screen.sv</code>: 14 pictures (moments of the core's test runs and three
+made-up extremes), scanned as the board scans them and compared with the model's pictures
+(<code>analyzer_model.py render</code>) by a hash over all 307,200 pixels: all equal. A grid line moved by one
+pixel on purpose fails every picture. On the board (<code>sim/board_check.py</code>): the whole screen read back in
+ALL and in SCAN, 0 of 307,200 pixels different from the model.</p>

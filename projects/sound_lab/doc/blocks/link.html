@@ -4,12 +4,23 @@
 12 bits each) and sends them as text. <code>python scripts/de10.py screen out.png</code> makes a picture of it.
 One sample lands on each bar, so the spectrum is read whole; the text is only partly legible at this step.</li>
 <li><b>Why every 4th.</b> Every 2nd pixel would need 114 M9K blocks; the piano holds 64 of the 182.</li>
+<li><b>Every pixel, in 16 parts.</b> The analyzer's screen has things 2 pixels wide, and its tones sit on the odd
+bins: a picture of every 4th pixel would not hold one of them. With <code>PHASED = 1</code> the letter <code>G</code>
+moves the grid of kept pixels to the next of its 4 &times; 4 places and sends that frame; <code>F</code> starts at
+the first place again. <code>python scripts/de10.py screen out.png --full</code> sends F, then G 15 times, and puts
+the 16 frames together: all 640 &times; 480 pixels, in 12 seconds, with the same small memory. The picture must
+stand still meanwhile (the analyzer: hold in ALL, or the letter <code>Z</code>).</li>
+<li><b>A trap it met.</b> The screen's column counter stops at 639 while a line is blanked, so a grid that keeps
+column 639 took that pixel again on every blanked clock. A pixel is now kept only when the column has just changed
+(the unit test found it).</li>
 <li><b>Events.</b> It also sends a line when a button or a switch changes (<code>T=</code> frame,
 <code>BTN=</code>, <code>SW=</code>).</li>
 <li><b>Report lines.</b> The top level's <code>line_printer</code> writes its line on the 50 MHz clock;
 <code>byte_cdc</code> carries the bytes to 25 MHz and <code>tx_mux</code> puts them on the same
 <code>jtag_uart</code>, never in the middle of another line.</li>
-<li><b>Letters in.</b> <code>F</code> and <code>?</code> are this block's; <code>T</code>, <code>P</code>, <code>R</code> are
-read by the top level.</li>
+<li><b>Letters in.</b> <code>F</code>, <code>G</code> and <code>?</code> are this block's; the others are read by the
+top level.</li>
 </ul>
-<p>A library block (skill <code>read-screen</code>). It is what found this design's two board-only faults.</p>
+<p>A library block (skill <code>read-screen</code>). It is what found this design's board-only faults, and what
+proves the analyzer's picture: <code>lib/sim/tb_debug_link.sv</code> checks 7 phased frames pixel by pixel, and on
+the board the 16 frames of the analyzer's screen equal the model's picture in all 307,200 pixels.</p>

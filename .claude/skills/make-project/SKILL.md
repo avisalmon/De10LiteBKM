@@ -79,7 +79,10 @@ and a fix in an example never silently changes a published project. The test che
    whole core with real video timing that hashes each frame (minutes to an hour), and the board: `de10.py send N`,
    `de10.py screen`, `model.py compare` (target 0 pixels). Add cases the presets cannot reach (angle corners, a
    held value, an arrow leaving its box); fixed test vectors over USB keep board checks independent of how the
-   board lies.
+   board lies. An instrument that measures the outside world (sound_lab's mic analyzer: a speaker, a microphone)
+   gets a loopback for the machine: its own output into its own input, silent and exact, and in the report line
+   whatever the model needs to make the same input again (gotcha 66). On the board every number of 222 windows
+   and every pixel of two full screens then equalled the model, with nobody in the room.
 3. **Review** before documenting. Read every source once, whole, and fix: width truncations (sized constants, sums
    through wires), double non-blocking writes to one register in a path, dead or unconnected signals (name them `_nc`),
    reserved words as names, every warning that comes from your files (`grep Warning logs/build.log | grep <file>`;
@@ -235,6 +238,17 @@ folder. Never edit `index.html`; edit `doc/` or the RTL and run the script again
 * The "stands on its own" test scans the project's code files for `examples/` and other projects' names: a
   git-ignored `build/` with stale generated `.s` files, or a dictionary key spelled `"examples"`, trips it as well
   as a real reach. Generated folders are skipped now; name a key something else.
+* After a testbench's first PASS, ask what it did not test (gotcha 64): run the block twice, make the test world
+  uneven (a room with an echo, not a flat one), reach every rule's other branch, and change one thing in the RTL
+  to see the testbench fail.
+* An instrument measures what it shows (gotcha 65). Its thresholds and grades are guesses until the real thing
+  was measured: keep them as named constants of the model, and say on the page where they came from.
+* A whole-design simulation that takes half an hour (sound_lab's `tb_top`: 26 minutes) stays out of the pytest
+  run. Say so on the page, flush its log after every line, and check that log with the script that checks the
+  board (`board_check.py --log`).
+* Keep what the real board printed (`sim/board_loopback.txt`, 23 kB) and let the project's test check the model
+  against it: a later change that no longer matches the board then fails in CI, with no board there. A `.log`
+  name is git-ignored: call it `.txt`.
 * A private project (one that must never reach GitHub) lives in `projects/<name>/` like the others but is listed,
   with its `tests/test_<name>.py`, in `.git/info/exclude`: git's ignore file that is itself not in the repo, so not
   even the name is public. `tests/test_projects.py` skips git-ignored project folders, so the public tests do not

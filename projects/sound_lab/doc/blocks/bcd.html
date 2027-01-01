@@ -1,6 +1,8 @@
 <p><b>Job.</b> A binary number to decimal digits (the double-dabble method), combinational.</p>
 <ul>
-<li><b>Here.</b> <code>BITS = 7</code>, <code>DIGITS = 2</code>: the volume as 0..99 for <code>HEX5..4</code>.</li>
-<li><b>Not used for the frequency:</b> <code>note_select</code>'s table already holds its digits.</li>
+<li><b>Here.</b> In the top: the volume as 0..99 for <code>HEX5..4</code> (7 bits, 2 digits) and the analyzer's
+tone in Hz for <code>HEX4..0</code> (14 bits, 5 digits). In <code>analyzer_screen</code>: five more, for the numbers
+on the screen; their results go through registers, so the slow path has a whole pixel clock.</li>
+<li><b>Not used for the note's frequency:</b> <code>note_select</code>'s table already holds its digits.</li>
 </ul>
 <p>A library block.</p>

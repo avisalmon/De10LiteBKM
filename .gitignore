@@ -63,6 +63,10 @@ examples/*/debug.stp
 examples/*/sim/*_dump.txt
 examples/*/sim/expected.ppm
 projects/*/sim/*_dump.txt
+# Sound Lab's test vectors (1.5 MB): written by assets/analyzer_model.py expect, in a second
+projects/sound_lab/sim/fft2_*.hex
+projects/sound_lab/sim/core_*.hex
+projects/sound_lab/sim/screen_*.hex
 
 # Program images built by a project's own toolchain (projects/<name>/tools): rebuilt in a second
 projects/*/build/

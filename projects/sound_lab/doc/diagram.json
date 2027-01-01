@@ -1,7 +1,7 @@
 {
  "w": 1000,
- "h": 520,
- "label": "Buttons choose the note and switches the volume and the mode; the sine generator or the piano player makes samples; the I2S transmitter sends them to the amplifier; the same samples go through the spectrum block and its FFT into a bar memory that the screen block draws on the LCD and VGA; a link to the PC reports and reads the picture back.",
+ "h": 716,
+ "label": "Buttons choose the note and switches the volume and the mode; the sine generator, the piano player or the multitone makes samples; the I2S transmitter sends them to the amplifier; the same samples go through the spectrum block and its FFT into a bar memory that the screen block draws on the LCD and VGA; a link to the PC reports and reads the picture back. In the analyzer's modes the microphone's samples come in through the I2S receiver, and the mic analyzer compares them with the speaker's in two FFTs and feeds its own screen block.",
  "notes": [
   {
    "x": 12,
@@ -10,8 +10,18 @@
   },
   {
    "x": 12,
-   "y": 508,
-   "t": "tick: one pulse per audio sample (48,828 a second) from i2s_tx to the two sources, the volume ramp and the spectrum. It never stops."
+   "y": 518,
+   "t": "tick: one pulse per audio sample (48,828 a second) from i2s_tx to the sources, the volume ramp and the spectrum. It never stops."
+  },
+  {
+   "x": 12,
+   "y": 700,
+   "t": "In the modes 10 and 11 analyzer_screen's colours go to Screens_dispaly instead of spectrum_screen's; mic_analyzer tells sine_gen which tone to play;"
+  },
+  {
+   "x": 12,
+   "y": 712,
+   "t": "the microphone gets i2s_tx's two clocks on two more pins of the header."
   }
  ],
  "boxes": [
@@ -20,7 +30,7 @@
    "y": 40,
    "w": 130,
    "h": 60,
-   "t": "Buttons A, B",
+   "t": "Buttons, joystick",
    "s": "shield, analog pins",
    "k": "pin"
   },
@@ -59,7 +69,7 @@
    "y": 40,
    "w": 150,
    "h": 60,
-   "t": "seven_segment x6",
+   "t": "seven_segment x7",
    "s": "HEX: Hz, volume",
    "k": "ip",
    "go": "seg"
@@ -89,7 +99,7 @@
    "w": 150,
    "h": 60,
    "t": "sine_gen",
-   "s": "mode 00",
+   "s": "mode 00; SCAN's tone",
    "k": "ip",
    "go": "sine"
   },
@@ -118,7 +128,7 @@
    "w": 150,
    "h": 60,
    "t": "source select",
-   "s": "in the top: 00 sine,|01 piano, 1x silence",
+   "s": "in the top: sine, piano,|SCAN's tone, 127 tones",
    "k": "blk",
    "go": "top"
   },
@@ -217,6 +227,65 @@
    "t": "PC, USB cable",
    "s": "log, screen, send",
    "k": "pin"
+  },
+  {
+   "x": 855,
+   "y": 150,
+   "w": 135,
+   "h": 60,
+   "t": "multitone",
+   "s": "mode 11: 127 tones|2 M9K",
+   "k": "blk",
+   "go": "multi"
+  },
+  {
+   "x": 855,
+   "y": 560,
+   "w": 135,
+   "h": 60,
+   "t": "40-pin header",
+   "s": "GPIO[32:30]: the|microphone",
+   "k": "pin"
+  },
+  {
+   "x": 690,
+   "y": 560,
+   "w": 130,
+   "h": 60,
+   "t": "i2s_rx",
+   "s": "24 bit, eye scan",
+   "k": "ip",
+   "go": "mic"
+  },
+  {
+   "x": 505,
+   "y": 560,
+   "w": 150,
+   "h": 60,
+   "t": "mic_analyzer",
+   "s": "modes 10, 11: windows,|numbers, curve",
+   "k": "blk",
+   "go": "analyzer"
+  },
+  {
+   "x": 505,
+   "y": 634,
+   "w": 150,
+   "h": 46,
+   "t": "fft2_1024",
+   "s": "2 x 1,024 points",
+   "k": "blk",
+   "go": "fft2"
+  },
+  {
+   "x": 340,
+   "y": 560,
+   "w": 130,
+   "h": 60,
+   "t": "analyzer_screen",
+   "s": "two spectra, curve,|numbers, meter",
+   "k": "blk",
+   "go": "anscr"
   }
  ],
  "wires": [
@@ -323,6 +392,36 @@
    "x": 700,
    "y": 462,
    "dash": true
+  },
+  {
+   "d": "M922,210 V244 H640 V260"
+  },
+  {
+   "d": "M855,590 H820",
+   "t": "SD",
+   "x": 828,
+   "y": 584
+  },
+  {
+   "d": "M690,590 H655",
+   "t": "m",
+   "x": 668,
+   "y": 584
+  },
+  {
+   "d": "M672,290 V536 H580 V560",
+   "t": "sample",
+   "x": 676,
+   "y": 350
+  },
+  {
+   "d": "M580,620 V634"
+  },
+  {
+   "d": "M505,590 H470",
+   "t": "bars",
+   "x": 473,
+   "y": 584
   }
  ]
 }

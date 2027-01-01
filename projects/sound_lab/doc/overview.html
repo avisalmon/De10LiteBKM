@@ -3,17 +3,22 @@
 The board has no audio output of its own (only the shield's buzzer, which can do square waves), so a small digital
 amplifier, a MAX98357A, is wired to six pins of the 40-pin header. The FPGA sends it numbers, 48,828 of them every
 second, and the amplifier turns them into the movement of the speaker.</p>
-<p>It grows step by step. So far: a way to get samples out (<code>i2s_tx</code>), two sources (a sine wave,
+<p>It grows step by step. First: a way to get samples out (<code>i2s_tx</code>), two sources (a sine wave,
 <code>sine_gen</code>, and a recorded piano note played from memory, <code>wave_player</code>), and a 256-point FFT of
 whatever is playing, drawn as 128 bars.</p>
+<p>Then the other direction: a digital microphone, an INMP441, on three more pins of the header, and the <b>mic
+analyzer</b>. The speaker plays test tones, the microphone hears what comes out, and the screen compares the two
+spectra live: how much of each tone arrives, how much distortion and noise come with it. It has a tab of its own,
+<a href="#analyzer">Mic analyzer</a>.</p>
 
 <h2>What it does</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Control</th><th>What happens</th><th>Where you see it</th></tr></thead>
 <tbody>
 <tr><td><code>SW[1:0]</code>: the mode</td><td><code>00</code> a sine wave. <code>01</code> a piano note, played from a
-  sound file in block memory. <code>1x</code> silence (kept for the next sounds).</td><td>The screen's header:
-  <code>MODE 0 SINE</code>, <code>MODE 1 PIANO</code></td></tr>
+  sound file in block memory. <code>10</code> the mic analyzer, SCAN: one test tone at a time. <code>11</code> the
+  mic analyzer, ALL: 127 tones at once.</td><td>The screen's header: <code>MODE 0 SINE</code>,
+  <code>MODE 1 PIANO</code>; the analyzer has its own screen</td></tr>
 <tr><td><code>SW[9:7]</code>: the volume</td><td><code>000</code> no sound (the amplifier is shut down) up to
   <code>111</code> the loudest; each step is 6 dB.</td><td><code>LEDR[6:0]</code>: the level as a bar.
   <code>HEX5..HEX4</code>: 0 to 99</td></tr>
@@ -21,6 +26,8 @@ whatever is playing, drawn as 128 bars.</p>
   second. In the piano mode every step strikes the note.</td>
   <td rowspan="2"><code>HEX3..HEX0</code> and the screen: the frequency in Hz, 220 to 1760</td></tr>
 <tr><td>Button <b>B</b> (shield)</td><td>The note goes down one semitone, the same way.</td></tr>
+<tr><td>The analyzer: button <b>A</b>, the joystick</td><td>A: hold on / off. Joystick left / right: SCAN's tone
+  down / up.</td><td>The analyzer's screen; <code>LEDR[9:7]</code>; <code>HEX4..HEX0</code>: the tone in Hz</td></tr>
 </tbody></table></div>
 <p>It starts on A4, 440 Hz. The range is three octaves, 37 notes, A3 to A6, and it stops at both ends. The piano
 is one recording played faster or slower, like a sampler: higher notes are shorter (1.34 s at A4, a third of a
@@ -36,6 +43,11 @@ away. These two pictures were read back from the board over USB (every 4th pixel
 <figure><img src="media/screen_piano.png" alt="The screen read back from the board in the piano mode: a tall peak at 440 Hz and smaller peaks at its harmonics to the right" width="640" height="480"><figcaption>Mode 01: the piano's A4, a moment after it was struck.</figcaption></figure>
 </div>
 
+<p>In the analyzer's modes the screen is another one: what the speaker plays above, what the microphone hears below,
+the response curve under them. This picture too was read back from the board, every pixel of it, while a small
+speaker played all 127 tones:</p>
+<figure><img src="media/analyzer_all.png" alt="The mic analyzer's screen in the ALL mode: the speaker's 127 equal bars above the axis, the microphone's bars below it, the response curve as a line of dots with a steep climb at the left, a peak near 900 Hz and a sharp dip near 7.4 kHz; GAIN minus 4 dB, FLAT plus minus 23 dB, SINAD 42 dB, GOOD" width="640" height="480"><figcaption>Mode 11: the mic analyzer, ALL. The Mic analyzer tab says how to read it.</figcaption></figure>
+
 <h2>The numbers</h2>
 <table class="kv">
 <tr><td>Sample rate</td><td>48,828.125 samples per second (50 MHz / 16 / 64); 16 bit, signed</td></tr>
@@ -47,6 +59,15 @@ away. These two pictures were read back from the board over USB (every 4th pixel
 <tr><td>Spectrum</td><td>256-point FFT of every 4th-sample average: 128 bars of 47.7 Hz, 0 to 6.1 kHz; 46.5 a
   second measured on the board; 8 steps of height per 6 dB</td></tr>
 <tr><td>Amplifier</td><td>MAX98357A, powered from the header's 3.3 V, gain 9 dB (GAIN unconnected)</td></tr>
+<tr><td>Microphone</td><td>INMP441: 24 bits, I2S, on the amplifier's two clocks; read 240 ns after the bit clock falls</td></tr>
+<tr><td>The analyzer's tones</td><td>127: the odd bins 3 .. 255 of a 1,024-point FFT, 143 Hz to 12.2 kHz, 95.4 Hz
+  apart; each has a whole number of cycles in the FFT's window</td></tr>
+<tr><td>A measurement</td><td>Two windows of 1,024 samples (settle, then measure): 42 ms. SCAN: a sweep of 127 tones
+  and 12 silent steps, 5.8 s. ALL: 24 measurements a second</td></tr>
+<tr><td>The analysis</td><td>Two 1,024-point FFTs at once, 18 bits: 27,137 clocks; all numbers 27,675 clocks (0.55 ms)
+  after the window's last sample</td></tr>
+<tr><td>Levels</td><td>64 &times; log2(power) from a 64-entry table: steps of 0.05 dB, no divider. Bars: 100 pixels =
+  72 dB. Grade: GOOD from 30 dB SINAD, FAIR from 15 dB</td></tr>
 </table>
 
 <h2>How it was tested</h2>
@@ -70,6 +91,33 @@ away. These two pictures were read back from the board over USB (every 4th pixel
 <tr><td>The board, by a person</td><td>Listening and looking</td><td>The sine, the piano, the volume switches and
   the live spectrum were confirmed</td></tr>
 </tbody></table></div>
+<p>The mic analyzer was built model first: a program that computes, in the same integers, everything the
+hardware computes (<code>assets/analyzer_model.py</code>), then the hardware copied from it, then every level
+compared with it.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>What</th><th>How</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>The model itself</td><td><code>analyzer_model.py selftest</code>: its FFT and its logarithm against floating
+  point</td><td>FFT: 67 dB signal to error at full scale; logarithm: within 0.06 dB</td></tr>
+<tr><td><code>i2s_rx</code></td><td><code>lib/sim/tb_i2s_rx.sv</code>: a model of the microphone behind four wire
+  delays, and no microphone</td><td>4,349 checks pass</td></tr>
+<tr><td><code>fft2_1024</code></td><td><code>sim/tb_fft2_1024.sv</code>: five pairs of inputs, every output bit
+  against the model</td><td>5,131 checks pass</td></tr>
+<tr><td><code>mic_analyzer</code></td><td><code>sim/tb_mic_analyzer.sv</code>, two runs (50 analyses): after each, all
+  numbers and every word of its three memories against the model</td><td>95,508 and 25,399 checks pass</td></tr>
+<tr><td><code>analyzer_screen</code></td><td><code>sim/tb_analyzer_screen.sv</code>: 14 pictures against the model's,
+  all 307,200 pixels of each</td><td>All equal; a grid line moved by one pixel is caught</td></tr>
+<tr><td>The whole design</td><td><code>sim/tb_top.sv</code>: the real top with stand-ins for the Altera IP, a
+  microphone model on the pins, the PC's letters; then <code>board_check.py --log</code> on what it printed</td>
+  <td>32 checks pass (26 minutes); every loopback line it printed equal to the model</td></tr>
+<tr><td>The board, by the machine</td><td><code>sim/board_check.py</code>, the loopback: the analyzer hears the
+  speaker's own samples, so the model can redo every window from the report line</td><td>222 windows, all 127
+  tones: every number equal to the model. The screen read back in ALL and SCAN: 0 of 307,200 pixels differ</td></tr>
+<tr><td>The board, through the air</td><td>A small speaker, the INMP441 beside it, level 3:
+  <code>send A</code>, <code>send S</code>, the report lines and the screen</td><td>The microphone is read (eye scan
+  steady from 40 ns, read at 240 ns); a response curve, THD and SINAD that repeat from sweep to sweep (the Mic
+  analyzer tab)</td></tr>
+</tbody></table></div>
 
 <h2>Three faults only the board showed</h2>
 <p>All three passed simulation; each was found by reading the board back over USB, and each is now in the block
@@ -83,6 +131,22 @@ powers up at 0: the design started on A3. The table is now kept in logic.</li>
 never stops.</li>
 </ul>
 
+<h2>What the analyzer's first hours on the board showed</h2>
+<p>The analyzer's core and its screen passed their simulations at the first run (its FFT needed one fix), and its
+numbers on the board equalled the model's at the first try. What was wrong was not in the arithmetic:</p>
+<ul>
+<li><b>A picture that could not show the tones.</b> The screen read-back kept every 4th pixel; the analyzer draws
+2 pixels per bin and its tones are the odd bins: not one of them would have been in the picture. The PC link now
+reads every pixel in 16 frames (<code>de10.py screen --full</code>; block <code>debug_link</code>).</li>
+<li><b>A number without a visible reason.</b> On the real speaker THD read 99.9 % under a clean picture. The
+analyzer counted harmonics up to 24.4 kHz, the screen shows 12.2 kHz: what it counted was there, and off the
+screen. Now what is measured is what is shown.</li>
+<li><b>A grade that said nothing.</b> The thresholds were guesses (40 and 20 dB); in a real room nearly every tone
+was FAIR. They are now 30 and 15 dB, where this room's tones divide.</li>
+<li><b>A test that was too kind.</b> The first test room was flat, so FLAT was always 0 and was never really
+tested. The test room got an echo, and the tones a second run where harmonics leave the screen.</li>
+</ul>
+
 <h2>Status</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Item</th><th>State</th></tr></thead>
@@ -93,6 +157,16 @@ never stops.</li>
 <tr><td>The picture on a VGA monitor</td><td>Driven by the same signals; not looked at on a monitor yet</td></tr>
 <tr><td>A board without the shield (no buttons A and B)</td><td>Not tested: the open analog pins may read as
   presses</td></tr>
+<tr><td>The mic analyzer's arithmetic and picture</td><td>Verified: simulation against the model, and on the board
+  in loopback (every number and every pixel equal to the model)</td></tr>
+<tr><td>The INMP441 microphone (the Wiring tab's second drawing)</td><td>Verified on the board: read with steady
+  timing; it measures a real speaker, and the results repeat</td></tr>
+<tr><td>The analyzer by hand: button A, the joystick, NO MIC with the wire pulled, CLIP at a high volume</td>
+  <td>In simulation and over USB only; to do by a person at the board</td></tr>
+<tr><td>How the analyzer sounds and looks on the LCD</td><td>To do by a person (the pictures here were read back over
+  USB)</td></tr>
+<tr><td>What the numbers mean in sound pressure; other speakers, distances, volumes</td><td>Not measured: GAIN is
+  relative, and one setup was tried, at level 3</td></tr>
 <tr><td>Loudness and distortion at full volume</td><td>Not measured</td></tr>
 <tr><td>The <code>.qar</code> archive, a card on the projects portal, the design in the flash</td><td>Not made yet</td></tr>
 </tbody></table></div>
@@ -100,13 +174,26 @@ never stops.</li>
 <h2>Build and load it</h2>
 <pre><code>python scripts/sim.py projects/sound_lab/sim/tb_sound_lab.sv
 python scripts/sim.py projects/sound_lab/sim/tb_spectrum.sv
-python scripts/new_project.py projects/sound_lab sound_lab_top --lib display speaker gamepad debounce \
-       sevenseg bcd font ram print debug mux cdc
+python projects/sound_lab/assets/analyzer_model.py expect
+python scripts/sim.py projects/sound_lab/sim/tb_fft2_1024.sv
+python scripts/sim.py projects/sound_lab/sim/tb_mic_analyzer.sv
+python scripts/sim.py projects/sound_lab/sim/tb_mic_analyzer.sv -D HI
+python scripts/sim.py projects/sound_lab/sim/tb_analyzer_screen.sv
 python scripts/de10.py build projects/sound_lab
 python scripts/de10.py program projects/sound_lab
 python scripts/de10.py send T 3
 python scripts/de10.py screen projects/sound_lab/logs/screen.png
+python projects/sound_lab/sim/board_check.py
+python scripts/de10.py send A 3
+python scripts/de10.py send Z 1
+python scripts/de10.py screen projects/sound_lab/logs/analyzer.png --full
+python scripts/de10.py send R 1
 python scripts/de10.py report projects/sound_lab --html
 python scripts/project_doc.py projects/sound_lab</code></pre>
-<p>Wire the amplifier first (the Wiring tab), with the board unplugged. The last two lines write this page again
-from the build's report, the RTL and the <code>doc/</code> folder.</p>
+<p>Run them from the repository's folder. Wire the amplifier and the microphone first (the Wiring tab), with the
+board unplugged. <code>analyzer_model.py expect</code> writes the test vectors the three analyzer testbenches read
+(they are not kept in git). The Quartus project is in the repository: <code>scripts/new_project.py</code> wrote
+<code>sound_lab.qsf</code> for the top <code>sound_lab_top</code> with the library parts <code>display speaker mic
+gamepad debounce sevenseg bcd font ram print debug mux cdc</code>; run it again only after adding a source file. <code>board_check.py</code> is silent and needs no microphone; <code>send A</code>
+plays the 127 tones for a minute. The last two lines write this page again from the build's report, the RTL and
+the <code>doc/</code> folder.</p>

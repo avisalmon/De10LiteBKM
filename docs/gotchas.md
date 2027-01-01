@@ -253,3 +253,47 @@ Skills point at these numbers: add new ones at the end, never renumber. Only tra
 62. **A test override left on looks like a broken design.** A USB command that forced a tone "for testing" stayed
     on, so the switches did nothing when the user came back. A test mode ends by itself (a timer), is announced on
     the pages, and is not used while a person is at the board.
+63. **The screen read-back could not see what the design draws.** `debug_link` with `STEP 4` keeps one pixel of
+    every 4 x 4. Sound Lab's mic analyzer draws a bar 2 pixels wide per FFT bin and its 127 tones are the odd bins:
+    every bar is at x = 2 or 3 (mod 4), so not one tone would have been in the captured picture, under a correct
+    screen. `debug_link #(.STEP(4), .PHASED(1))` and `python scripts/de10.py screen out.png --full` read every
+    pixel with the same 30 M9K: `F`, then 15 times `G`, each frame from the grid's next place, put together into
+    640 x 480 in about 12 s. Two traps on the way: (1) `vga_controller`'s column counter stays at 639 (and the row
+    at 479) while the line is blanked, so a grid place that holds column 639 took that pixel again on every blanked
+    clock; a pixel is now kept only when the column has just changed (the unit test found it, not the board).
+    (2) The picture must stand still for the 16 frames: a "hold" that keeps measuring does not (the first capture
+    of a held tone was smeared). Give the design a freeze letter for the machine (Sound Lab: `Z`) (`read-screen`).
+64. **A test that is too kind passes at the first run and proves little.** Three cases in Sound Lab's mic analyzer.
+    (1) The FFT's first transform was right and every one after it wrong: a counter did not return to 0 after
+    the unload. A testbench with one transform would have passed. Run a block twice in its testbench. (2) The analyzer's first test room was flat
+    (the microphone heard the speaker's signal, weaker, plus noise), so FLAT was 0 in every analysis and was never
+    tested; the tones were low, so no harmonic ever left the screen and that rule was never reached. The room got
+    an echo and the testbench a second run with high tones (`-D HI`). (3) A picture testbench that compares with
+    the model's picture says nothing until a wrong picture fails it: move one grid line by a pixel in the RTL
+    and see it fail. After the first PASS, list every output and ask which case would fail if it were wrong
+    (`make-project`).
+65. **A number without a visible reason: THD 99.9 % under a clean picture.** The analyzer summed the microphone's
+    power over all 512 bins of its FFT (to 24.4 kHz); its screen shows 256 (to 12.2 kHz). On a real speaker the
+    microphone heard as much between the two as the tone itself: counted, and invisible. An instrument measures what it shows: the sums
+    now stop where the picture stops, and THD reads `--.-` for a tone whose harmonics are all off the screen. The
+    same hour showed that thresholds chosen at the desk are guesses: GOOD from 40 dB and FAIR from 20 dB made
+    nearly every real tone FAIR; 30 and 15 dB are where the room's tones divide. Keep such rules as named
+    constants of the model (its `constants` command prints the RTL's localparams), so a change is one line, the
+    vectors again, and every testbench again (`make-project`).
+66. **A board check that could only say "about right".** With a window function the analyzer's numbers depend on
+    where in the test signal the window starts (the sine's phase; the place in the multitone's file), so the model
+    could not redo a window of the board from its report line. Every sample now carries a 10-bit label (the
+    sine's phase, or the file's index); the analyzer keeps the label of the window's first sample and prints it
+    (`PH`). From the line's tone, volume and `PH` the model makes the same 1,024 samples, and all eight numbers of
+    222 windows on the board equal the model's. The loopback that makes this possible is built for the machine:
+    the speaker's own samples into the microphone's input (shifted so the gain reads exactly -12 dB), the
+    amplifier shut down, so the check is silent and needs nobody in the room. Decide what the machine will
+    compare before the design is frozen: the label had to go through the core (`make-project`).
+67. **Four small traps of a long session with a board.** (1) A testbench's `$fwrite` log stays empty until the file
+    is closed: `$fflush(f)` after each line, and a 26-minute simulation can be read and checked while it runs.
+    (2) The first JTAG command after the PC wakes from sleep can fail: run it again before looking for a fault
+    (and a sleeping PC pauses the build and the simulation: gotcha 28). (3) A letter written to the JTAG terminal
+    is lost when the terminal is closed less than about 0.8 s later: an `R` that never arrived left the test
+    loopback on (gotcha 62 again). Wait after the last letter and read the state back. (4) Small digits in a
+    captured picture are easy to misread (68 for 69): take a number from the report line, and compare pictures
+    by program, not by eye.

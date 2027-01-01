@@ -7,11 +7,18 @@
 //   on 'F': grabs one frame, every STEP-th pixel and line (STEP 2 -> 320x240), and sends
 //     FRAME 320 240 / 240 lines of 320 pixels, 3 hex digits (RGB444) each / END
 //   STEP 2 catches every dot of the x2 and x4 text; the buffer then takes ~56% of the M9K RAM.
-// PC -> FPGA: '?' status line, 'F' frame, 'B' beep for about a quarter second.
+//   STEP 4 (160x120) takes a quarter of that, but sees only every 4th pixel and line: a design that draws
+//   2-pixel things (a bar per 2 pixels, x2 text) loses most of them. PHASED = 1 reads every pixel with the small
+//   buffer, a part at a time: 'G' moves the grid to the next of its STEP x STEP places (first along x, then down)
+//   and grabs a frame like 'F'; 'F' starts again at the first place. So F, then G STEP*STEP-1 times (15 for
+//   STEP 4), gives the whole 640x480 picture: frame n holds the pixels (STEP*i + n % STEP, STEP*j + n / STEP).
+//   The picture must stand still meanwhile (python scripts/de10.py screen out.png --full does it).
+// PC -> FPGA: '?' status line, 'F' frame, 'B' beep for about a quarter second; with PHASED also 'G'.
 // ***********************************************
 
 module debug_link #(
-	parameter STEP = 2		// 2 or 4
+	parameter STEP = 2,		// 2 or 4
+	parameter PHASED = 0		// 1: 'G' grabs the next part of the picture (see above); 0: no 'G', as it always was
 )(
 	input					clk,			// pixel clock (25 MHz)
 	input					resetN,
@@ -59,7 +66,10 @@ reg	[11:0]	fb [0:W*H-1];
 reg	[16:0]	fb_waddr;
 reg	[16:0]	fb_raddr;
 reg	[11:0]	fb_q;
-wire			on_grid = (pxl_x % STEP == 0) && (pxl_y % STEP == 0) && (pxl_x < 640) && (pxl_y < 480);
+wire	[1:0]	ox, oy;		// the grid's place: the pixels (STEP*i + ox, STEP*j + oy) are kept
+wire			new_x;		// this column was not here a clock ago (pxl_x stays at 639 while the line is blanked)
+wire			on_grid = (pxl_x % STEP == ox) && (pxl_y % STEP == oy) && (pxl_x < 640) && (pxl_y < 480) && new_x;
+wire			first_on = (ox == 2'd0) && (oy == 2'd0);		// pixel (0,0) is one of them
 
 wire			fb_we;
 
@@ -81,6 +91,35 @@ reg	[7:0]		ch;
 
 assign beep = (beep_cnt != 0);
 assign fb_we = ((st == GRAB) && on_grid) || ((st == GRAB_WAIT) && pxl_x == 0 && pxl_y == 0);	// (0,0) too
+
+generate
+	if (PHASED) begin : phased
+		reg	[1:0]	ox_r = 0, oy_r = 0;
+		always @(posedge clk) if (rx_valid) begin
+			if (rx_data == "F" || rx_data == "f") begin
+				ox_r <= 0;
+				oy_r <= 0;
+			end
+			if (rx_data == "G" || rx_data == "g") begin
+				ox_r <= (ox_r == STEP - 1) ? 2'd0 : ox_r + 1'b1;
+				if (ox_r == STEP - 1) oy_r <= (oy_r == STEP - 1) ? 2'd0 : oy_r + 1'b1;
+			end
+		end
+		assign ox = ox_r;
+		assign oy = oy_r;
+		// the screen's counters stop at the last column (and line) while it is blanked: a grid that holds
+		// column 639 would take that pixel again on every blanked clock. (Line 479 comes again too, but the
+		// frame is full by then.) The grid at (0, 0) never holds them: nothing to guard without PHASED.
+		reg	[9:0]	x_d = 0;
+		always @(posedge clk) x_d <= pxl_x[9:0];
+		assign new_x = (pxl_x[9:0] != x_d);
+	end
+	else begin : fixed
+		assign ox = 2'd0;
+		assign oy = 2'd0;
+		assign new_x = 1'b1;
+	end
+endgenerate
 
 function automatic [7:0] status_char(input [5:0] i, input [15:0] t, input [7:0] b, input [1:0] k, input [9:0] s, input [11:0] w);
 	case (i)
@@ -127,6 +166,7 @@ always @(posedge clk) begin
 	if (rx_valid) begin
 		if (rx_data == "?")                    want_status <= 1;
 		if (rx_data == "F" || rx_data == "f")  want_frame <= 1;
+		if (PHASED != 0 && (rx_data == "G" || rx_data == "g"))  want_frame <= 1;
 		if (rx_data == "B" || rx_data == "b")  beep_cnt <= 23'd6_250_000;	// 0.25 s
 	end
 	if (state_now != state_d)
@@ -155,7 +195,7 @@ always @(posedge clk) begin
 		end
 
 		GRAB_WAIT: if (pxl_x == 0 && pxl_y == 0) begin	// pixel (0,0) is written now at address 0
-			fb_waddr <= 1;
+			fb_waddr <= first_on ? 17'd1 : 17'd0;			// (if it is not on the grid, the first that is takes its place)
 			st <= GRAB;
 		end
 		else

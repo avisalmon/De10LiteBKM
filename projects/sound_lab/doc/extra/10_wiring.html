@@ -6,7 +6,13 @@
 <tr><td>MAX98357A breakout</td><td>A digital-input (I2S) class-D mono amplifier: numbers in, speaker out. No analog signal between the FPGA and the speaker.</td>
   <td>Vin 2.5 to 5.5 V; up to about 3 W into 4 ohm at 5 V. Seven pins: LRC, BCLK, DIN, GAIN, SD, GND, Vin.</td></tr>
 <tr><td>Speaker</td><td>Any small 4 to 8 ohm speaker, on the amplifier's two-pin connector (+ and &#8722;).</td><td>Never connect a speaker to an FPGA pin directly.</td></tr>
-<tr><td>6 jumper wires</td><td>Female ends for the header's pins.</td><td></td></tr>
+<tr><td>INMP441 breakout</td><td>A tiny silicon (MEMS) microphone with a digital (I2S) output: it sends numbers, not a
+  voltage. The mic analyzer listens through it.</td><td>3.3 V only. Six pins: SCK, WS, L/R, SD, VDD, GND.</td></tr>
+<tr><td>Breadboard</td><td>Shares the header's one 3.3 V pin and its ground between the amplifier and the microphone, on
+  its power rails.</td><td>Any size, with power rails.</td></tr>
+<tr><td>Jumper wires</td><td>Female ends fit the header's pins, male ends the breadboard's holes.</td>
+  <td>The amplifier alone: 6. With the microphone: 14: the amplifier's 6 (its Vin and GND now from the rails), 5 from the
+  header to the breadboard, 3 on the breadboard.</td></tr>
 <tr><td>LCD / game-pad shield</td><td>Already on the Arduino connector: buttons A and B change the note.</td><td>The amplifier does not touch it.</td></tr>
 </tbody></table></div>
 
@@ -20,7 +26,7 @@ right end</b> (the end next to the VGA connector).</p>
 <rect class="pin" x="872" y="290" width="60" height="110" rx="6"/><text class="small" x="880" y="350">VGA</text>
 <rect class="pin" x="200" y="396" width="520" height="24" rx="4"/><text class="small" x="212" y="413">Arduino connector: the LCD / game-pad shield plugs in here</text>
 <text class="small" x="62" y="266">outer row (board edge): even pins</text>
-<text class="small" x="62" y="392">inner row: odd pins</text>
+<text class="small" x="96" y="392">inner row: odd pins</text>
 <path d="M640,345 L620,325 V280 C620,215 700,235 700,124" fill="none" style="stroke:#d62828" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M640,305 C640,210 660,230 660,124" fill="none" style="stroke:var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M680,345 L660,325 V280 C660,215 460,235 460,124" fill="none" style="stroke:#e9a400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -136,18 +142,205 @@ right end</b> (the end next to the VGA connector).</p>
 <tr><td></td><td>none</td><td></td><td><b>GAIN</b></td><td>left unconnected: 9 dB</td></tr>
 </tbody></table></div>
 
+<h2>Adding the microphone</h2>
+<p>The mic analyzer listens while the speaker plays. An <b>INMP441</b> microphone sends its samples to the FPGA in
+the same I2S format the amplifier receives, on three pins of its own: <b>35, 36 and 37</b>. The amplifier keeps pins 31
+to 34, so the two work side by side at the same 48.8 kHz: in every period of the word clock one sample goes out to the
+speaker and one comes in from the microphone. The header has only one 3.3 V pin, so the amplifier and the
+microphone share it on a breadboard's two power rails: pin 29 goes to the + rail, pin 30 to the &#8722; rail, and the
+amplifier's Vin and GND move from the header to the rails.</p>
+<div class="diagram wiring"><svg viewBox="0 0 960 600" role="img" aria-label="The 40-pin header as in the first drawing, with a breadboard behind the board. Pin 29 goes to the breadboard's plus rail and pin 30 to its minus rail; the amplifier's Vin and GND move to these rails. The microphone sits across the breadboard's middle groove: its VDD goes to the plus rail, its GND and L/R to the minus rail, and its SCK, WS and SD to header pins 35, 36 and 37. Pins 31 to 34 still go to the amplifier.">
+<defs><pattern id="mw-holes" width="22" height="22" patternUnits="userSpaceOnUse"><rect x="9" y="9" width="6" height="6" rx="1" style="fill:var(--d-stroke)" opacity=".5"/></pattern></defs>
+<rect class="pin" x="468" y="10" width="476" height="324" rx="8"/>
+<path d="M480,19 H930" style="stroke:#d62828" stroke-width="2"/>
+<path d="M480,71 H930" style="stroke:#3a6fd8" stroke-width="2"/>
+<text x="934" y="40" text-anchor="middle" style="fill:#d62828;font-size:15px;font-weight:700">+</text>
+<text x="934" y="62" text-anchor="middle" style="fill:#3a6fd8;font-size:15px;font-weight:700">&#8722;</text>
+<rect x="478" y="203" width="456" height="14" rx="3" style="fill:var(--d-stroke)" opacity=".18"/>
+<rect x="485" y="23" width="440" height="44" fill="url(#mw-holes)"/>
+<rect x="485" y="89" width="440" height="110" fill="url(#mw-holes)"/>
+<rect x="485" y="221" width="440" height="110" fill="url(#mw-holes)"/>
+<rect x="730" y="92" width="16" height="104" rx="5" style="fill:var(--ink)" opacity=".3"/>
+<rect x="730" y="224" width="16" height="104" rx="5" style="fill:var(--ink)" opacity=".3"/>
+<rect x="752" y="92" width="16" height="104" rx="5" style="fill:#d62828" opacity=".3"/>
+<rect x="752" y="224" width="16" height="104" rx="5" style="fill:#e9a400" opacity=".3"/>
+<rect x="774" y="92" width="16" height="104" rx="5" style="fill:#12a4a4" opacity=".3"/>
+<rect x="774" y="224" width="16" height="104" rx="5" style="fill:#1d7fd6" opacity=".3"/>
+<text x="40" y="126" style="font-weight:600">How a breadboard connects</text>
+<text class="small" x="40" y="148">Each column of five holes is one connection.</text>
+<text class="small" x="40" y="166">The groove in the middle splits each column in two.</text>
+<text class="small" x="40" y="184">The two long rows at the top are the power rails, + and &#8722;.</text>
+<text class="small" x="40" y="202">A dot is where the end of a wire goes in.</text>
+<text class="small" x="40" y="220">Same colour = same clock, each on its own pin: 35 as 32, 36 as 31.</text>
+<path d="M496,34 H404" fill="none" style="stroke:#d62828" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M496,56 H404" fill="none" style="stroke:var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="496" cy="34" r="5" style="fill:#d62828"/>
+<circle cx="496" cy="56" r="5" style="fill:var(--ink)"/>
+<text class="small" x="396" y="38" text-anchor="end">to the amplifier's Vin</text>
+<text class="small" x="396" y="60" text-anchor="end">to the amplifier's GND</text>
+<rect x="20" y="380" width="920" height="210" rx="10" fill="none" style="stroke:var(--d-stroke)" stroke-dasharray="6 5"/>
+<text class="small" x="34" y="578">The same view as the first drawing, with a breadboard behind the board.</text>
+<rect x="60" y="402" width="800" height="104" rx="6" fill="#2b2f36"/>
+<rect class="pin" x="872" y="420" width="60" height="110" rx="6"/><text class="small" x="880" y="480">VGA</text>
+<rect class="pin" x="200" y="526" width="520" height="24" rx="4"/><text class="small" x="212" y="543">Arduino connector: the LCD / game-pad shield</text>
+<text class="small" x="62" y="396">outer row (board edge): even pins</text>
+<text class="small" x="96" y="522">inner row: odd pins</text>
+<path d="M640,475 L620,455 V350 C620,330 628,330 628,310 V34" fill="none" style="stroke:#d62828" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M640,435 V350 C640,330 650,330 650,310 V56" fill="none" style="stroke:var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M738,100 V56" fill="none" style="stroke:var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M760,100 V34" fill="none" style="stroke:#d62828" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M738,320 H706 C698,320 694,316 694,308 V56" fill="none" style="stroke:var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M760,320 V435" fill="none" style="stroke:#e9a400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M782,320 V455 L760,475" fill="none" style="stroke:#1d7fd6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M782,100 C802,100 820,104 820,122 V455 L800,475" fill="none" style="stroke:#12a4a4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M680,475 L660,455 V374" fill="none" style="stroke:#e9a400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M680,435 V374" fill="none" style="stroke:#1d7fd6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M720,475 L700,455 V374" fill="none" style="stroke:#2a9d3c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M720,435 V374" fill="none" style="stroke:#8e44ad" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="628" cy="34" r="5" style="fill:#d62828"/>
+<circle cx="650" cy="56" r="5" style="fill:var(--ink)"/>
+<circle cx="738" cy="100" r="5" style="fill:var(--ink)"/>
+<circle cx="738" cy="56" r="5" style="fill:var(--ink)"/>
+<circle cx="760" cy="100" r="5" style="fill:#d62828"/>
+<circle cx="760" cy="34" r="5" style="fill:#d62828"/>
+<circle cx="738" cy="320" r="5" style="fill:var(--ink)"/>
+<circle cx="694" cy="56" r="5" style="fill:var(--ink)"/>
+<circle cx="760" cy="320" r="5" style="fill:#e9a400"/>
+<circle cx="782" cy="320" r="5" style="fill:#1d7fd6"/>
+<circle cx="782" cy="100" r="5" style="fill:#12a4a4"/>
+<text class="small" x="700" y="364" text-anchor="middle" style="font-size:10px">to the amplifier</text>
+<circle cx="760" cy="210" r="38" fill="#20407a" style="stroke:var(--d-stroke)" stroke-width="1.2"/>
+<circle cx="738" cy="188" r="4" fill="#c9a227"/><circle cx="738" cy="232" r="4" fill="#c9a227"/>
+<text class="on" x="738" y="202" text-anchor="middle" style="font-size:9px">GND</text>
+<text class="on" x="738" y="226" text-anchor="middle" style="font-size:9px">L/R</text>
+<circle cx="760" cy="188" r="4" fill="#c9a227"/><circle cx="760" cy="232" r="4" fill="#c9a227"/>
+<text class="on" x="760" y="202" text-anchor="middle" style="font-size:9px">VDD</text>
+<text class="on" x="760" y="226" text-anchor="middle" style="font-size:9px">WS</text>
+<circle cx="782" cy="188" r="4" fill="#c9a227"/><circle cx="782" cy="232" r="4" fill="#c9a227"/>
+<text class="on" x="782" y="202" text-anchor="middle" style="font-size:9px">SD</text>
+<text class="on" x="782" y="226" text-anchor="middle" style="font-size:9px">SCK</text>
+<rect class="pin" x="830" y="196" width="88" height="30" rx="4"/>
+<text x="838" y="209" style="font-size:12px;font-weight:600">INMP441</text>
+<text class="small" x="838" y="221">microphone</text>
+<circle cx="80" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="80" y="497" text-anchor="middle">1</text>
+<circle cx="80" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="80" y="422" text-anchor="middle">2</text>
+<circle cx="120" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="120" y="497" text-anchor="middle">3</text>
+<circle cx="120" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="120" y="422" text-anchor="middle">4</text>
+<circle cx="160" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="160" y="497" text-anchor="middle">5</text>
+<circle cx="160" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="160" y="422" text-anchor="middle">6</text>
+<circle cx="200" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="200" y="497" text-anchor="middle">7</text>
+<circle cx="200" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="200" y="422" text-anchor="middle">8</text>
+<circle cx="240" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="240" y="497" text-anchor="middle">9</text>
+<circle cx="240" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="240" y="422" text-anchor="middle">10</text>
+<circle cx="280" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="280" y="497" text-anchor="middle">11</text>
+<circle cx="280" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="280" y="422" text-anchor="middle">12</text>
+<circle cx="320" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="320" y="497" text-anchor="middle">13</text>
+<circle cx="320" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="320" y="422" text-anchor="middle">14</text>
+<circle cx="360" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="360" y="497" text-anchor="middle">15</text>
+<circle cx="360" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="360" y="422" text-anchor="middle">16</text>
+<circle cx="400" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="400" y="497" text-anchor="middle">17</text>
+<circle cx="400" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="400" y="422" text-anchor="middle">18</text>
+<circle cx="440" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="440" y="497" text-anchor="middle">19</text>
+<circle cx="440" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="440" y="422" text-anchor="middle">20</text>
+<circle cx="480" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="480" y="497" text-anchor="middle">21</text>
+<circle cx="480" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="480" y="422" text-anchor="middle">22</text>
+<circle cx="520" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="520" y="497" text-anchor="middle">23</text>
+<circle cx="520" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="520" y="422" text-anchor="middle">24</text>
+<circle cx="560" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="560" y="497" text-anchor="middle">25</text>
+<circle cx="560" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="560" y="422" text-anchor="middle">26</text>
+<circle cx="600" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="600" y="497" text-anchor="middle">27</text>
+<circle cx="600" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="600" y="422" text-anchor="middle">28</text>
+<circle cx="640" cy="475" r="9" style="fill:#d62828" stroke="#fff" stroke-width="2"/>
+<text class="pn" x="640" y="497" text-anchor="middle">29</text>
+<circle cx="640" cy="435" r="9" style="fill:var(--ink)" stroke="#fff" stroke-width="2"/>
+<text class="pn" x="640" y="422" text-anchor="middle">30</text>
+<circle cx="680" cy="475" r="9" style="fill:#e9a400" stroke="#fff" stroke-width="2"/>
+<text class="pn" x="680" y="497" text-anchor="middle">31</text>
+<circle cx="680" cy="435" r="9" style="fill:#1d7fd6" stroke="#fff" stroke-width="2"/>
+<text class="pn" x="680" y="422" text-anchor="middle">32</text>
+<circle cx="720" cy="475" r="9" style="fill:#2a9d3c" stroke="#fff" stroke-width="2"/>
+<text class="pn" x="720" y="497" text-anchor="middle">33</text>
+<circle cx="720" cy="435" r="9" style="fill:#8e44ad" stroke="#fff" stroke-width="2"/>
+<text class="pn" x="720" y="422" text-anchor="middle">34</text>
+<circle cx="760" cy="475" r="9" style="fill:#1d7fd6" stroke="#fff" stroke-width="2"/>
+<text class="pn" x="760" y="497" text-anchor="middle">35</text>
+<circle cx="760" cy="435" r="9" style="fill:#e9a400" stroke="#fff" stroke-width="2"/>
+<text class="pn" x="760" y="422" text-anchor="middle">36</text>
+<circle cx="800" cy="475" r="9" style="fill:#12a4a4" stroke="#fff" stroke-width="2"/>
+<text class="pn" x="800" y="497" text-anchor="middle">37</text>
+<circle cx="800" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="800" y="422" text-anchor="middle">38</text>
+<circle cx="840" cy="475" r="6" fill="#c9a227"/>
+<text class="pn" x="840" y="497" text-anchor="middle">39</text>
+<circle cx="840" cy="435" r="6" fill="#c9a227"/>
+<text class="pn" x="840" y="422" text-anchor="middle">40</text>
+<path class="wire" d="M80,537 V505" marker-end="url(#wa)"/><text x="60" y="553">pin 1</text>
+</svg></div>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>Header pin</th><th>Board signal</th><th>Microphone pin</th><th>What it carries</th></tr></thead>
+<tbody>
+<tr><td><span style="display:inline-block;width:26px;height:6px;border-radius:3px;background:#d62828"></span></td><td>29, through the + rail</td><td><code>3.3 V</code></td><td><b>VDD</b></td><td>power, 3.3 V: the amplifier's Vin is on the same rail</td></tr>
+<tr><td><span style="display:inline-block;width:26px;height:6px;border-radius:3px;background:var(--ink)"></span></td><td>30, through the &#8722; rail</td><td><code>GND</code></td><td><b>GND</b></td><td>ground: the amplifier's GND is on the same rail</td></tr>
+<tr><td><span style="display:inline-block;width:26px;height:6px;border-radius:3px;background:var(--ink)"></span></td><td>30, through the &#8722; rail</td><td><code>GND</code></td><td><b>L/R</b></td><td>low: the microphone is the left channel and sends while WS is low</td></tr>
+<tr><td><span style="display:inline-block;width:26px;height:6px;border-radius:3px;background:#1d7fd6"></span></td><td>35</td><td><code>GPIO[30]</code></td><td><b>SCK</b></td><td>bit clock: the same clock as pin 32 (BCLK), on its own pin</td></tr>
+<tr><td><span style="display:inline-block;width:26px;height:6px;border-radius:3px;background:#e9a400"></span></td><td>36</td><td><code>GPIO[31]</code></td><td><b>WS</b></td><td>word select: the same clock as pin 31 (LRC), on its own pin</td></tr>
+<tr><td><span style="display:inline-block;width:26px;height:6px;border-radius:3px;background:#12a4a4"></span></td><td>37</td><td><code>GPIO[32]</code></td><td><b>SD</b></td><td>the microphone's sample bits, into the FPGA</td></tr>
+</tbody></table></div>
+<p class="note"><b>How to know it is wired right.</b> The design sends the bit clock and the word clock to pins 35
+and 36 as well, and reads the microphone's bits on pin 37, while pins 31 to 34 keep driving the amplifier. Set
+<code>SW[1:0]</code> to <code>11</code>: if the analyzer's screen says <code>NO MIC</code> (and <code>LEDR[7]</code>
+is lit), the microphone is not answering: check SD, SCK, WS, L/R and the two power wires, with the board unplugged.
+The Mic analyzer tab has a finer check over USB, the eye scan.
+The microphone is drawn the way round that keeps
+the wires from crossing; yours may sit the other way round or in other holes. What matters is the column each of its
+pins is in: go by the names printed on it.</p>
+
 <h2>Do it safely</h2>
 <ol>
 <li>Unplug the board's USB cable before connecting or moving a wire.</li>
 <li>Find pin 1: the left end of the header, on the inner row (the row nearer the Arduino connector), with the board held as drawn.
   Pin 40 is at the right end, on the outer row.</li>
 <li>Power from <b>pin 29, 3.3 V</b>. Pin 11 is 5 V: it would make the amplifier louder, but 5 V must never reach a GPIO pin, so
-  this project keeps every wire at 3.3 V.</li>
+  this project keeps every wire at 3.3 V. Nothing goes on pin 11.</li>
 <li>To be sure of the orientation, before connecting the amplifier: with the board powered, a multimeter from a ground
   point should read 3.3 V on pin 29 and 0 V on pin 30.</li>
+<li>With the microphone: wire pins 29 and 30 to the breadboard's rails first. With the board powered and nothing else on
+  the rails, the multimeter should read 3.3 V from the &#8722; rail to the + rail. Unplug again, then put the microphone in
+  and move the amplifier's Vin and GND to the rails.</li>
+<li>Two pins are called SD: the microphone's (pin 37) carries its samples into the FPGA, the amplifier's (pin 34) switches
+  the amplifier on. Do not swap them.</li>
 <li>Plug the USB cable back in and load the design. Set <code>SW[1:0]</code> to <code>00</code> (the sine), then raise the volume
-  one step at a time from <code>SW[9:7]</code> = <code>001</code>.</li>
+  one step at a time from <code>SW[9:7]</code> = <code>001</code>. With the microphone wired the sine must still play: it proves
+  the amplifier's power through the rails.</li>
 </ol>
 <p class="note"><b>Why these pins.</b> Power, ground and four neighbouring GPIOs sit side by side, so the six wires stay together;
-nothing else in this BKM uses the 40-pin header. The orientation was read from the board's silkscreen numbers and then
-proven the direct way: wired like this, the speaker played.</p>
+nothing else in this BKM uses the 40-pin header, and the microphone takes the next three pins, 35 to 37. The orientation was read from the board's silkscreen numbers and then
+proven the direct way: wired like this, the speaker played and the microphone was read.</p>

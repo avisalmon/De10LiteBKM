@@ -11,6 +11,10 @@ at most 101 of 32,767 at full scale (measured 100.9).</li>
 scale, 0 is silence; the peak is &plusmn;32,759, so nothing overflows.</li>
 <li><b>Pipeline.</b> <code>sample</code> is valid 4 clocks after <code>tick</code> (table, sign, multiply, output) and
 then holds until the next one.</li>
+<li><b>The analyzer's tone.</b> In the SCAN mode the top gives <code>step = k &times; 2<sup>22</sup></code>: the
+phase's top 10 bits then grow by exactly k per sample, which is k whole cycles in 1,024 samples: the tone falls on
+bin k of the analyzer's FFT and nowhere else. Measured back in the loopback at volume level 3 (samples of 12
+bits), such a tone has THD 0.0 % and SINAD 56 dB.</li>
 <li><b>Reuse.</b> No file to load (the table is in the source), no clock or rate built in: any <code>tick</code> and any
 <code>step</code>. In <code>lib/rtl</code>; <code>scripts/new_project.py --lib speaker</code> adds it.</li>
 </ul>

@@ -3,9 +3,24 @@
 The short version of every lesson added to this guide, newest first. Each line points to where the full rule lives.
 They come from real sessions; most of them came from something going wrong.
 
-## 2026-10-29
+## 2027-01-01
+
+- **A mic analyzer: the speaker plays test tones, a microphone hears them, the screen compares the two spectra.**
+  `projects/sound_lab` gets its second half: an INMP441 on three more header pins (`lib/rtl/i2s_rx.sv`, with an eye
+  scan that says without an oscilloscope whether the bits are read at a safe moment), two 1,024-point FFTs on one
+  datapath, a sweep of 127 tones (SCAN) or all of them at once (ALL). Built model first; on the board, in a silent
+  loopback, every number of 222 windows and every pixel of two full screens equal the model. The screen read-back
+  now reads every pixel (`de10.py screen --full`). What went wrong was not the arithmetic: a capture that could
+  not see the tones, a THD without a visible reason, tests that were too kind.
+  [gotchas 63-67](gotchas.md), [read-screen](../.claude/skills/read-screen/SKILL.md),
+  [make-project](../.claude/skills/make-project/SKILL.md)
+
+## 2026-12-30
 
 - **Sound on a real speaker, and a second page standard.** An I2S amplifier on the 40-pin header (`i2s_tx`, `sine_gen`, `wave_player` in `lib/rtl`), `projects/sound_lab` with a live spectrum, and one tabbed project page generated from the RTL (`scripts/project_doc.py`). Five faults only the board showed, found by reading it back over USB. [gotchas 59-62](gotchas.md), [make-project](../.claude/skills/make-project/SKILL.md)
+
+## 2026-10-29
+
 - **Space Invaders, remade from the arcade's own program, in pure Verilog.** 55 invaders marching one per frame,
   shields bitten pixel by pixel, three kinds of bomb, the saucer, the attract mode with its demo game and the DIP
   switches; no CPU and no frame buffer, 7,170 LEs (14 %). A self-playing testbench (89 checks over 89,600 game

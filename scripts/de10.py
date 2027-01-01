@@ -13,7 +13,10 @@
   python scripts/de10.py jtag                         list the JTAG chain and the debug nodes in the design
   python scripts/de10.py log     [seconds]            show + save the board's JTAG UART log (logs/uart_*.log)
   python scripts/de10.py send    <text> [seconds]     send characters to the board, print what comes back
-  python scripts/de10.py screen  [out.png]            capture the screen over JTAG (lib debug_link 'F' command)
+  python scripts/de10.py screen  [out.png] [--full]   capture the screen over JTAG (lib debug_link 'F' command)
+                                                      (--full: every pixel, 640x480, from a design whose debug_link
+                                                      has PHASED = 1: 'F', then 'G' for each next part of the
+                                                      picture; the picture must stand still for about 20 s)
   python scripts/de10.py cam     [out.jpg]            take a still from the webcam that sees the kit
 
 Tools: DE10_QUARTUS, then C:\\intelFPGA_lite\\17.1\\quartus, then QUARTUS_ROOTDIR, then C:\\altera_pro\\25.1\\quartus
@@ -524,6 +527,76 @@ def screen(out_png):
     print(f"OK: {out_png} ({w}x{h})")
 
 
+def uart_frames(first="F", more="G", wait=60):
+    """One terminal session for a picture in parts: send `first`, and after each frame's END send `more`, until
+    all the parts are in (STEP x STEP of them: STEP is 640 / the first frame's width). Returns the frames' texts."""
+    try:
+        term = [tool("juart-terminal"), "-q"]
+    except FileNotFoundError:
+        term = [tool("nios2-terminal"), "-q", "--instance", "0"]
+    p = subprocess.Popen(term, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    chunks = []
+
+    def reader():
+        while True:
+            b = p.stdout.read1(65536)
+            if not b:
+                break
+            chunks.append(b)
+
+    th = threading.Thread(target=reader, daemon=True)
+    th.start()
+    time.sleep(1.0)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import frame_to_png
+    frames, count, taken = [], 1, 0
+    try:
+        while len(frames) < count:
+            p.stdin.write((first if not frames else more).encode("ascii"))
+            p.stdin.flush()
+            t_end = time.time() + wait
+            while time.time() < t_end and b"END" not in b"".join(chunks)[taken:]:
+                time.sleep(0.05)
+            data = b"".join(chunks)
+            if b"END" not in data[taken:]:
+                raise RuntimeError(f"no frame after '{more if frames else first}' (part {len(frames) + 1} of {count}):"
+                                   " is the design loaded, and does its debug_link have PHASED = 1?")
+            end = data.index(b"END", taken) + 3
+            frames.append(data[taken:end].decode("ascii", "replace"))
+            taken = end
+            if len(frames) == 1:
+                w, _h, _pix = frame_to_png.parse(frames[0])
+                count = (640 // w) ** 2
+    finally:
+        p.kill()
+        th.join(timeout=2)
+    return frames
+
+
+def screen_full(out_png):
+    """Every pixel of the 640 x 480 picture, from STEP x STEP frames on shifted grids (debug_link PHASED = 1)."""
+    os.makedirs(os.path.dirname(os.path.abspath(out_png)), exist_ok=True)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import frame_to_png
+    t0 = time.time()
+    frames = uart_frames()
+    with open(os.path.splitext(out_png)[0] + ".txt", "w", encoding="ascii", errors="replace", newline="\n") as f:
+        f.write("\n".join(fr.replace("\r", "") for fr in frames) + "\n")
+    parts = [frame_to_png.parse(fr) for fr in frames]
+    w, h = parts[0][0], parts[0][1]
+    step = 640 // w
+    full = [[(0, 0, 0)] * (w * step) for _ in range(h * step)]
+    for n, (_w, _h, pix) in enumerate(parts):                 # frame n: the pixels (step*i + n % step, step*j + n // step)
+        ox, oy = n % step, n // step
+        for j in range(h):
+            row = full[step * j + oy]
+            for i in range(w):
+                row[step * i + ox] = pix[j][i]
+    frame_to_png.write_png(out_png, w * step, h * step, full, 1)
+    print(f"OK: {out_png} ({w * step}x{h * step} from {len(parts)} frames of {w}x{h}, {time.time() - t0:.1f} s)")
+    return full
+
+
 def cam(out_jpg):
     os.makedirs(os.path.dirname(os.path.abspath(out_jpg)), exist_ok=True)
     rc = subprocess.call([FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-f", "dshow",
@@ -552,7 +625,8 @@ if __name__ == "__main__":
     elif cmd == "send":
         uart_session(arg, float(a[2]) if len(a) > 2 else 3)
     elif cmd == "screen":
-        screen(arg or os.path.join(LOGS, "screen.png"))
+        names = [x for x in a[1:] if not x.startswith("--")]
+        (screen_full if "--full" in a else screen)(names[0] if names else os.path.join(LOGS, "screen.png"))
     elif cmd == "cam":
         cam(arg or os.path.join(LOGS, "cam.jpg"))
     else:

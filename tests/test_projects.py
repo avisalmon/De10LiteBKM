@@ -219,7 +219,8 @@ def test_tabbed_project_page_is_what_its_sources_give(project):
     for b in cfg["blocks"]:
         assert f'id="block-{b["id"]}"' in page and (folder / "doc" / "blocks" / f'{b["id"]}.html').exists()
         assert page.count(f'href="#block-{b["id"]}"') >= 1, f"{project}: block {b['id']} cannot be opened"
-    assert "FILL IN" not in page and "{{" not in page
+    # the page shows the RTL, where {{2{x}}, y} is ordinary Verilog: look for the template's own marks
+    assert "FILL IN" not in page and not re.search(r"\{\{[A-Z_]+\}\}", page)
     for target in re.findall(r'\b(?:src|href)="([^"#][^"]*)"', page):
         if not re.match(r"[a-z]+:", target):
             assert (folder / target.partition("#")[0]).resolve().exists(), f"{project}/index.html points at {target}"
