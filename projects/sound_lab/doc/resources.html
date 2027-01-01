@@ -1,12 +1,12 @@
 <h2 id="resources">Resources</h2>
-<p class="note">The last build: MAX 10 10M50DAF484C7G, Quartus Prime 17.1.0 Lite, 00:01:43 to build. Made by <code>python scripts/de10.py report projects/sound_lab --html</code>.</p>
+<p class="note">The last build: MAX 10 10M50DAF484C7G, Quartus Prime 17.1.0 Lite, 00:02:59 to build. Made by <code>python scripts/de10.py report projects/sound_lab --html</code>.</p>
 <div class="tablewrap"><table class="res">
 <tr><th>Resource</th><th>Used</th><th>Of the device</th><th>What uses it</th></tr>
-<tr><td>Logic elements (area)</td><td>4,253</td><td>49,760 (9 %)</td><td>spec (spectrum) 836; screen (spectrum_screen) 671; printer (line_printer) 389; debug (debug_link) 359; notes (note_select) 286</td></tr>
-<tr><td>Registers</td><td>1,809</td><td>-</td><td>spec (spectrum) 393; cdc (byte_cdc) 158; printer (line_printer) 154</td></tr>
-<tr><td>Memory bits</td><td>797,248</td><td>1,677,312 (48 %)</td><td>piano (wave_player) 524,288; debug (debug_link) 230,400; spec (spectrum) 17,280; screens (Screens_dispaly) 16,384</td></tr>
-<tr><td>M9K memory blocks (9 kbit each)</td><td>105</td><td>182 (58 %)</td><td>piano (wave_player) 64; debug (debug_link) 30; spec (spectrum) 5; screens (Screens_dispaly) 2</td></tr>
-<tr><td>Multipliers (9-bit elements)</td><td>16</td><td>288 (6 %)</td><td>spec (spectrum) 10; piano (wave_player) 4; sine (sine_gen) 2</td></tr>
+<tr><td>Logic elements (area)</td><td>12,725</td><td>49,760 (26 %)</td><td>analyzer (mic_analyzer) 4,540; an_screen (analyzer_screen) 1,558; screen (spectrum_screen) 887; spec (spectrum) 836; mic (i2s_rx) 796</td></tr>
+<tr><td>Registers</td><td>4,869</td><td>-</td><td>analyzer (mic_analyzer) 1,961; spec (spectrum) 393; printer (line_printer) 366</td></tr>
+<tr><td>Memory bits</td><td>936,576</td><td>1,677,312 (56 %)</td><td>piano (wave_player) 524,288; debug (debug_link) 230,400; analyzer (mic_analyzer) 122,240; spec (spectrum) 17,280</td></tr>
+<tr><td>M9K memory blocks (9 kbit each)</td><td>123</td><td>182 (68 %)</td><td>piano (wave_player) 64; debug (debug_link) 30; analyzer (mic_analyzer) 16; spec (spectrum) 5</td></tr>
+<tr><td>Multipliers (9-bit elements)</td><td>46</td><td>288 (16 %)</td><td>analyzer (mic_analyzer) 28; spec (spectrum) 10; piano (wave_player) 4; sine (sine_gen) 2</td></tr>
 <tr><td>PLLs</td><td>2</td><td>4 (50 %)</td><td>pad/adc_pll clk[0] 10.0 MHz; pll clk[0] 25.0 MHz; pll clk[1] 50.0 MHz; pll clk[2] 100.0 MHz</td></tr>
 <tr><td>Pins</td><td>136</td><td>360 (38 %)</td><td></td></tr>
 <tr><td>ADC blocks</td><td>1</td><td>2 (50 %)</td><td></td></tr>
@@ -14,12 +14,12 @@
 </table></div>
 <div class="tablewrap"><table class="res">
 <tr><th>Clock</th><th>Runs at</th><th>Fmax (slow model, 85 &deg;C)</th><th>Setup slack</th></tr>
-<tr><td>altera_reserved_tck</td><td>10.0 MHz</td><td>118.2 MHz</td><td>45.770 ns</td></tr>
-<tr><td>clk50</td><td>50.0 MHz</td><td>164.72 MHz</td><td>13.929 ns</td></tr>
+<tr><td>altera_reserved_tck</td><td>10.0 MHz</td><td>139.94 MHz</td><td>46.427 ns</td></tr>
+<tr><td>clk50</td><td>50.0 MHz</td><td>162.73 MHz</td><td>13.855 ns</td></tr>
 <tr><td>clk50_2</td><td>50.0 MHz</td><td>-</td><td>-</td></tr>
 <tr><td>pad/adc_pll clk[0]</td><td>10.0 MHz</td><td>-</td><td>-</td></tr>
-<tr><td>pll clk[0]</td><td>25.0 MHz</td><td>40.5 MHz</td><td>15.088 ns</td></tr>
-<tr><td>pll clk[1]</td><td>50.0 MHz</td><td>79.01 MHz</td><td>7.343 ns</td></tr>
-<tr><td>pll clk[2]</td><td>100.0 MHz</td><td>310.95 MHz</td><td>4.370 ns</td></tr>
+<tr><td>pll clk[0]</td><td>25.0 MHz</td><td>34.48 MHz</td><td>10.996 ns</td></tr>
+<tr><td>pll clk[1]</td><td>50.0 MHz</td><td>68.47 MHz</td><td>5.396 ns</td></tr>
+<tr><td>pll clk[2]</td><td>100.0 MHz</td><td>301.02 MHz</td><td>3.514 ns</td></tr>
 </table></div>
-<p class="note">Timing: met, worst slack +0.102 ns (all corners, setup, hold, recovery, removal).</p>
+<p class="note">Timing: met, worst slack +0.067 ns (all corners, setup, hold, recovery, removal).</p>

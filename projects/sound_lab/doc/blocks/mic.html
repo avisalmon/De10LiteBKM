@@ -1,0 +1,26 @@
+<p><b>Job.</b> Receives the microphone's samples: 24 bits, once per frame, on the transmitter's own clocks.</p>
+<ul>
+<li><b>The microphone is a slave.</b> An INMP441 takes its bit clock (SCK) and word select (WS) from us, so the
+top wires <code>i2s_tx</code>'s BCLK and LRC to two more header pins. This block reads only the data pin, SD.</li>
+<li><b>Format.</b> With L/R tied to GND the microphone answers in the left half of the frame (LRC low): the MSB
+one BCLK after LRC falls, 24 bits, MSB first, two's complement. Then it lets the line float; the pin's weak pull-up
+(<code>src/extra.qsf</code>) makes it 1. With no microphone every word is therefore &minus;1, and never changes:
+that is how the analyzer knows to say NO MIC.</li>
+<li><b>Into our clock.</b> SD comes from outside the FPGA: two registers bring it into <code>clk</code>. The
+microphone moves SD after BCLK falls; a bit is read <code>READ_AT</code> = 12 clocks (240 ns) later, three quarters
+of the way through the bit.</li>
+<li><b>The eye scan</b> says whether that moment is safe, without an oscilloscope. Every bit is looked at on all
+16 clocks of its BCLK period and compared with the value that was read. After 4,096 bits each of the 16 phases
+gets one hex digit: the sixteenths of the bits it saw differently (rounded up). 0 means the line was steady
+there. The digits before <code>READ_AT</code> show the delay of the round trip (FPGA pin, wire, microphone and
+back: the line still holds the previous bit); from <code>READ_AT</code> on they must be 0.</li>
+<li><b>Out.</b> <code>sample</code> with <code>sample_valid</code> for one clock per frame: every 1,024 clocks,
+48,828 times a second, the pace of everything in the analyzer. <code>eye</code> is printed on request
+(<code>send M</code>).</li>
+</ul>
+<p><b>Verified by</b> <code>lib/sim/tb_i2s_rx.sv</code> (4,349 checks): a model of the microphone behind wire delays
+of 10, 110 and 230 ns gives every word right and an eye whose digits are non-zero exactly where the delay says;
+at 250 ns (past the read) every word arrives one bit late and the eye shows it; with no microphone every word is
+&minus;1 and the eye is all 0. On the board, with the INMP441 wired as the Wiring tab shows: <code>EYE 5300000000000000</code> (the second
+digit was 0 in the first run): the line still moves in the first 40 ns after the clock edge and is steady from
+there to the next edge, 200 ns before it is read.</p>

@@ -1,0 +1,165 @@
+<!-- tab: Mic analyzer -->
+<h2>What it is</h2>
+<p>The speaker plays test tones, the microphone beside it hears what comes out, and the screen compares the two,
+live. The upper half of the picture is what was sent, the lower half is what arrived. From the difference come
+four numbers and a grade: how loud it arrives, how much of it is distortion, how even it is across the
+frequencies, and how much of what the microphone hears is the tone at all.</p>
+<p>Two modes, on <code>SW[1:0]</code>:</p>
+<ul>
+<li><b><code>10</code> SCAN.</b> One pure tone at a time: 127 tones from 143 Hz to 12.2 kHz, each held for 42 ms, a
+whole sweep in 5.8 seconds. One tone at a time shows its harmonics: the distortion.</li>
+<li><b><code>11</code> ALL.</b> All 127 tones at once. The whole response curve is measured again every 42 ms, so a
+change (the microphone moved, a hand in front of the speaker) shows at once.</li>
+</ul>
+<p>It needs the INMP441 microphone of the Wiring tab. Without one the screen says NO MIC.</p>
+
+<h2>What you see</h2>
+<p>These pictures were read back from the board over USB, every pixel of them
+(<code>de10.py screen --full</code>), while a small speaker played and the microphone beside it listened, at
+volume level 3.</p>
+<div class="two">
+<figure><img src="media/analyzer_all.png" alt="The analyzer's screen in the ALL mode: 127 equal bars of the speaker above the axis, the microphone's bars below it following a curve, and under them the response curve as a line of green dots that climbs steeply at the left, peaks near 900 Hz and has a sharp dip near 7.4 kHz" width="640" height="480"><figcaption>ALL: 127 tones at once. GAIN &minus;4 dB, FLAT &plusmn;23 dB, SINAD 42 dB: GOOD.</figcaption></figure>
+<figure><img src="media/analyzer_scan.png" alt="The analyzer's screen in the SCAN mode, held on 2050 Hz: one bar of the speaker, below it the microphone's green bar and three orange bars at its harmonics, and the response curve, bright up to the tone and darker after it" width="640" height="480"><figcaption>SCAN, held on 2,050 Hz. The orange bars are its harmonics. THD 7.7 %, SINAD 22 dB: FAIR.</figcaption></figure>
+</div>
+<div class="tablewrap"><table>
+<thead><tr><th>Part of the screen</th><th>What it shows</th></tr></thead>
+<tbody>
+<tr><td>Top line</td><td>The mode, and in SCAN the frequency of the tone the numbers belong to.</td></tr>
+<tr><td>The numbers</td><td><code>GAIN</code>, then <code>THD</code> (SCAN) or <code>FLAT</code> (ALL), then
+  <code>SINAD</code>: the table below.</td></tr>
+<tr><td>The line under them</td><td>One message, when there is one: <code>NO MIC</code>, <code>CLIP</code> (turn the
+  volume down), <code>HOLD</code>, <code>QUIET</code> (SCAN is listening to the room between two sweeps),
+  <code>LOOPBACK</code> (a test, below).</td></tr>
+<tr><td><code>SPK TX</code>, the bars that grow up</td><td>The spectrum of what the FPGA sends to the amplifier:
+  0 to 12.2 kHz, one bar per 47.7 Hz. In ALL a tone is one bar. In SCAN it has a shorter neighbour on each side:
+  the window spreads a tone over three bins.</td></tr>
+<tr><td><code>MIC RX</code>, the bars that grow down</td><td>The spectrum of what the microphone hears, on the same
+  frequency axis: 100 pixels are 72 dB. Green: the tone or tones. Orange: harmonics 2 to 5 of SCAN's tone. Blue:
+  everything else, the room's noise and whatever the speaker adds.</td></tr>
+<tr><td><code>RESPONSE</code></td><td>One dot per tone: how much of it arrives, against the tone that arrives best
+  (the <code>0</code> line; grid lines at &minus;20 and &minus;40 dB). The dot's colour is that tone's grade. SCAN
+  fills the curve in as it sweeps, and the dots of the sweep before are darker. The small blue dots are the noise
+  between the tones.</td></tr>
+<tr><td><code>QUAL</code></td><td>SINAD as a bar, 0 to 60 dB, with the grade under it.</td></tr>
+<tr><td>The dark column (SCAN)</td><td>Marks the tone, through both plots.</td></tr>
+</tbody></table></div>
+<p><b>Each half is drawn to its own scale.</b> Before a window is measured, each channel is scaled down in steps of
+6 dB until its largest sample fits the FFT. So a loud channel and a quiet one both fill their half, at any
+volume: the bars show the shape of a spectrum, not how loud it is. How loud the tone arrives is the
+<code>GAIN</code> number and the response curve. It also means that when a tone arrives weak, the room's own noise
+(blue) stands taller beside it.</p>
+
+<h2>The numbers</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Number</th><th>What it is</th><th>How to read it</th></tr></thead>
+<tbody>
+<tr><td><code>GAIN</code></td><td>The tone in the microphone's spectrum over the same tone in the speaker's, in dB
+  (in ALL: all 127 together).</td><td>A relative number: it compares two digital scales, not sound pressures.
+  A microphone nearer the speaker raises it. The volume does not: both sides grow together. What matters is how it
+  changes from tone to tone: that is the response curve.</td></tr>
+<tr><td><code>THD</code> (SCAN)</td><td>Harmonics 2 to 5 of the tone over the tone, in percent.</td><td>A pure
+  tone in, a pure tone out: 0 %. The orange bars are what is counted. <code>--.-</code> above 6.1 kHz: no
+  harmonic of such a tone is on the screen.</td></tr>
+<tr><td><code>FLAT</code> (ALL)</td><td>Half the distance between the strongest and the weakest tone from 238 Hz
+  to 10 kHz, in dB.</td><td>&plusmn;0 would be a perfectly even speaker and room. A small speaker has little bass:
+  a large number.</td></tr>
+<tr><td><code>SINAD</code></td><td>The tone (or tones) over everything else the microphone hears from 95 Hz to
+  12.2 kHz: noise and distortion together, in dB.</td><td>The one number for "how clean". It sets the grade:
+  GOOD from 30 dB, FAIR from 15 dB, else POOR.</td></tr>
+</tbody></table></div>
+<p><b>What is measured is what is shown.</b> THD and SINAD count the bars on the screen, up to 12.2 kHz, and
+nothing else. If a number is bad, the reason is in the picture: orange bars, or blue ones.</p>
+
+<h2>Reading a real speaker</h2>
+<p>The two pictures above and the one below are one small speaker and one INMP441 on a desk. They are shown as an
+example of reading the screen, not as the numbers to expect: another speaker, distance or room gives other ones.</p>
+<ul>
+<li><b>The response curve</b> (the ALL picture) says what this speaker can do. Below 300 Hz almost nothing arrives:
+143 Hz is 33 dB under 2 kHz. It is loudest near 900 Hz (13 dB over 2 kHz), about even from 1.5 to 7 kHz, and has
+one sharp hole at 7.4 kHz, about 30 dB deep. <code>FLAT &plusmn;23 dB</code> is the way from that peak down to the
+hole.</li>
+<li><b>A mid tone</b> (the SCAN picture): at 2,050 Hz the microphone hears the tone and, in orange, its harmonics
+at 4.1, 6.15 and 10.25 kHz. THD 7.7 %.</li>
+<li><b>A bass tone</b> (below): at 238 Hz the speaker gets one clean bar. The microphone hears the tone 28 dB
+weaker than it was sent, and beside it its harmonics: the third and the fifth, at 715 and 1,192 Hz, are only 10 dB
+under the tone. THD 45.6 %. The blue bars across the whole band are mostly the noise of the room: the 2,050 Hz
+picture has it too, but this tone arrives so weak that its half is drawn about 18 dB larger. Noise and harmonics
+together are almost as strong as the tone: SINAD 5 dB, POOR.</li>
+</ul>
+<figure><img src="media/analyzer_bass.png" alt="The analyzer's screen held on 238 Hz: one bar of the speaker at the far left, below it the microphone's green bar, orange bars at its four harmonics, two of them nearly as tall as the green one, and blue bars across the whole band; THD 45.6 percent, SINAD 5 dB, POOR" width="640" height="480"><figcaption>SCAN, held on 238 Hz: a tone this small speaker cannot play.</figcaption></figure>
+
+<h2>Controls</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Control</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>SW[1:0]</code></td><td><code>10</code> SCAN, <code>11</code> ALL. A change starts the measurement again
+  and clears the curve.</td></tr>
+<tr><td><code>SW[9:7]</code></td><td>The volume, as in the other modes. <code>000</code> is silence: the microphone
+  then hears only the room, and the numbers mean nothing (there is no tone to compare with).</td></tr>
+<tr><td>Button <b>A</b> (shield)</td><td>Hold on / off. SCAN stays on its tone and keeps measuring it; ALL keeps its
+  last picture.</td></tr>
+<tr><td>Joystick left / right (shield)</td><td>SCAN: one tone down / up; held, three steps a second. With hold on,
+  this walks the tone by hand.</td></tr>
+<tr><td><code>LEDR[9:7]</code></td><td>9: on during the window that is measured, 8: hold, 7: no microphone.</td></tr>
+<tr><td><code>HEX4..HEX0</code></td><td>SCAN: the tone being played, in Hz. ALL: the letters <code>ALL</code>.</td></tr>
+</tbody></table></div>
+<p>From the PC, with nobody at the board (<code>python scripts/de10.py send &lt;letter&gt;</code>): <code>S</code> and
+<code>A</code> choose SCAN and ALL at volume level 3 for 64 seconds, whatever the switches say; then <code>H</code>
+is hold, <code>U</code> and <code>D</code> a tone up and down, <code>Z</code> freezes the picture (for a screen
+capture), <code>L</code> is the loopback, <code>M</code> prints the microphone's timing, and <code>R</code> gives the
+board back to its switches.</p>
+
+<h2>How it measures</h2>
+<ul>
+<li><b>Tones that fit.</b> A tone is played with exactly k cycles in 1,024 samples (k = 3, 5 .. 255), and 1,024
+samples are what one FFT takes. So each tone falls on one bin, k, and what shows up in other bins did not come from
+the FPGA.</li>
+<li><b>Two windows.</b> 1,024 samples (21 ms) let the room settle to the new tone and find each channel's size;
+the next 1,024 are measured. Both channels go through the same FFT at the same sample times.</li>
+<li><b>Levels as logarithms.</b> Every bin's power becomes <code>64 log2(power)</code>; GAIN, THD and SINAD are
+differences of such numbers. No divider, and 0.05 dB steps.</li>
+<li><b>After the window</b> the numbers are ready in 0.55 ms. The block pages <code>mic_analyzer</code> and
+<code>fft2_1024</code> have the details.</li>
+</ul>
+
+<h2>Things to try</h2>
+<ul>
+<li>ALL: move the microphone away from the speaker, then beside it. Which numbers change, and which part of the
+curve?</li>
+<li>ALL: put a hand or a cup over the speaker.</li>
+<li>SCAN, hold, then walk the tone with the joystick through the hole in the curve. What do the two spectra show
+there?</li>
+<li>SCAN: raise the volume one switch at a time. At which level do the orange bars grow? Does CLIP appear?</li>
+<li>Volume 0 (<code>SW[9:7] = 000</code>): the speaker is silent. What does the microphone's half show when you talk,
+whistle or clap?</li>
+<li>Pull the microphone's SD wire (board unplugged first): NO MIC.</li>
+</ul>
+
+<h2>Check a board against the model</h2>
+<p>The <b>loopback</b> (<code>send L</code>) gives the analyzer the speaker's own samples instead of the
+microphone's, at a quarter of the microphone's full scale: a perfect room. GAIN must read &minus;12 dB and THD
+0.0 %. The amplifier is shut down meanwhile, so this test is silent. Because nothing in it is left to chance, the
+PC can redo it: every report line carries where the window's first sample came from, and a model of the analyzer
+(<code>assets/analyzer_model.py</code>, the one the hardware was written from) makes the same samples and must get
+the same numbers and the same picture.</p>
+<pre><code>python projects/sound_lab/sim/board_check.py</code></pre>
+<p>It needs no microphone and nobody at the board, and takes under a minute. On this board it said:</p>
+<pre><code>1. ALL in loopback (L, A)
+30 lines: 30 loopback windows checked, 30 equal to the model in all 8 numbers, 0 not
+   board_all.png against the model: 0 of 307200 pixels differ
+2. SCAN in loopback (S): a sweep
+178 lines: 166 loopback windows checked, 166 equal to the model in all 8 numbers, 0 not
+   not checked: 12 quiet
+   127 different tones measured (a sweep has 127)
+3. hold on a tone (H)
+26 lines: 26 loopback windows checked, 26 equal to the model in all 8 numbers, 0 not
+   held on bin 201 = 9584 Hz
+   board_scan.png against the model: 0 of 307200 pixels differ (the response box left out)
+4. the microphone's timing (M), then back to the switches (R)
+   EYE 5300000000000000
+PASS</code></pre>
+<p>The <code>EYE</code> line is the microphone's timing (block <code>i2s_rx</code>): one digit for each 20 ns after
+the clock edge, 0 where the data line is steady. Here it still moves in the first 40 ns and is steady after that;
+it is read at 240 ns. With no microphone it is all zeros. (The two pictures it saves also list the lines
+<code>OK: ...png</code>, left out here.)</p>
+<figure><img src="media/analyzer_loopback.png" alt="The analyzer's screen in the ALL mode with the loopback on: the status line says LOOPBACK, the microphone's bars are the speaker's bars mirrored, the response curve is a straight line at 0 dB, GAIN minus 12 dB, SINAD 69 dB, GOOD" width="640" height="480"><figcaption>ALL in loopback: a perfect room. This picture is equal to the model's in every pixel.</figcaption></figure>

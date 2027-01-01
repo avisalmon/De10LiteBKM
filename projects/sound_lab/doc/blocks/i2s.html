@@ -9,6 +9,8 @@ BCLK's falling edge and are sampled by the amplifier on the rising edge. The MSB
 <li><b>Both channels.</b> The same sample goes out left and right.</li>
 <li><b>Handshake.</b> At the first bit of a frame the block takes <code>sample</code> and pulses
 <code>sample_tick</code>: the source has 1,024 clocks to offer the next one.</li>
+<li><b>The microphone's clocks.</b> The top sends BCLK and LRC out on two more header pins, to the
+microphone's SCK and WS: <code>i2s_rx</code> then reads the microphone's data in step with this block.</li>
 <li><b>Here.</b> <code>enable</code> is tied high, so the tick never stops; the amplifier's shutdown pin is driven by
 the top level instead of <code>i2s_sd</code>. (With <code>enable = 0</code> the block stops its clocks and its
 tick: right for a design that only plays, wrong for one that also measures.)</li>

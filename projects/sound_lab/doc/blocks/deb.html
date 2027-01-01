@@ -1,7 +1,7 @@
-<p><b>Job.</b> Cleans the two buttons and brings them into the design's clock: an output changes only after its
+<p><b>Job.</b> Cleans the buttons and the joystick and brings them into the design's clock: an output changes only after its
 input has held the new value for <code>STEADY</code> clocks (500,000 = 10 ms at 50 MHz).</p>
 <ul>
 <li><b>Inputs.</b> Each passes two registers first, so it may come from any clock: here from the ADC's.</li>
-<li><b>Here.</b> <code>N = 2</code>: bit 0 is A (up), bit 1 is B (down).</li>
+<li><b>Here.</b> <code>N = 4</code>: bit 0 is A, bit 1 is B, bits 2 and 3 the joystick's left and right.</li>
 </ul>
 <p>A library block (skill <code>use-board-io</code>).</p>

@@ -1,0 +1,27 @@
+<p><b>Job.</b> Two 1,024-point FFTs in lock step: the speaker's window and the microphone's, bin for bin.</p>
+<ul>
+<li><b>Why two in one.</b> The analyzer compares the two channels bin by bin, so both must be transformed from
+the same 1,024 sample times. One control (the loop over stages and butterflies, the addresses, one twiddle ROM)
+drives two datapaths and two data memories: the two results come out together, and the cost of the second channel
+is only its own memory and multipliers.</li>
+<li><b>Load.</b> Each <code>in_valid</code> stores one pair at the bit-reversed address (any pace; the analyzer
+gives one pair every 1,024 clocks). The inputs are real: the imaginary parts start as 0.</li>
+<li><b>Compute.</b> Radix 2, decimation in time, in place: 10 stages of 512 butterflies, 5 clocks each (read,
+wait, multiply, add, write): <code>t = W &times; b</code>, then <code>a + t</code> and <code>a &minus; t</code>, each
+halved. 18-bit numbers, twiddles in Q17, every product rounded. Halving in every stage makes the output the
+DFT divided by 1,024, and with inputs inside &plusmn;131,056 no butterfly can overflow.</li>
+<li><b>Unload.</b> Bins 0 .. 511 of both channels, in natural order, one every 3 clocks (the inputs are real, so
+bins 512 .. 1023 are mirror images). The analyzer's log unit is timed to these 3 clocks.</li>
+<li><b>Time.</b> 27,137 clocks from the last sample to the last bin: 0.54 ms, 26.5 sample times. The analyzer has
+1,024 sample times until the next window ends.</li>
+<li><b><code>rst</code></b> throws away a load that was started: the analyzer uses it when a window is cut short
+(a step to another tone).</li>
+</ul>
+<p><b>It grew from</b> <code>fft_r2</code> (256 points, 16 bits, one channel): the same states, wider numbers, a
+second memory and datapath.</p>
+<p><b>Verified by</b> <code>sim/tb_fft2_1024.sv</code>: five pairs of inputs (random at full scale, the two worst
+cases for overflow, tones, an impulse), fed a pair per clock, a pair every 4 clocks, and once after a start
+that <code>rst</code> threw away: all 5,131 checks
+pass, every output bit of every bin equal to the model's. The model itself against floating point
+(<code>analyzer_model.py selftest</code>): 67 dB signal to error for full-scale noise, 71 dB for a full-scale
+tone.</p>

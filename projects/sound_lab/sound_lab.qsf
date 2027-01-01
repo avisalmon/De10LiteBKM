@@ -24,6 +24,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../lib/rtl/Screens_dispaly.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../lib/rtl/i2s_tx.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../lib/rtl/sine_gen.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../lib/rtl/wave_player.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../lib/rtl/i2s_rx.sv
 set_global_assignment -name QIP_FILE ../../lib/rtl/adc/synthesis/adc.qip
 set_global_assignment -name SYSTEMVERILOG_FILE ../../lib/rtl/analog_input.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../lib/rtl/gamepad.sv
@@ -39,7 +40,11 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../lib/rtl/line_printer.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../lib/rtl/debug_link.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../lib/rtl/tx_mux.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../lib/rtl/byte_cdc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/analyzer_screen.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/fft2_1024.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/fft_r2.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/mic_analyzer.sv
+set_global_assignment -name SYSTEMVERILOG_FILE src/multitone.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/note_select.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/sound_lab_top.sv
 set_global_assignment -name SYSTEMVERILOG_FILE src/spectrum.sv
@@ -317,3 +322,8 @@ set_location_assignment PIN_AB2 -to GPIO[34]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to GPIO[34]
 set_location_assignment PIN_AA2 -to GPIO[35]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to GPIO[35]
+
+# ---- src/extra.qsf
+# the microphone's data pin: with no microphone the pin reads 1, every word is -1, and the analyzer says NO MIC
+# (the INMP441 lets the line float during the other channel's half of the frame)
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to GPIO[32]

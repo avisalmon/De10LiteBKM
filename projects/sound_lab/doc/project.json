@@ -1,12 +1,14 @@
 {
  "title": "Sound Lab",
- "lead": "Sound from the FPGA on a real speaker, and its live spectrum on the screen: a sine or a piano note played from memory, through a digital amplifier on the 40-pin header.",
+ "lead": "Sound from the FPGA on a real speaker, its live spectrum on the screen, and a mic analyzer: test tones go through the air into a digital microphone, and the screen compares what was sent with what arrived.",
  "badges": [
   "ok:Runs on the board: heard, and the screen read back",
+  "ok:The analyzer's numbers and pictures on the board equal its model",
   "Quartus Prime Lite 17.1",
   "MAX98357A I2S amplifier + speaker needed",
+  "INMP441 I2S microphone for the analyzer",
   "Screen: the LCD shield or a VGA monitor",
-  "Notes: the shield's buttons A and B"
+  "Keys: the shield's buttons and joystick"
  ],
  "blocks": [
   {
@@ -36,7 +38,7 @@
    "module": "sine_gen",
    "file": "../../lib/rtl/sine_gen.sv",
    "kind": "ip",
-   "summary": "The sine wave: a phase accumulator, a quarter-wave table and the volume multiply."
+   "summary": "The sine wave: a phase accumulator, a quarter-wave table and the volume multiply. Also the analyzer's tone."
   },
   {
    "id": "piano",
@@ -46,11 +48,25 @@
    "summary": "Plays a recorded sound from block memory at any speed: the piano note."
   },
   {
+   "id": "multi",
+   "module": "multitone",
+   "file": "src/multitone.sv",
+   "kind": "blk",
+   "summary": "127 tones at once, from a file in block memory: the analyzer's sound in the ALL mode."
+  },
+  {
    "id": "i2s",
    "module": "i2s_tx",
    "file": "../../lib/rtl/i2s_tx.sv",
    "kind": "ip",
    "summary": "Samples to the amplifier's three I2S wires; its tick is the sample clock of the whole design."
+  },
+  {
+   "id": "mic",
+   "module": "i2s_rx",
+   "file": "../../lib/rtl/i2s_rx.sv",
+   "kind": "ip",
+   "summary": "The microphone's 24-bit samples from its I2S data wire, with an eye scan of the wire's timing."
   },
   {
    "id": "spec",
@@ -74,6 +90,27 @@
    "summary": "The picture: the bars, the grid, the frequency axis and the header line, pixel by pixel."
   },
   {
+   "id": "analyzer",
+   "module": "mic_analyzer",
+   "file": "src/mic_analyzer.sv",
+   "kind": "blk",
+   "summary": "The mic analyzer: pairs of samples to the bars, the response curve, GAIN, THD, FLAT, SINAD."
+  },
+  {
+   "id": "fft2",
+   "module": "fft2_1024",
+   "file": "src/fft2_1024.sv",
+   "kind": "blk",
+   "summary": "Two 1,024-point FFTs in lock step: the speaker's window and the microphone's."
+  },
+  {
+   "id": "anscr",
+   "module": "analyzer_screen",
+   "file": "src/analyzer_screen.sv",
+   "kind": "blk",
+   "summary": "The analyzer's picture: two spectra back to back, the response curve, the numbers, the meter."
+  },
+  {
    "id": "disp",
    "module": "Screens_dispaly",
    "file": "../../lib/rtl/Screens_dispaly.sv",
@@ -85,14 +122,14 @@
    "module": "debug_link",
    "file": "../../lib/rtl/debug_link.sv",
    "kind": "ip",
-   "summary": "The PC link over the USB cable: the picture read back on request (and the report lines beside it)."
+   "summary": "The PC link over the USB cable: the picture read back on request, also every pixel of it in 16 parts."
   },
   {
    "id": "pad",
    "module": "gamepad",
    "file": "../../lib/rtl/gamepad.sv",
    "kind": "ip",
-   "summary": "The shield's buttons, read through the MAX 10's ADC."
+   "summary": "The shield's buttons and joystick, read through the MAX 10's ADC."
   },
   {
    "id": "deb",
@@ -113,7 +150,7 @@
    "module": "bin2bcd",
    "file": "../../lib/rtl/bin2bcd.sv",
    "kind": "ip",
-   "summary": "A binary number to decimal digits, for the volume display."
+   "summary": "A binary number to decimal digits: the volume, the analyzer's tone in Hz, the numbers on its screen."
   }
  ]
 }

@@ -1,12 +1,22 @@
 <h2>What uses what</h2>
 <ul>
-<li><b>Clocks.</b> <code>pll clk[1]</code>, 50 MHz, runs the sound: the sources, the transmitter, the spectrum and its
-FFT. <code>pll clk[0]</code>, 25 MHz, is the pixel clock: the screen logic and the PC link. <code>pll clk[2]</code>,
-100 MHz, times the LCD's bytes. <code>clk50</code> is the pin that feeds the ADC, and <code>pad/adc_pll</code> the ADC's
-own 10 MHz. <code>clk50_2</code> is the pin that feeds the PLL.</li>
+<li><b>Clocks.</b> <code>pll clk[1]</code>, 50 MHz, runs the sound: the sources, the transmitter, the microphone's
+receiver, the spectrum and the mic analyzer with their FFTs. <code>pll clk[0]</code>, 25 MHz, is the pixel clock:
+the two screens' logic and the PC link. <code>pll clk[2]</code>, 100 MHz, times the LCD's bytes. <code>clk50</code> is
+the pin that feeds the ADC, and <code>pad/adc_pll</code> the ADC's own 10 MHz. <code>clk50_2</code> is the pin that
+feeds the PLL.</li>
+<li><b>The mic analyzer</b> is the largest user of logic: 4,540 logic elements, a third of the design. Its pair of
+1,024-point FFTs is 705 of them, with 10 M9K blocks and 16 multiplier elements (eight 18 &times; 18); the other 12
+elements are the two channels' powers and the window. The analyzer's own logic is mostly the two flags it keeps
+per bin (512 registers), the logarithm of 46-bit sums, and the pipeline that follows the FFT's bins. Its screen is
+1,558 logic elements: text, five conversions to decimal digits, the two plots.</li>
 <li><b>Memory.</b> The piano's recording is by far the largest: 524,288 bits, 64 of the 182 M9K blocks. The PC
-link's picture memory (160 &times; 120 pixels) is next, and is there for testing only.</li>
-<li><b>Multipliers.</b> The FFT's butterfly (four 16 &times; 16), the piano's interpolation and volume, the sine's
-volume, the window.</li>
-<li><b>Logic.</b> The font (a table in logic), the FFT's control, the ADC and the PC link are the largest.</li>
+link's picture memory (160 &times; 120 pixels, 30 blocks) is next, and is there for testing only.</li>
+<li><b>Multipliers.</b> 46 elements: the analyzer 28, the spectrum's FFT and window 10, the piano's interpolation
+and volume 4, the sine's volume 2, the multitone's volume 2.</li>
+<li><b>Timing.</b> The 50 MHz clock could run at 68 MHz: its slowest paths are in the analyzer, from the step
+counter of the final sums into the first stage of the log unit (5.4 ns to spare of 20). The pixel clock could run
+at 34 MHz: its slowest paths go from the analyzer screen's numbers through the text and the colour into the PC
+link's picture memory (11.0 ns to spare of 40). The +0.067 ns in the note above is not one of these margins: it is
+a hold check of the 50 MHz clock in the fast corner.</li>
 </ul>

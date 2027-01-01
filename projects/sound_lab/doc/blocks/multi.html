@@ -1,0 +1,21 @@
+<p><b>Job.</b> Plays 127 tones at once: the analyzer's sound in the ALL mode.</p>
+<ul>
+<li><b>One turn is one window.</b> 1,024 samples from a file in block memory
+(<code>assets/multitone.hex</code>), one per <code>tick</code>, round and round. The analyzer's FFT window is also
+1,024 samples, so every tone has a whole number of cycles in it and falls exactly on its own bin: no window
+function is needed and nothing leaks.</li>
+<li><b>Which tones.</b> The odd bins 3 .. 255: 143 Hz to 12.2 kHz, 95.4 Hz apart, all the same size. The even
+bins between them stay empty in what is played (the strongest is 94 dB under a tone), so whatever the microphone
+hears there is the room's noise or distortion made on the way.</li>
+<li><b>Phases.</b> 127 sines that start together would pile up into a huge spike. A script chose each tone's phase
+once (<code>assets/analyzer_model.py make --multitone</code>) so that they do not: the peak is 0.98 of full scale and
+only 1.38 times the RMS value (a single sine has 1.41).</li>
+<li><b>Volume.</b> <code>sample = file &times; volume / 4096</code>, ready 4 clocks after <code>tick</code>, the same
+delay as <code>sine_gen</code>.</li>
+<li><b><code>idx</code></b> is the place in the file of the sample being made. The top sends it along with the
+sample; the report line prints it for the first sample of each measured window (<code>PH</code>), so the PC can
+make the window's samples again and redo the analyzer's arithmetic.</li>
+</ul>
+<p><b>Verified by</b> the model's <code>selftest</code> (the file's spectrum: 127 equal tones, crest factor 1.38) and,
+on the board, by the loopback check (<code>sim/board_check.py</code>): the analyzer's numbers for this sound equal
+the model's, which reads the same file.</p>
